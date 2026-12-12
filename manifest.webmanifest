@@ -1,0 +1,12 @@
+{
+"name":"JF Manager",
+"short_name":"JF Manager",
+"description":"Verwaltung, Planung und Statusübersicht für die Jugendfeuerwehr.",
+"lang":"de",
+"start_url":"./",
+"scope":"./",
+"display":"standalone",
+"background_color":"#f3f5f7",
+"theme_color":"#172b3a",
+"icons":[{"src":"./assets/jfm-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
