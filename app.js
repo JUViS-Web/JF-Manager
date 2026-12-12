@@ -1,4 +1,5 @@
 const content=document.querySelector("#appContent");
+if(!content){throw new Error("JF Manager: appContent fehlt in index.html.");}
 const breadcrumb=document.querySelector("#breadcrumbCurrent");
 const navButtons=[...document.querySelectorAll(".nav-item[data-view]")];
 const members=[
@@ -35,6 +36,6 @@ function render(view){view=view||"dashboard";breadcrumb.textContent=titles[view]
 function wireView(){content.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>render(b.dataset.go)));const search=document.querySelector("#memberSearch");if(search){const update=()=>{const q=search.value.toLowerCase(),g=document.querySelector("#groupFilter").value,s=document.querySelector("#statusFilter").value;document.querySelector("#memberTable").innerHTML=memberRows(members.filter(m=>(m.name.toLowerCase().includes(q)||m.group.toLowerCase().includes(q))&&(!g||m.group===g)&&(!s||m.status===s)))};search.addEventListener("input",update);document.querySelector("#groupFilter").addEventListener("change",update);document.querySelector("#statusFilter").addEventListener("change",update)}const addMember=document.querySelector("#addMember");if(addMember)addMember.addEventListener("click",()=>alert("Die Funktion zum Anlegen neuer Mitglieder wird mit dem Datenbank- und Rechtekonzept umgesetzt."));const addEvent=document.querySelector("#addEvent");if(addEvent)addEvent.addEventListener("click",()=>alert("Der Dienst-Editor folgt im nächsten Entwicklungsschritt."))}
 navButtons.forEach(b=>b.addEventListener("click",()=>render(b.dataset.view)));
 document.querySelectorAll(".ribbon-button[data-go], .quick-access button[data-go]").forEach(b=>b.addEventListener("click",()=>render(b.dataset.go)));
-document.querySelector("#mobileMenu").addEventListener("click",()=>document.querySelector("#sidebar").classList.toggle("open"));
+
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{scope:"./"}).catch(()=>{}))}
 render("dashboard");
