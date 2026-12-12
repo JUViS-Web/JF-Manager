@@ -2,30 +2,39 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#172b3a"><meta name="description" content="JF Manager – Verwaltung, Planung und Statusübersicht für die Jugendfeuerwehr.">
+<meta name="theme-color" content="#e9edf2"><meta name="description" content="JF Manager – Verwaltung, Planung und Statusübersicht für die Jugendfeuerwehr.">
 <title>JF Manager</title><link rel="icon" href="./assets/jfm-icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <div class="app-shell">
-<aside class="sidebar" id="sidebar">
-<a class="brand" href="./"><span class="brand-mark">JF</span><span><strong>JF MANAGER</strong><small>Verwaltungssystem</small></span></a>
-<div class="nav-caption">ARBEITSBEREICH</div>
+<header class="application-header">
+  <a class="brand" href="./"><span class="brand-mark">JF</span><span><strong>JF MANAGER</strong><small>Jugendfeuerwehrverwaltung</small></span></a>
+  <div class="header-meta"><span class="connection"><i></i> Lokaler Demomodus</span><span class="top-avatar">JF</span></div>
+</header>
 <nav class="main-nav" aria-label="Hauptnavigation">
-<button class="nav-item active" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
-<button class="nav-item" data-view="members"><span class="nav-icon">♙</span>Mitglieder</button>
-<button class="nav-item" data-view="planning"><span class="nav-icon">▤</span>Dienstplanung</button>
-<button class="nav-item" data-view="attendance"><span class="nav-icon">✓</span>Anwesenheit</button>
-<button class="nav-item" data-view="equipment"><span class="nav-icon">▣</span>Material &amp; Ausrüstung</button>
-<button class="nav-item" data-view="reports"><span class="nav-icon">▥</span>Auswertungen</button>
+  <button class="nav-item active" data-view="dashboard"><span class="nav-icon">⌂</span>Start</button>
+  <button class="nav-item" data-view="members"><span class="nav-icon">▤</span>Dateien</button>
+  <button class="nav-item" data-view="attendance"><span class="nav-icon">✓</span>Eingabe</button>
+  <button class="nav-item" data-view="planning"><span class="nav-icon">▦</span>Planung</button>
+  <button class="nav-item" data-view="planning"><span class="nav-icon">▥</span>Dienstübersicht</button>
+  <button class="nav-item" data-view="equipment"><span class="nav-icon">▣</span>Material</button>
+  <button class="nav-item" data-view="reports"><span class="nav-icon">▧</span>Auswertungen</button>
+  <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span>System</button>
 </nav>
-<div class="sidebar-bottom"><div class="nav-caption">SYSTEM</div><button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span>Einstellungen</button>
-<div class="user-card"><div class="avatar">JF</div><div><strong>JF Verwaltung</strong><small>Administrator</small></div><span class="user-menu">•••</span></div></div>
-</aside>
+<section class="commandbar" aria-label="Schnellzugriff">
+  <button class="command-item" data-go="members"><span>▤</span><b>Mitglieder</b></button>
+  <button class="command-item" data-go="planning"><span>▦</span><b>Dienste</b></button>
+  <button class="command-item" data-go="attendance"><span>✓</span><b>Anwesenheit</b></button>
+  <button class="command-item" data-go="equipment"><span>▣</span><b>Ausrüstung</b></button>
+  <span class="command-divider"></span>
+  <span class="command-caption">STAMMDATEN &amp; VERWALTUNG</span>
+</section>
 <main class="main-area">
-<header class="topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Menü öffnen">☰</button><div class="breadcrumb">JF Manager <span>/</span> <strong id="breadcrumbCurrent">Dashboard</strong></div><div class="topbar-actions"><span class="connection"><i></i> Lokaler Demomodus</span><button class="icon-button" aria-label="Benachrichtigungen">♧</button><div class="top-avatar">JF</div></div></header>
-<section class="content" id="appContent" aria-live="polite"></section>
-<footer class="footer"><span>JF Manager</span><span>Verwaltungsoberfläche · Grundgerüst</span></footer>
-</main></div>
+  <div class="breadcrumb">JF Manager <span>/</span> <strong id="breadcrumbCurrent">Start</strong></div>
+  <section class="content" id="appContent" aria-live="polite"></section>
+  <footer class="footer"><span>JF Manager</span><span>Verwaltungsoberfläche · Grundgerüst</span></footer>
+</main>
+</div>
 <script src="./app.js" defer></script>
 </body></html>
