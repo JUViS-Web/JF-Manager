@@ -26,27 +26,7 @@
     <button class="nav-item" data-view="modules">Module</button>
     <button class="nav-item" data-view="chat">Chat</button>
   </nav>
-  <section class="ribbon" aria-label="Funktionsleiste">
-    <div class="ribbon-group">
-      <button class="ribbon-button large" data-go="members"><span class="ribbon-symbol">♟</span><span>Mitglieder</span></button>
-      <button class="ribbon-button large" data-go="planning"><span class="ribbon-symbol">▦</span><span>Dienstplan</span></button>
-      <small>Stammdaten</small>
-    </div>
-    <div class="ribbon-group">
-      <button class="ribbon-button large" data-go="attendance"><span class="ribbon-symbol">✓</span><span>Anwesenheit</span></button>
-      <button class="ribbon-button large" data-go="planning"><span class="ribbon-symbol">▤</span><span>Termine</span></button>
-      <small>Dienstverwaltung</small>
-    </div>
-    <div class="ribbon-group">
-      <button class="ribbon-button large" data-go="equipment"><span class="ribbon-symbol">▣</span><span>Ausrüstung</span></button>
-      <button class="ribbon-button large" data-go="reports"><span class="ribbon-symbol">▥</span><span>Berichte</span></button>
-      <small>Organisation</small>
-    </div>
-    <div class="ribbon-group">
-      <button class="ribbon-button large" data-go="settings"><span class="ribbon-symbol">⚙</span><span>Einstellungen</span></button>
-      <small>System</small>
-    </div>
-  </section>
+  <nav class="subnav" id="sectionNav" aria-label="Bereichsmenü"></nav>
   <main class="workspace">
     <div class="workspace-heading"><span>JF Manager</span><span>›</span><strong id="breadcrumbCurrent">Start</strong></div>
     <section class="content" id="appContent" aria-live="polite"></section>
