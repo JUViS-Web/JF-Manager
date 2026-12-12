@@ -137,3 +137,19 @@ tbody tr:hover{background:#e9eef4}
 .person-avatar{background:#edf1f5;color:#24496f}
 .quick-action:hover{border-color:#9cabbc;background:#edf2f7}
 .statusbar{background:#f0f3f6;border-top-color:#bdc9d5}
+
+
+/* Kontextbezogene zweite Menüzeile */
+.subnav{min-height:42px;display:flex;align-items:stretch;gap:3px;padding:4px 10px;background:linear-gradient(#f8fafc,#e9eef4);border-bottom:1px solid #b5c2d0;overflow-x:auto;white-space:nowrap}
+.subnav-item{flex:0 0 auto;padding:0 14px;border:1px solid transparent;border-radius:2px;background:transparent;color:#40566e;font-size:12px}
+.subnav-item:hover{border-color:#b9c8d7;background:#fff}
+.subnav-item.active{border-color:#9eafc1;background:#fff;color:#102b4b;font-weight:600;box-shadow:inset 0 -2px var(--brand-red)}
+.subnav-empty{align-self:center;padding:0 5px;color:#8794a2;font-size:11px}
+.chat-panel{max-width:900px}
+.chat-messages{min-height:260px;max-height:440px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:14px;background:#f4f7fa}
+.chat-empty{margin:auto;color:#8794a2;font-size:12px}
+.chat-message{max-width:75%;align-self:flex-end;padding:9px 12px;border:1px solid #c1cedb;border-radius:3px;background:#e8eff6;color:#30465f;font-size:12px;overflow-wrap:anywhere}
+.chat-composer{display:flex;gap:8px;padding:10px;border-top:1px solid #d2dbe4}
+.chat-composer .search-input{flex:1;min-width:0}
+.chat-disclaimer{padding:0 10px 10px}
+@media(max-width:560px){.subnav{min-height:39px;padding:3px 6px}.subnav-item{padding:0 10px;font-size:11px}.chat-composer{flex-wrap:wrap}}
