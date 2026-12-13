@@ -1082,8 +1082,8 @@ function wireCrudForms() {
     content.querySelectorAll("[data-show-clothing-code]").forEach(b=>b.addEventListener("click",()=>{const r=clothingItems.find(x=>x.id===b.dataset.showClothingCode);if(!r?.qr_code)return;const panel=document.getElementById("clothingCodePanel"),v=document.getElementById("clothingCodeValue"),svg=document.getElementById("clothingBarcode");v.textContent=(r.item||"Bekleidung")+" · "+(r.size||"ohne Größenangabe")+" · "+r.qr_code;panel.hidden=false;if(window.JsBarcode)window.JsBarcode(svg,String(r.qr_code),{format:"CODE128",displayValue:true,lineColor:"#111827",background:"#fff",width:2,height:86,margin:12});else v.textContent+=" · Barcode-Bibliothek nicht geladen.";panel.scrollIntoView({behavior:"smooth",block:"center"});}));
   };
   [clothingSearch,clothingStatusFilter,clothingSort,clothingSortDirection].forEach(el=>{if(el)el.addEventListener(el===clothingSearch?"input":"change",updateClothingList);});
-  updateClothingList();
   const updateClothingSelection=()=>{const checkboxes=[...content.querySelectorAll(".clothing-select")],n=checkboxes.filter(cb=>cb.checked).length,master=document.getElementById("clothingSelectAll"),sel=document.getElementById("clothingSelectionCount"),btn=document.getElementById("applyClothingStatus");if(master){master.checked=checkboxes.length>0&&n===checkboxes.length;master.indeterminate=n>0&&n<checkboxes.length;}if(sel)sel.textContent=n+" ausgewählt";if(btn)btn.disabled=!n||!document.getElementById("bulkClothingStatus")?.value;};
+  updateClothingList();
   document.getElementById("clothingSelectAll")?.addEventListener("change",e=>{content.querySelectorAll(".clothing-select").forEach(cb=>{cb.checked=e.target.checked;});updateClothingSelection();});
   content.querySelectorAll(".clothing-select").forEach(cb=>cb.addEventListener("change",updateClothingSelection));
   updateClothingSelection();
