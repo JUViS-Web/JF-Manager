@@ -272,7 +272,7 @@ function lockersView() {
 }
 function masterServicesView() {
   const canManage = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
-  const rows = [...allEvents].sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), e.cancelled_at ? badge('Abgesagt','amber') : badge(new Date(e.starts_at) < new Date() ? 'Durchgeführt' : 'Geplant', new Date(e.starts_at) < new Date() ? 'gray' : 'green'), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>' : [])]);
+  const rows = [...allEvents].sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), e.cancelled_at ? badge('Abgesagt','amber') : badge(new Date(e.starts_at) < new Date() ? 'Durchgeführt' : 'Geplant', new Date(e.starts_at) < new Date() ? 'gray' : 'green'), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
   return heading("STAMMDATEN", "Dienste", "Alle gespeicherten Dienste und Termine aus der gemeinsamen JUViS-Terminverwaltung.", canManage ? '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>' : '') +
     tablePanel("Alle Dienste", ["DATUM","DIENST","ZEIT","ORT","STATUS",...(canManage?["AKTION"]:[])], rows, "Noch keine Dienste vorhanden.") +
     '<div class="stat-note">Hier werden sämtliche gespeicherten Dienste angezeigt – vergangene, zukünftige und abgesagte Termine.</div>';
