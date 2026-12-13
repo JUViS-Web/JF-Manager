@@ -269,16 +269,27 @@ function serviceBookEntriesView() {
     (rows.length?rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="' + (canEdit?4:3) + '">Noch keine Dienstbucheinträge vorhanden.</td></tr>') +
     '</tbody></table></div></section>';
 }
+function attendanceStatusButtons(memberId, selectedStatus = "") {
+  const choices = [["present","Anwesend"],["late","Verspätet"],["absent","Abwesend"],["excused","Entschuldigt"]];
+  return '<div class="attendance-choices" role="group" aria-label="Anwesenheitsstatus">' + choices.map(([value,label]) =>
+    '<button type="button" class="attendance-choice ' + (selectedStatus===value?'is-selected':'') + '" data-set-attendance="' + memberId + '" data-status="' + value + '" aria-pressed="' + String(selectedStatus===value) + '">' + label + '</button>'
+  ).join("") + '</div>';
+}
 function serviceBookAttendanceView() {
   const canEdit=canManageServiceBook();
   const selected = allEvents.find(event=>event.id===selectedAttendanceEventId);
+  const selectedRecords = selected ? attendanceRows.filter(row=>row.event_id===selected.id) : [];
+  const previousAbsences = selectedRecords.filter(row=>["absent","excused"].includes(row.status));
+  const absenceSummary = previousAbsences.length ? '<section class="notice notice-warning" style="margin:12px 0"><strong>Bereits erfasste Fehlzeiten für diesen Dienst ('+previousAbsences.length+')</strong><div style="display:grid;gap:6px;margin-top:8px">'+previousAbsences.map(row=>{
+    const name=[row.members?.first_name,row.members?.last_name].filter(Boolean).join(" ")||members.find(m=>m.id===row.member_id)?.first_name||"Unbekanntes Mitglied";
+    return '<div><strong>'+escapeHtml(name)+'</strong> · '+(row.status==="excused"?"Entschuldigt":"Abwesend")+(row.excuse_reason?' – '+escapeHtml(row.excuse_reason):'')+'</div>';
+  }).join("")+'</div></section>' : '<p class="stat-note">Für diesen Dienst sind bisher keine Fehlzeiten gespeichert.</p>';
   const eventRows = selected && canEdit ? members.filter(member=>!member.leave_date).map(member=>{
-    const record=attendanceRows.find(row=>row.event_id===selected.id && row.member_id===member.id);
+    const record=selectedRecords.find(row=>row.member_id===member.id);
     const name=[member.first_name,member.last_name].filter(Boolean).join(" ");
-    const options=[["","Bitte auswählen"],["present","Anwesend"],["late","Verspätet"],["absent","Abwesend"],["excused","Entschuldigt"]];
-    return '<tr><td><strong>'+escapeHtml(name)+'</strong></td><td><select class="filter-select" data-attendance-status="'+member.id+'" required>'+options.map(([value,label])=>'<option value="'+value+'" '+((record?.status||"")===value?"selected":"")+'>'+label+'</option>').join("")+'</select></td><td><input class="search-input" data-attendance-reason="'+member.id+'" value="'+escapeHtml(record?.excuse_reason||"")+'" placeholder="Entschuldigungsgrund" maxlength="1000"></td><td><input class="search-input" data-attendance-notes="'+member.id+'" value="'+escapeHtml(record?.notes||"")+'" placeholder="Bemerkung" maxlength="2000"></td></tr>';
+    return '<tr><td><strong>'+escapeHtml(name)+'</strong>'+(record?'<small style="display:block;color:var(--muted)">Bisher: '+escapeHtml(({present:"Anwesend",late:"Verspätet",absent:"Abwesend",excused:"Entschuldigt"}[record.status]||"Erfasst"))+'</small>':'<small style="display:block;color:var(--muted)">Noch nicht erfasst</small>')+'</td><td>'+attendanceStatusButtons(member.id,record?.status||"")+'</td><td><input class="search-input" data-attendance-reason="'+member.id+'" value="'+escapeHtml(record?.excuse_reason||"")+'" placeholder="Entschuldigungsgrund" maxlength="1000"></td><td><input class="search-input" data-attendance-notes="'+member.id+'" value="'+escapeHtml(record?.notes||"")+'" placeholder="Bemerkung" maxlength="2000"></td></tr>';
   }).join("") : "";
-  const editor = selected && canEdit ? '<section class="panel"><div class="panel-header"><h2>Anwesenheit für ' + escapeHtml(selected.title) + '</h2><span class="status gray">' + members.filter(m=>!m.leave_date).length + ' aktive Mitglieder</span></div><p class="stat-note">' + escapeHtml(eventMeta(selected)) + '</p><form id="serviceAttendanceForm"><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>STATUS</th><th>ENTSCHULDIGUNGSGRUND</th><th>BEMERKUNG</th></tr></thead><tbody>' + (eventRows||'<tr><td colspan="4">Keine aktiven Mitglieder vorhanden.</td></tr>') + '</tbody></table></div><div class="toolbar" style="justify-content:flex-end;margin-top:14px"><span id="serviceAttendanceMessage" class="stat-note" role="status"></span><button class="primary-btn" type="submit" id="completeAttendance">Anwesenheit speichern und abschließen</button></div></form></section>' : '<section class="panel"><div class="empty-note">Wähle einen Dienst aus, um die Anwesenheit der Mitglieder zu erfassen oder zu korrigieren.</div></section>';
+  const editor = selected && canEdit ? '<section class="panel"><div class="panel-header"><h2>Anwesenheit für ' + escapeHtml(selected.title) + '</h2><span class="status gray">' + members.filter(m=>!m.leave_date).length + ' aktive Mitglieder</span></div><p class="stat-note">' + escapeHtml(eventMeta(selected)) + '</p>'+absenceSummary+'<form id="serviceAttendanceForm"><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>STATUS</th><th>ENTSCHULDIGUNGSGRUND</th><th>BEMERKUNG</th></tr></thead><tbody>' + (eventRows||'<tr><td colspan="4">Keine aktiven Mitglieder vorhanden.</td></tr>') + '</tbody></table></div><div class="toolbar" style="justify-content:flex-end;margin-top:14px"><span id="serviceAttendanceMessage" class="stat-note" role="status"></span><button class="primary-btn" type="submit" id="completeAttendance">Anwesenheit speichern und abschließen</button></div></form></section>' : '<section class="panel"><div class="empty-note">Wähle einen Dienst aus, um die Anwesenheit der Mitglieder zu erfassen oder zu korrigieren.</div></section>';
   return heading("DIENSTBUCH", "Anwesenheit", "Wähle einen Dienst und erfasse die Anwesenheit für alle aktiven Mitglieder.") +
     (canEdit ? '<section class="panel"><label class="event-form">Dienst auswählen<select id="attendanceEventSelect">' + serviceEventOptions(selectedAttendanceEventId) + '</select></label></section>' + editor :
     '<section class="panel"><div class="notice">Deine Rolle kann Anwesenheit ansehen, aber nicht bearbeiten.</div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + attendanceRowsMarkup() + '</tbody></table></div></section>');
@@ -288,7 +299,9 @@ function serviceBookAbsencesView() {
   const absences=attendanceRows.filter(row=>["absent","excused"].includes(row.status));
   const rows=absences.map(row=>{
     const name=row.members?[row.members.first_name,row.members.last_name].filter(Boolean).join(" "):"—";
-    return '<tr><td>'+formatDate(row.events?.starts_at||row.created_at)+'</td><td>'+escapeHtml(row.events?.title||"—")+'</td><td>'+escapeHtml(name)+'</td><td>'+badge(row.status==="excused"?"Entschuldigt":"Unentschuldigt",row.status==="excused"?"green":"amber")+'</td><td>'+escapeHtml(row.excuse_reason||row.notes||"—")+'</td>'+(canEdit?'<td><button class="secondary-btn" data-edit-absence="'+row.id+'">Bearbeiten</button></td>':'')+'</tr>';
+    const statusChoices=[["absent","Unentschuldigt"],["excused","Entschuldigt"],["present","Anwesend"],["late","Verspätet"]];
+    const quickActions=canEdit?'<div class="attendance-choices">'+statusChoices.map(([value,label])=>'<button type="button" class="attendance-choice '+(row.status===value?'is-selected':'')+'" data-quick-absence="'+row.id+'" data-status="'+value+'" aria-pressed="'+String(row.status===value)+'">'+label+'</button>').join("")+'</div>':'';
+    return '<tr><td>'+formatDate(row.events?.starts_at||row.created_at)+'</td><td>'+escapeHtml(row.events?.title||"—")+'</td><td>'+escapeHtml(name)+'</td><td>'+badge(row.status==="excused"?"Entschuldigt":"Unentschuldigt",row.status==="excused"?"green":"amber")+'</td><td>'+escapeHtml(row.excuse_reason||row.notes||"—")+'</td>'+(canEdit?'<td>'+quickActions+' <button class="secondary-btn" data-edit-absence="'+row.id+'">Details</button></td>':'')+'</tr>';
   }).join("")||'<tr><td colspan="'+(canEdit?6:5)+'">Keine Fehlzeiten vorhanden.</td></tr>';
   return heading("DIENSTBUCH","Fehlzeiten","Fehlzeiten, Entschuldigungen und Begründungen bearbeiten.") +
     '<section class="panel"><div class="panel-header"><h2>Erfasste Fehlzeiten</h2><span class="status gray">'+absences.length+' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>DIENSTDATUM</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th><th>BEGRÜNDUNG</th>'+(canEdit?'<th>AKTION</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>' +
@@ -1017,13 +1030,21 @@ function wireServiceBook(view) {
   const openEditor=(panel,form,titleNode,title)=>{form.reset();form.elements.id.value="";if(titleNode)titleNode.textContent=title;panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"start"});};
   const attendanceSelect=document.getElementById("attendanceEventSelect");
   if(attendanceSelect)attendanceSelect.addEventListener("change",()=>{selectedAttendanceEventId=attendanceSelect.value;renderModule("serviceBookAttendance");});
+  content.querySelectorAll("[data-set-attendance]").forEach(button=>button.addEventListener("click",()=>{
+    const memberId=button.dataset.setAttendance;
+    content.querySelectorAll('[data-set-attendance="'+memberId+'"]').forEach(option=>{
+      const active=option===button;
+      option.classList.toggle("is-selected",active);
+      option.setAttribute("aria-pressed",String(active));
+    });
+  }));
   const attendanceForm=document.getElementById("serviceAttendanceForm");
   if(attendanceForm)attendanceForm.addEventListener("submit",async e=>{
     e.preventDefault();const msg=document.getElementById("serviceAttendanceMessage"),button=document.getElementById("completeAttendance");
     const eventId=selectedAttendanceEventId;if(!eventId)return;
     const activeMembers=members.filter(m=>!m.leave_date);
     const rows=activeMembers.map(member=>{
-      const status=attendanceForm.querySelector('[data-attendance-status="'+member.id+'"]')?.value||"";
+      const status=attendanceForm.querySelector('[data-set-attendance="'+member.id+'"].is-selected')?.dataset.status||"";
       const reason=attendanceForm.querySelector('[data-attendance-reason="'+member.id+'"]')?.value.trim()||null;
       const notes=attendanceForm.querySelector('[data-attendance-notes="'+member.id+'"]')?.value.trim()||null;
       return {member_id:member.id,status,reason,notes};
@@ -1053,6 +1074,15 @@ function wireServiceBook(view) {
     const row=serviceBookEntries.find(item=>item.id===button.dataset.editServiceEntry);if(!row||!entryForm||!entryPanel)return;
     setFormValues(entryForm,{id:row.id,event_id:row.event_id,entry:row.entry});
     document.getElementById("serviceEntryEditorTitle").textContent="Dienstbucheintrag bearbeiten";entryPanel.hidden=false;entryPanel.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  content.querySelectorAll("[data-quick-absence]").forEach(button=>button.addEventListener("click",async()=>{
+    const row=attendanceRows.find(item=>item.id===button.dataset.quickAbsence);if(!row)return;
+    const status=button.dataset.status;
+    button.disabled=true;
+    const payload={status,excused_by:status==="excused"?activeUserId:null,excused_at:status==="excused"?new Date().toISOString():null};
+    const {error}=await supabase.from("attendance").update(payload).eq("id",row.id);
+    if(error){button.disabled=false;window.alert("Status konnte nicht geändert werden: "+error.message);return;}
+    await loadData();renderModule("serviceBookAbsences");
   }));
   const absencePanel=document.getElementById("absenceEditor"),absenceForm=document.getElementById("absenceForm");
   const cancelAbsence=document.getElementById("cancelAbsenceEdit");if(cancelAbsence&&absencePanel)cancelAbsence.addEventListener("click",()=>absencePanel.hidden=true);
