@@ -33,7 +33,7 @@ const sectionMenus = {
   support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
   admin: [["roles", "Rechte & Rollen"], ["maintenance", "Wartungsmodus"], ["accounts", "Accounts"]],
   settings: [["settings", "Einstellungen"]],
-  modules: [["modulesHome", "Modulübersicht"]],
+  modules: [["modulesHome", "Modulübersicht"], ["clothing", "Bekleidung"]],
   chat: [["chatHome", "Chat"]]
 };
 const moduleNames = {
@@ -42,7 +42,7 @@ const moduleNames = {
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
   serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten", serviceBookMemberEntries: "Mitglieder-Einträge",
-  accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", chatHome: "Chat"
+  accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", clothing: "Bekleidung", chatHome: "Chat"
 };
 
 let currentSection = "dashboard";
@@ -397,6 +397,20 @@ function equipmentView() {
   return heading("ORGANISATION", "Material & Ausrüstung", "Ausrüstungsbestand und Bewegungsverlauf aus den bestehenden JUViS-Tabellen.") +
     tablePanel("Ausrüstungsbestand", ["GEGENSTAND", "GRÖSSE", "SPIND", "MITGLIED", "STATUS", "QR-CODE"], rows) +
     tablePanel("Materialbewegungen", ["DATUM", "GEGENSTAND", "VORGANG", "VORHERIGER SPIND", "NEUER SPIND", "ERFASST VON"], movementRows);
+}
+
+function clothingView() {
+  const canManage = ["admin","leader","jf_wart","jf_stellvertreter","betreuer"].includes(currentProfile?.role);
+  const rows = clothingItems.map(x => {
+    const member = x.members ? [x.members.first_name,x.members.last_name].filter(Boolean).join(" ") : "—";
+    return [escapeHtml(x.item),escapeHtml(x.size || "—"),escapeHtml(member),escapeHtml(x.locker_number || "—"),badge(x.status || "—",x.status === "Ausgegeben" ? "blue" : "gray"),'<span class="code-value">'+escapeHtml(x.qr_code || "Kein Code hinterlegt")+'</span>',...(canManage ? ['<button class="secondary-btn" data-edit-clothing="'+x.id+'">Bearbeiten</button>'] : [])];
+  });
+  const codeRows = clothingItems.filter(x=>x.qr_code).map(x=>[escapeHtml(x.item),escapeHtml(x.size || "—"),escapeHtml(x.qr_code),'<button class="secondary-btn" data-show-clothing-code="'+x.id+'">Code aufrufen</button>']);
+  return heading("MODULE","Bekleidung","Bekleidungsbestand verwalten, Mitgliedern zuordnen und hinterlegte Bekleidungs- bzw. QR-Codes aufrufen.",canManage ? '<button class="primary-btn" id="addClothing">＋ Bekleidung hinzufügen</button>' : '') +
+    (canManage ? '<section class="panel event-create-panel" id="clothingEditor" hidden><div class="panel-header"><h2 id="clothingEditorTitle">Bekleidung hinzufügen</h2><button class="secondary-btn" type="button" id="cancelClothingEdit">Schließen</button></div><form id="clothingForm" class="event-form"><input type="hidden" name="id"><label>Bekleidungsstück<input name="item" required maxlength="160" placeholder="z. B. Jugendfeuerwehr-Parka"></label><label>Größe<input name="size" maxlength="40" placeholder="z. B. 164 oder M"></label><label>Mitglied<select name="member_id"><option value="">Nicht zugeordnet</option>'+members.filter(m=>!m.leave_date).map(m=>'<option value="'+m.id+'">'+escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" "))+'</option>').join("")+'</select></label><label>Spindnummer<input name="locker_number" maxlength="40"></label><label>Status<select name="status"><option value="Lager">Lager</option><option value="Ausgegeben">Ausgegeben</option><option value="Reinigung">Reinigung</option><option value="Defekt">Defekt</option><option value="Ausgemustert">Ausgemustert</option></select></label><label>Code / QR-Code<input name="qr_code" maxlength="255" placeholder="Code oder QR-Kennung"></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveClothingButton">Bekleidung speichern</button> <span id="clothingFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
+    tablePanel("Bekleidungsbestand",["BEKLEIDUNG","GRÖSSE","MITGLIED","SPIND","STATUS","CODE",...(canManage?["AKTION"]:[])],rows,"Noch keine Bekleidungsstücke erfasst.") +
+    tablePanel("Bekleidungs-Codes",["BEKLEIDUNG","GRÖSSE","CODE","AKTION"],codeRows,"Für die Bekleidung sind noch keine Codes hinterlegt.") +
+    '<section class="panel" id="clothingCodePanel" hidden><div class="panel-header"><h2>Bekleidungscode</h2><button class="secondary-btn" id="closeClothingCode">Schließen</button></div><div class="notice" id="clothingCodeValue"></div></section>';
 }
 
 function documentsView() {
@@ -841,6 +855,7 @@ const sectionMenuIcons = {
   accounts: '<circle cx="12" cy="8" r="3"/><path d="M5 21a7 7 0 0 1 14 0M19 5l2 2-2 2"/>',
   settings: '<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.9h-3l-.3-1.9a8 8 0 0 1-1.8-1l-1.7.7-1.5-2.6 1.5-1.2a8 8 0 0 1 0-2l-1.5-1.2 1.5-2.6 1.7.7a8 8 0 0 1 1.8-1l.3-1.9h3l.3 1.9a8 8 0 0 1 1.8 1l1.7-.7 1.5 2.6-1.5 1.2a8 8 0 0 1 0 2Z"/>',
   modulesHome: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+  clothing: '<path d="M8 4 5 6 3 10l3 2 2-2v10h8V10l2 2 3-2-2-4-3-2-2 2h-4L8 4Z"/>',
   chatHome: '<path d="M4 5h16v12H9l-5 4V5Z"/><path d="M8 9h8M8 13h5"/>',
   serviceBookEntries: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
   serviceBookAttendance: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
@@ -859,7 +874,7 @@ function managerModulePermission(view) {
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
     roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",settings:"dashboard",
-    modulesHome:"dashboard",chatHome:"chat"
+    modulesHome:"dashboard",clothing:"dashboard",chatHome:"chat"
   })[view] || "dashboard";
 }
 function canOpenManagerSection(section) {
@@ -905,7 +920,7 @@ function renderModule(view) {
   }
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
+  const views = { clothing: clothingView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "reports") wireReports();
@@ -1012,8 +1027,9 @@ function wireCrudForms() {
   const awardEditor=bindToggle("addAward","awardEditor","awardForm","awardEditorTitle","Auszeichnung vergeben");
   const groupEditor=bindToggle("addGroup","groupEditor","groupForm","groupEditorTitle","Dienstgruppe erstellen");
   const lockerEditor=bindToggle("addLocker","lockerEditor","lockerForm","lockerEditorTitle","Spind anlegen");
+  const clothingEditor=bindToggle("addClothing","clothingEditor","clothingForm","clothingEditorTitle","Bekleidung hinzufügen");
   const serviceYearEditor=bindToggle("addServiceYear","serviceYearEditor","serviceYearForm","serviceYearEditorTitle","Dienstjahr anlegen");
-  for (const [id,panel] of [["cancelMemberEdit","memberEditor"],["cancelAwardEdit","awardEditor"],["cancelGroupEdit","groupEditor"],["cancelLockerEdit","lockerEditor"],["cancelServiceYearEdit","serviceYearEditor"]]) {
+  for (const [id,panel] of [["cancelMemberEdit","memberEditor"],["cancelAwardEdit","awardEditor"],["cancelGroupEdit","groupEditor"],["cancelLockerEdit","lockerEditor"],["cancelServiceYearEdit","serviceYearEditor"],["cancelClothingEdit","clothingEditor"]]) {
     const b=document.getElementById(id),p=document.getElementById(panel);if(b&&p)b.addEventListener("click",()=>p.hidden=true);
   }
   content.querySelectorAll("[data-edit-member]").forEach(b=>b.addEventListener("click",()=>{
@@ -1034,6 +1050,27 @@ function wireCrudForms() {
     const r=lockers.find(x=>x.id===b.dataset.editLocker);if(!r||!lockerEditor.form)return;
     setFormValues(lockerEditor.form,{...r,is_active:String(r.is_active)});document.getElementById("lockerEditorTitle").textContent="Spind bearbeiten";lockerEditor.panel.hidden=false;lockerEditor.panel.scrollIntoView({behavior:"smooth",block:"start"});
   }));
+  content.querySelectorAll("[data-edit-clothing]").forEach(b=>b.addEventListener("click",()=>{
+    const r=clothingItems.find(x=>x.id===b.dataset.editClothing);if(!r||!clothingEditor.form)return;
+    setFormValues(clothingEditor.form,{...r,member_id:r.member_id||""});document.getElementById("clothingEditorTitle").textContent="Bekleidung bearbeiten";clothingEditor.panel.hidden=false;clothingEditor.panel.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  content.querySelectorAll("[data-show-clothing-code]").forEach(b=>b.addEventListener("click",()=>{
+    const r=clothingItems.find(x=>x.id===b.dataset.showClothingCode);if(!r)return;
+    const panel=document.getElementById("clothingCodePanel"),value=document.getElementById("clothingCodeValue");
+    value.textContent=(r.item||"Bekleidung")+" · "+(r.size||"ohne Größenangabe")+" · Code: "+r.qr_code;panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"center"});
+  }));
+  const closeClothingCode=document.getElementById("closeClothingCode");if(closeClothingCode)closeClothingCode.addEventListener("click",()=>document.getElementById("clothingCodePanel").hidden=true);
+  const clothingForm=document.getElementById("clothingForm");
+  if(clothingForm)clothingForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=new FormData(clothingForm),id=f.get("id"),msg=document.getElementById("clothingFormMessage"),btn=document.getElementById("saveClothingButton");
+    const memberId=f.get("member_id")||null;
+    const member=members.find(m=>m.id===memberId);
+    const payload={item:String(f.get("item")||"").trim(),size:String(f.get("size")||"").trim()||null,member_id:memberId,locker_number:String(f.get("locker_number")||"").trim()||member?.locker_number||null,status:String(f.get("status")||"Lager"),qr_code:String(f.get("qr_code")||"").trim()||null};
+    btn.disabled=true;msg.textContent="Speichern …";
+    const result=id?await supabase.from("clothing").update(payload).eq("id",id):await supabase.from("clothing").insert(payload);
+    if(result.error){msg.textContent="Fehler: "+result.error.message;btn.disabled=false;return;}
+    await loadData();renderModule("clothing");
+  });
   const memberForm=document.getElementById("memberForm");
   if(memberForm)memberForm.addEventListener("submit",async e=>{
     e.preventDefault();const f=new FormData(memberForm),id=f.get("id"),msg=document.getElementById("memberFormMessage"),btn=document.getElementById("saveMemberButton");
