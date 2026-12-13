@@ -530,16 +530,24 @@ authForm.addEventListener("submit", async event => {
   authMessage.textContent = "Zugangscode wird geprüft …";
   try {
     const { data, error } = await supabase.functions.invoke("jf-manager-pin-auth", { body: { action: "login", pin } });
-    if (error || !data?.token_hash) {
-      authMessage.textContent = data?.error || error?.message || "Der Zugangscode ist nicht korrekt oder nicht freigeschaltet.";
+    if (error || !data?.session?.access_token || !data?.session?.refresh_token) {
+      let detail = data?.error || "";
+      if (!detail && error?.context) {
+        try {
+          const response = error.context;
+          const body = typeof response.json === "function" ? await response.clone().json() : null;
+          detail = body?.error || body?.message || "";
+        } catch {}
+      }
+      authMessage.textContent = detail || error?.message || "Der Zugangscode ist nicht korrekt oder nicht freigeschaltet.";
       return;
     }
-    const { data: sessionData, error: sessionError } = await supabase.auth.verifyOtp({
-      token_hash: data.token_hash,
-      type: data.type || "magiclink"
+    const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token
     });
     if (sessionError || !sessionData.session) {
-      authMessage.textContent = "Anmeldung konnte nicht abgeschlossen werden. Bitte Zugangscode erneut eingeben.";
+      authMessage.textContent = "Supabase hat die Sitzung abgelehnt: " + (sessionError?.message || "Keine gültige Sitzung erhalten.");
       return;
     }
     document.querySelector("#loginPin").value = "";
