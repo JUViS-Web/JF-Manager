@@ -66,7 +66,20 @@ let lockerFindings = [];
 let serviceYears = [];
 let appSettings = null;
 let profiles = [];
+let rolePermissions = [];
+let accountRows = [];
 let pinAssignments = [];
+const managerRoles = ["admin","leader","jf_wart","jf_stellvertreter","betreuer","jugendsprecher","stv_jugendsprecher"];
+const managerPermissionDefs = [
+  ["dashboard","Startseite"],["members","Stammdaten"],["planning","Dienstverwaltung"],["attendance","Anwesenheit"],
+  ["equipment","Material & Ausrüstung"],["reports","Auswertungen"],["support","Support"],["chat","Chat"],
+  ["admin.roles","Rechte & Rollen"],["admin.maintenance","Wartungsmodus"],["admin.accounts","Accounts"]
+];
+const juvisAccountRoles = [
+  ["admin","Administrator"],["jf_wart","Jugendfeuerwehrwart"],["jf_stellvertreter","Stellvertreter Jugendfeuerwehrwart"],
+  ["betreuer","Betreuer"],["jugendsprecher","Jugendsprecher"],["stv_jugendsprecher","Stellvertreter Jugendsprecher"],
+  ["member","Mitglied"],["erziehungsberechtigte","Erziehungsberechtigte"],["sonstige_funktion","Sonstige Funktion"]
+];
 let conversations = [];
 let calendarDate = new Date();
 let supportTickets = [];
@@ -340,21 +353,139 @@ function maintenanceView() {
       '<section class="panel"><div class="panel-header"><h2>Geplante Wartungszeiträume</h2></div><div class="table-wrap"><table><thead><tr><th>ZEITRAUM</th><th>BEGINN</th><th>ENDE</th><th>HINWEIS</th></tr></thead><tbody id="maintenancePeriodsTable"><tr><td colspan="4">Wartungszeiträume werden geladen …</td></tr></tbody></table></div></section>' : '');
 }
 function accountsView() {
-  if (currentProfile?.role !== "admin") {
-    return heading("ADMINISTRATION", "Accounts", "Die Verwaltung persönlicher Zugangscodes ist Administratoren vorbehalten.") +
-      '<section class="panel"><div class="notice">Keine Berechtigung für die Zugangscodeverwaltung.</div></section>';
-  }
-  const eligible = profiles.filter(p => allowedRoles.includes(p.role));
-  const options = eligible.map(p => '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.display_name || p.username || p.id) + ' · ' + escapeHtml(p.role) + '</option>').join("");
-  return heading("ADMINISTRATION", "Accounts & Zugangscodes", "Persönliche Zugangscodes für bestehende JUViS-Konten vergeben. Die Rolle wird weiterhin automatisch aus JUViS übernommen.") +
-    '<section class="panel"><div class="panel-header"><h2>Zugangscode vergeben oder ändern</h2><span class="status gray">Nur Admin</span></div>' +
+  if (currentProfile?.role !== "admin") return heading("ADMINISTRATION","Accounts","Die Kontoverwaltung ist Administratoren vorbehalten.") + '<section class="panel"><div class="notice">Keine Berechtigung.</div></section>';
+  const memberOptions = members.filter(m=>!m.auth_user_id).map(m=>'<option value="' + escapeHtml(m.id) + '">' + escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" ")) + '</option>').join("");
+  const roleOptions = juvisAccountRoles.map(([key,label])=>'<option value="' + key + '">' + label + '</option>').join("");
+  const eligible = profiles.filter(p => managerRoles.includes(p.role) && p.is_active !== false);
+  const pinOptions = eligible.map(p => '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.display_name || p.username || p.id) + ' · ' + escapeHtml(p.role) + '</option>').join("");
+  return heading("ADMINISTRATION","Accounts & Zugänge","JUViS-Benutzerkonten erstellen, aktivieren, deaktivieren und löschen. Ein JF-Manager-Zugang wird nur mit ausdrücklicher Freigabe und persönlichem PIN eingerichtet.") +
+    '<section class="panel"><div class="panel-header"><h2>Neues JF-Digital-Konto erstellen</h2><span class="status gray">JUViS-Konto</span></div>' +
+    '<form id="accountCreateForm" class="event-form">' +
+    '<label>Anzeigename<input name="display_name" required minlength="2" maxlength="100" placeholder="Vorname Nachname"></label>' +
+    '<label>Benutzername<input name="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]+" placeholder="benutzername"></label>' +
+    '<label>E-Mail-Adresse<input name="email" type="email" required maxlength="254"></label>' +
+    '<label>Startpasswort<input name="password" type="password" required minlength="10" maxlength="256" autocomplete="new-password"></label>' +
+    '<label>JUViS-Rolle<select name="role" id="accountRole" required>' + roleOptions + '</select></label>' +
+    '<label id="accountMemberField">Mitglied zuordnen<select name="member_id" id="accountMember"><option value="">Mitglied auswählen …</option>' + memberOptions + '</select></label>' +
+    '<label id="accountChildrenField" class="event-form-wide" hidden>Zu betreuende Mitglieder (Mehrfachauswahl)<select name="child_member_ids" id="accountChildren" multiple size="5">' + memberOptions + '</select></label>' +
+    '<div class="event-form-wide notice">JF Manager ist standardmäßig nicht freigeschaltet. Für einen zusätzlichen Zugang muss die Freigabe ausdrücklich aktiviert und ein persönlicher PIN vergeben werden.</div>' +
+    '<label class="event-form-wide"><span><input type="checkbox" id="accountManagerEnabled"> Zusätzlich für den JF Manager freischalten</span></label>' +
+    '<label id="accountManagerPinField" hidden>Persönlicher JF-Manager-PIN<input id="accountManagerPin" type="password" minlength="4" maxlength="12" autocomplete="new-password" placeholder="4–12 Buchstaben oder Zahlen"></label>' +
+    '<div class="event-form-wide"><button class="primary-btn" type="submit" id="createAccountButton">Konto erstellen</button> <span id="accountCreateMessage" class="stat-note" role="status"></span></div></form></section>' +
+    '<section class="panel"><div class="panel-header"><h2>Vorhandene Benutzerkonten</h2><button class="secondary-btn" id="refreshAccounts" type="button">Aktualisieren</button></div><div class="table-wrap"><table><thead><tr><th>BENUTZER</th><th>ROLLE</th><th>STATUS</th><th>JF MANAGER</th><th>AKTIONEN</th></tr></thead><tbody id="accountsTable"><tr><td colspan="5">Konten werden geladen …</td></tr></tbody></table></div><p id="accountsListMessage" class="stat-note" role="status"></p></section>' +
+    '<section class="panel"><div class="panel-header"><h2>JF-Manager-PIN verwalten</h2><span class="status gray">Explizite Freigabe</span></div>' +
     '<form id="pinAssignmentForm" class="toolbar" style="align-items:end;flex-wrap:wrap">' +
-    '<label style="display:grid;gap:6px;min-width:220px;flex:1">Benutzerkonto<select id="pinUser" class="filter-select" required>' + options + '</select></label>' +
-    '<label style="display:grid;gap:6px;min-width:180px;flex:1">Neuer Zugangscode<input id="pinValue" class="search-input" type="password" minlength="4" maxlength="12" autocomplete="new-password"  required placeholder="4–12 Zeichen"></label>' +
-    '<button class="primary-btn" id="savePinButton" type="submit">Zugangscode speichern</button></form>' +
-    '<p id="pinAdminMessage" class="stat-note" role="status">Zugangscodes werden geschützt gespeichert. Der Code wird nach dem Speichern nicht mehr angezeigt.</p></section>' +
-    '<section class="panel"><div class="panel-header"><h2>Freigeschaltete Konten</h2><span class="status gray">JUViS-Rollen</span></div>' +
-    '<div class="table-wrap"><table><thead><tr><th>BENUTZER</th><th>ROLLE</th><th>ZUGANG</th><th>AKTION</th></tr></thead><tbody id="pinAssignmentsTable"><tr><td colspan="4">Zugangscodes werden geladen …</td></tr></tbody></table></div></section>';
+    '<label style="display:grid;gap:6px;min-width:220px;flex:1">Aktives Benutzerkonto<select id="pinUser" class="filter-select" required>' + pinOptions + '</select></label>' +
+    '<label style="display:grid;gap:6px;min-width:180px;flex:1">Persönlicher PIN<input id="pinValue" class="search-input" type="password" minlength="4" maxlength="12" autocomplete="new-password" required placeholder="4–12 Zeichen"></label>' +
+    '<button class="primary-btn" id="savePinButton" type="submit">PIN vergeben / ändern</button></form>' +
+    '<p id="pinAdminMessage" class="stat-note" role="status">Ein PIN schaltet den JF Manager für genau dieses Konto frei. Ohne PIN ist keine Anmeldung möglich.</p>' +
+    '<div class="table-wrap"><table><thead><tr><th>BENUTZER</th><th>ROLLE</th><th>JF-MANAGER-ZUGANG</th><th>AKTION</th></tr></thead><tbody id="pinAssignmentsTable"><tr><td colspan="4">Zugangsdaten werden geladen …</td></tr></tbody></table></div></section>';
+}
+async function refreshAccountList() {
+  const table = document.querySelector("#accountsTable");
+  const status = document.querySelector("#accountsListMessage");
+  if (!table || currentProfile?.role !== "admin") return;
+  table.innerHTML = '<tr><td colspan="5">Konten werden geladen …</td></tr>';
+  const {data,error} = await supabase.functions.invoke("jf-manager-account-admin",{body:{action:"list"}});
+  if (error || !data?.accounts) {
+    table.innerHTML = '<tr><td colspan="5">Konten konnten nicht geladen werden: ' + escapeHtml(data?.error || error?.message || "Unbekannter Fehler") + '</td></tr>';
+    return;
+  }
+  accountRows = data.accounts;
+  table.innerHTML = accountRows.map(a => {
+    const roleOptions = juvisAccountRoles.map(([key,label])=>'<option value="' + key + '" ' + (a.role===key?'selected':'') + '>' + label + '</option>').join("");
+    const active = a.is_active !== false;
+    return '<tr><td><strong>' + escapeHtml(a.display_name || a.username || a.email) + '</strong><small>' + escapeHtml(a.email) + '</small></td>' +
+      '<td><select class="filter-select" data-account-role="' + escapeHtml(a.id) + '">' + roleOptions + '</select></td>' +
+      '<td>' + badge(active ? "Aktiv" : "Deaktiviert",active ? "green" : "gray") + '</td>' +
+      '<td>' + badge(a.manager_enabled ? "Freigeschaltet · PIN" : "Nicht freigeschaltet",a.manager_enabled ? "green" : "gray") + '</td>' +
+      '<td><div class="toolbar" style="gap:6px;flex-wrap:wrap"><button class="secondary-btn" type="button" data-save-account-role="' + escapeHtml(a.id) + '">Rolle speichern</button>' +
+      '<button class="secondary-btn" type="button" data-toggle-account="' + escapeHtml(a.id) + '" data-active="' + String(active) + '">' + (active ? "Deaktivieren" : "Aktivieren") + '</button>' +
+      (a.manager_enabled ? '<button class="secondary-btn" type="button" data-remove-manager="' + escapeHtml(a.id) + '">JF-Zugang entfernen</button>' : '') +
+      '<button class="secondary-btn" type="button" data-delete-account="' + escapeHtml(a.id) + '" ' + (a.id===activeUserId?'disabled':'') + '>Löschen</button></div></td></tr>';
+  }).join("") || '<tr><td colspan="5">Keine Benutzerkonten gefunden.</td></tr>';
+  if(status) status.textContent = accountRows.length + " Konto/Konten geladen.";
+  table.querySelectorAll("[data-save-account-role]").forEach(button=>button.addEventListener("click",async()=>{
+    const id=button.dataset.saveAccountRole, role=document.querySelector('[data-account-role="' + id + '"]').value;
+    button.disabled=true;
+    const {data,error}=await supabase.functions.invoke("jf-manager-account-admin",{body:{action:"set_role",user_id:id,role}});
+    if(error || !data?.success) alert(data?.error || error?.message || "Rolle konnte nicht gespeichert werden.");
+    else await refreshAccountList();
+    button.disabled=false;
+  }));
+  table.querySelectorAll("[data-toggle-account]").forEach(button=>button.addEventListener("click",async()=>{
+    const id=button.dataset.toggleAccount, active=button.dataset.active!=="true";
+    const verb=active?"aktivieren":"deaktivieren";
+    if(!confirm("Benutzerkonto wirklich " + verb + "?"))return;
+    button.disabled=true;
+    const {data,error}=await supabase.functions.invoke("jf-manager-account-admin",{body:{action:"set_active",user_id:id,active}});
+    if(error || !data?.success) alert(data?.error || error?.message || "Status konnte nicht geändert werden.");
+    else { await loadData(); await refreshAccountList(); }
+    button.disabled=false;
+  }));
+  table.querySelectorAll("[data-remove-manager]").forEach(button=>button.addEventListener("click",async()=>{
+    if(!confirm("JF-Manager-Zugang einschließlich PIN wirklich entfernen?"))return;
+    button.disabled=true;
+    const {data,error}=await supabase.functions.invoke("jf-manager-pin-auth",{body:{action:"remove_pin",user_id:button.dataset.removeManager}});
+    if(error || !data?.success) alert(data?.error || error?.message || "Zugang konnte nicht entfernt werden.");
+    else { await refreshAccountList(); await refreshPinAssignments(); }
+    button.disabled=false;
+  }));
+  table.querySelectorAll("[data-delete-account]").forEach(button=>button.addEventListener("click",async()=>{
+    if(!confirm("Benutzerkonto unwiderruflich löschen? Der Mitgliederdatensatz bleibt bestehen."))return;
+    button.disabled=true;
+    const {data,error}=await supabase.functions.invoke("jf-manager-account-admin",{body:{action:"delete",user_id:button.dataset.deleteAccount}});
+    if(error || !data?.success) alert(data?.error || error?.message || "Konto konnte nicht gelöscht werden.");
+    else { await loadData(); await refreshAccountList(); await refreshPinAssignments(); }
+    button.disabled=false;
+  }));
+}
+function wireAccountsManagement() {
+  const form=document.querySelector("#accountCreateForm");
+  const role=document.querySelector("#accountRole");
+  const managerToggle=document.querySelector("#accountManagerEnabled");
+  const managerPinField=document.querySelector("#accountManagerPinField");
+  const memberField=document.querySelector("#accountMemberField");
+  const childField=document.querySelector("#accountChildrenField");
+  const updateFields=()=>{
+    const value=role?.value;
+    if(memberField) memberField.hidden=!(["admin","member","sonstige_funktion","jugendsprecher","stv_jugendsprecher"].includes(value));
+    if(childField) childField.hidden=value!=="erziehungsberechtigte";
+    const canManager=managerRoles.includes(value);
+    if(managerToggle){managerToggle.disabled=!canManager;if(!canManager)managerToggle.checked=false;}
+    if(managerPinField)managerPinField.hidden=!(canManager&&managerToggle?.checked);
+  };
+  role?.addEventListener("change",updateFields);
+  managerToggle?.addEventListener("change",updateFields);
+  updateFields();
+  if(form)form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const f=new FormData(form),message=document.querySelector("#accountCreateMessage"),button=document.querySelector("#createAccountButton");
+    const roleValue=String(f.get("role")||"");
+    const needsMember=["admin","member","sonstige_funktion","jugendsprecher","stv_jugendsprecher"].includes(roleValue);
+    const memberId=String(f.get("member_id")||"");
+    const childIds=[...document.querySelector("#accountChildren").selectedOptions].map(o=>o.value);
+    const managerEnabled=managerToggle?.checked===true;
+    const managerPin=document.querySelector("#accountManagerPin")?.value||"";
+    if(needsMember&&!memberId){message.textContent="Für diese Rolle muss ein Mitglied zugeordnet werden.";return;}
+    if(roleValue==="erziehungsberechtigte"&&!childIds.length){message.textContent="Bitte mindestens ein Kind zuordnen.";return;}
+    if(managerEnabled&&!/^[\p{L}\p{N}]{4,12}$/u.test(managerPin)){message.textContent="Für die JF-Manager-Freigabe ist ein PIN mit 4–12 Buchstaben oder Zahlen erforderlich.";return;}
+    const payload={email:String(f.get("email")||"").trim(),username:String(f.get("username")||"").trim(),display_name:String(f.get("display_name")||"").trim(),password:String(f.get("password")||""),role:roleValue,member_id:memberId||null,child_member_ids:childIds};
+    button.disabled=true;message.textContent="JUViS-Benutzerkonto wird erstellt …";
+    try{
+      const {data,error}=await supabase.functions.invoke("juvis-admin-create-user",{body:payload});
+      if(error||!data?.success)throw new Error(data?.error||error?.message||"Konto konnte nicht erstellt werden.");
+      if(managerEnabled){
+        const {data:pinData,error:pinError}=await supabase.functions.invoke("jf-manager-pin-auth",{body:{action:"set_pin",user_id:data.user_id,pin:managerPin}});
+        if(pinError||!pinData?.success)throw new Error("JUViS-Konto wurde erstellt, aber der JF-Manager-PIN konnte nicht eingerichtet werden: "+(pinData?.error||pinError?.message||"Unbekannter Fehler"));
+      }
+      form.reset();updateFields();message.textContent=managerEnabled?"Konto erstellt und JF Manager ausdrücklich freigeschaltet.":"JUViS-Konto erstellt. JF Manager bleibt gesperrt, bis Freigabe und PIN eingerichtet werden.";
+      await loadData();await refreshAccountList();await refreshPinAssignments();
+    }catch(error){message.textContent="Fehler: "+error.message;await refreshAccountList();}
+    finally{button.disabled=false;}
+  });
+  document.querySelector("#refreshAccounts")?.addEventListener("click",refreshAccountList);
+  refreshAccountList();
 }
 async function refreshPinAssignments() {
   const table = document.querySelector("#pinAssignmentsTable");
@@ -365,19 +496,19 @@ async function refreshPinAssignments() {
     return;
   }
   pinAssignments = data?.assignments || [];
-  const eligible = profiles.filter(p => allowedRoles.includes(p.role));
+  const eligible = profiles.filter(p => managerRoles.includes(p.role) && p.is_active !== false);
   table.innerHTML = eligible.map(p => {
     const assigned = pinAssignments.some(a => a.user_id === p.id);
     return '<tr><td>' + escapeHtml(p.display_name || p.username || "—") + '</td><td>' + escapeHtml(p.role) + '</td><td>' + badge(assigned ? "Freigeschaltet" : "Kein Zugang", assigned ? "green" : "gray") + '</td><td>' +
       (assigned ? '<button class="subtle-link" type="button" data-remove-pin="' + escapeHtml(p.id) + '">Zugang entfernen</button>' : '<span class="stat-note">Nicht eingerichtet</span>') + '</td></tr>';
-  }).join("") || '<tr><td colspan="4">Keine freigegebenen JUViS-Konten gefunden.</td></tr>';
+  }).join("") || '<tr><td colspan="4">Keine aktiven JF-Manager-Konten gefunden.</td></tr>';
   table.querySelectorAll("[data-remove-pin]").forEach(button => button.addEventListener("click", async () => {
     if (!confirm("Den JF-Manager-Zugang für dieses Konto wirklich entfernen?")) return;
     button.disabled = true;
     const { error: removeError } = await supabase.functions.invoke("jf-manager-pin-auth", { body: { action: "remove_pin", user_id: button.dataset.removePin } });
     const message = document.querySelector("#pinAdminMessage");
     if (removeError) message.textContent = "Zugang konnte nicht entfernt werden: " + removeError.message;
-    else { message.textContent = "Der Zugang wurde entfernt."; await refreshPinAssignments(); }
+    else { message.textContent = "Der Zugang wurde entfernt."; await refreshPinAssignments(); await refreshAccountList(); }
   }));
 }
 function wirePinManagement() {
@@ -401,19 +532,14 @@ function wirePinManagement() {
       const { error } = await supabase.functions.invoke("jf-manager-pin-auth", { body: { action: "set_pin", user_id: userId, pin } });
       if (error) throw error;
       pinInput.value = "";
-      message.textContent = "Zugangscode wurde vergeben. Die Anmeldung erfolgt ab sofort mit diesem Code.";
-      await refreshPinAssignments();
+      message.textContent = "JF-Manager-Zugang wurde freigeschaltet. Der PIN wird nach dem Speichern nicht mehr angezeigt.";
+      await refreshPinAssignments();await refreshAccountList();
     } catch (error) {
       message.textContent = "Speichern fehlgeschlagen: " + (error.message || "Unbekannter Fehler");
     } finally {
       button.disabled = false;
     }
   });
-}
-function rolesView() {
-  return heading("ADMINISTRATION", "Rechte & Rollen", "Die Rollensteuerung bleibt zentral in JUViS. JF Manager übernimmt die dort hinterlegte Rolle.") +
-    tablePanel("Aktuelle Sitzung", ["ANMELDUNG", "ROLLE"], [[escapeHtml(currentProfile?.display_name || currentUser?.email || "—"), escapeHtml(currentProfile?.role || "—")]]) +
-    '<div class="notice">Rollenänderungen werden hier bewusst nicht angeboten: Die bestehenden JUViS-Richtlinien erlauben keine allgemeine Rollenverwaltung über diese Oberfläche.</div>';
 }
 function chatView() {
   const rows = conversations.map(c => {
@@ -548,9 +674,46 @@ const sectionMenuIcons = {
   modulesHome: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
   chatHome: '<path d="M4 5h16v12H9l-5 4V5Z"/><path d="M8 9h8M8 13h5"/>'
 };
+function hasManagerPermission(role, key) {
+  if (role === "admin") return true;
+  return rolePermissions.some(p=>p.role===role && p.permission_key===key && p.enabled===true);
+}
+function managerModulePermission(view) {
+  return ({
+    members:"members",awards:"members",masterServices:"planning",groups:"members",lockers:"equipment",
+    planning:"planning",serviceList:"planning",serviceYears:"planning",serviceGroups:"planning",
+    equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
+    roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",settings:"dashboard",
+    modulesHome:"dashboard",chatHome:"chat"
+  })[view] || "dashboard";
+}
+function canOpenManagerSection(section) {
+  if(currentProfile?.role==="admin") return true;
+  if(section==="admin") return ["admin.roles","admin.maintenance","admin.accounts"].some(key=>hasManagerPermission(currentProfile?.role,key));
+  const key=({dashboard:"dashboard",members:"members",planning:"planning",dienstverwaltung:"planning",attendance:"attendance",organisation:"equipment",equipment:"equipment",support:"support",chat:"chat",settings:"dashboard",modules:"dashboard"})[section] || "dashboard";
+  return hasManagerPermission(currentProfile?.role,key);
+}
+function wireRolePermissions() {
+  const form=document.querySelector("#rolePermissionsForm");
+  if(!form || currentProfile?.role!=="admin")return;
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const message=document.querySelector("#rolePermissionsMessage"),button=form.querySelector('button[type="submit"]');
+    const rows=[];
+    form.querySelectorAll("[data-role-permission]").forEach(input=>{
+      const [role,key]=input.dataset.rolePermission.split(":");
+      if(role!=="admin")rows.push({role,permission_key:key,enabled:input.checked,updated_by:activeUserId,updated_at:new Date().toISOString()});
+    });
+    button.disabled=true;message.textContent="Berechtigungen werden gespeichert …";
+    const {error}=await supabase.from("jf_manager_role_permissions").upsert(rows,{onConflict:"role,permission_key"});
+    if(error)message.textContent="Speichern fehlgeschlagen: "+error.message;
+    else{rolePermissions=rows;message.textContent="Modulberechtigungen wurden gespeichert.";renderSectionNav(currentSection,null);}
+    button.disabled=false;
+  });
+}
 function renderSectionNav(section, selected) {
   const host = document.querySelector("#sectionNav");
-  const items = sectionMenus[section] || [];
+  const items = (sectionMenus[section] || []).filter(([key]) => hasManagerPermission(currentProfile?.role, managerModulePermission(key)));
   host.innerHTML = items.length ? items.map(([key, label]) => {
     const icon = sectionMenuIcons[key] || '<circle cx="12" cy="12" r="8"/>';
     return '<button class="subnav-item ' + (key === selected ? "active" : "") + '" data-module="' + key + '" aria-current="' + (key === selected ? "page" : "false") + '">' +
@@ -560,12 +723,17 @@ function renderSectionNav(section, selected) {
   host.querySelectorAll("[data-module]").forEach(button => button.addEventListener("click", () => renderModule(button.dataset.module)));
 }
 function renderModule(view) {
+  if (!hasManagerPermission(currentProfile?.role, managerModulePermission(view))) {
+    content.innerHTML = heading("ZUGRIFF GESPERRT",moduleNames[view] || view,"Für diesen Bereich ist deine Rolle nicht freigeschaltet.") + '<section class="panel"><div class="notice">Bitte wende dich an die Administration, wenn du Zugriff benötigst.</div></section>';
+    return;
+  }
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
   const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
-  if (view === "accounts") wirePinManagement();
+  if (view === "accounts") { wirePinManagement(); wireAccountsManagement(); }
+  if (view === "roles") wireRolePermissions();
   wireCrudForms();
   if (view === "tickets") loadSupportTickets();
   if (view === "maintenance") wireMaintenancePeriods();
@@ -587,7 +755,9 @@ function render(view = "dashboard") {
     view === "equipment" || view === "documents" || view === "reports" ? view : view === "settings" ? "settings" :
     view === "chat" ? "chatHome" : view === "support" ? "tickets" :
     view === "admin" ? "roles" : view === "modules" ? "modulesHome" : null;
+  navButtons.forEach(button => { button.hidden = !canOpenManagerSection(button.dataset.view); });
   renderSectionNav(view, selected);
+  if (!canOpenManagerSection(view)) { content.innerHTML = heading("ZUGRIFF GESPERRT",titles[view] || view,"Deine Rolle ist für diesen Bereich nicht freigeschaltet."); return; }
   content.innerHTML = view === "dashboard" ? dashboard() : view === "members" ? membersView() :
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
     view === "organisation" ? organisationView() : view === "admin" ? rolesView() :
@@ -596,6 +766,7 @@ function render(view = "dashboard") {
   wireView();
   wireCrudForms();
   wireCalendar();
+  if (view === "roles") wireRolePermissions();
   if (view === "support") loadSupportTickets();
 }
 function wireCalendar() {
@@ -813,7 +984,7 @@ function wireView() {
 async function loadData() {
   const now = new Date().toISOString();
   const results = await Promise.all([
-    supabase.from("members").select("id,first_name,last_name,email,birth_date,join_date,leave_date,known_position,locker_number,phone,notes").order("last_name", { ascending: true }),
+    supabase.from("members").select("id,first_name,last_name,email,birth_date,join_date,leave_date,known_position,locker_number,phone,notes,auth_user_id").order("last_name", { ascending: true }),
     supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").gte("starts_at", now).is("cancelled_at", null).order("starts_at", { ascending: true }).limit(8),
     supabase.from("attendance").select("id", { count: "exact", head: true }),
     supabase.from("events").select("id", { count: "exact", head: true }).gte("starts_at", now).is("cancelled_at", null),
@@ -854,6 +1025,8 @@ async function loadData() {
   serviceYears = syr.error ? [] : (syr.data || []);
   appSettings = sr.error ? null : (sr.data || [])[0] || null;
   profiles = pr.error ? [] : (pr.data || []);
+  const permissionResult = await supabase.from("jf_manager_role_permissions").select("role,permission_key,enabled");
+  rolePermissions = permissionResult.error ? [] : (permissionResult.data || []);
   conversations = chr.error ? [] : (chr.data || []);
 }
 async function initializeSession(session) {
@@ -869,9 +1042,12 @@ async function initializeSession(session) {
   currentUser = session.user;
   authMessage.textContent = "Daten werden geladen …";
   try {
-    const { data: profile, error } = await supabase.from("profiles").select("display_name,role,username").eq("id", session.user.id).maybeSingle();
+    const { data: profile, error } = await supabase.from("profiles").select("display_name,role,username,is_active").eq("id", session.user.id).maybeSingle();
     if (error) throw error;
-    if (!profile || !allowedRoles.includes(profile.role)) {
+    if (!profile || profile.is_active === false) {
+      await supabase.auth.signOut(); activeUserId = null; showAuth("Dieses JUViS-Benutzerkonto ist deaktiviert."); return;
+    }
+    if (!allowedRoles.includes(profile.role)) {
       await supabase.auth.signOut();
       activeUserId = null;
       showAuth("Für dieses Konto ist kein Verwaltungszugriff im JF Manager freigeschaltet.");
