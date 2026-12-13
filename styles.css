@@ -424,3 +424,16 @@ tbody tr:hover{background:#e9eef4}
 .clothing-code-modal .barcode-preview{display:grid;justify-items:center;gap:14px;min-height:180px;padding:28px 16px;background:#fff;border:1px solid #c2ccd7}
 .clothing-code-modal .barcode-preview svg{max-width:100%;height:auto}
 .clothing-code-modal .barcode-preview .stat-note{text-align:center;overflow-wrap:anywhere}
+
+/* Einheitliches Dialogsystem für Bestätigungen und Meldungen */
+.jf-dialog-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:rgba(7,26,51,.62);backdrop-filter:blur(3px)}
+.jf-dialog-backdrop[hidden]{display:none!important}
+.jf-dialog{width:min(440px,100%);padding:26px 26px 20px;border:1px solid #9aabbd;border-top:4px solid var(--brand-red,#c62832);border-radius:8px;background:#f8fafc;box-shadow:0 24px 80px rgba(4,20,40,.38);text-align:center;animation:jfDialogIn .16s ease-out}
+.jf-dialog-mark{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 13px;border-radius:50%;background:#e8eef5;color:#24496f;font-size:22px;font-weight:700}
+.jf-dialog h2{margin:0 0 9px;color:#203b58;font-size:19px}
+.jf-dialog p{margin:0;color:#52657a;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.jf-dialog-actions{display:flex;justify-content:center;gap:9px;margin-top:22px}
+.jf-dialog-actions button{min-width:112px}
+.jf-dialog-open{overflow:hidden}
+@keyframes jfDialogIn{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){.jf-dialog{padding:22px 18px 18px}.jf-dialog-actions{flex-direction:column-reverse}.jf-dialog-actions button{width:100%}}
