@@ -501,6 +501,8 @@ function render(view = "dashboard") {
     view === "support" ? supportView() : view === "settings" ? moduleView("settings") :
     view === "modules" ? moduleView("modulesHome") : view === "chat" ? chatView() : simpleView(view);
   wireView();
+  wireCalendar();
+  if (view === "support") loadSupportTickets();
 }
 function wireCalendar() {
   const prev=document.querySelector("#calendarPrev"),next=document.querySelector("#calendarNext");
