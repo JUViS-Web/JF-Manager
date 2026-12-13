@@ -428,6 +428,10 @@ async function showTicketDetail(ticketId) {
   if(updateError||!updateData?.success){alert("Status konnte nicht geändert werden: "+(updateData?.error||updateError?.message||"Unbekannter Fehler"));return;}
   await loadSupportTickets(document.querySelector("#ticketStatusFilter")?.value||"");
 }
+function supportHomeView() {
+  return heading("SUPPORT", "Support aufrufen", "Dieser Bereich bleibt vorerst leer.") +
+    '<section class="panel"><div class="empty-note">Der Bereich ist noch nicht aktiviert.</div></section>';
+}
 function simpleView(view) {
   const defaults = {
     equipment: ["ORGANISATION", "Material & Ausrüstung", "Materialbestand, Prüfungen und Ausgaben."],
@@ -471,7 +475,7 @@ function renderSectionNav(section, selected) {
 function renderModule(view) {
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
+  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "accounts") wirePinManagement();
