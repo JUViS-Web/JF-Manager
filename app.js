@@ -97,10 +97,16 @@ function calculateAge(value) {
   if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age--;
   return age >= 0 ? age + " Jahre" : "—";
 }
-function showAuth(message = "") {
+function showAuth(message = null) {
   if (shell) shell.hidden = true;
   authGate.hidden = false;
-  authMessage.textContent = message;
+  // Ohne neue Meldung den vorhandenen Status behalten. Andernfalls kann ein
+  // paralleles INITIAL_SESSION-Ereignis die konkrete Login-Fehlermeldung löschen.
+  if (message !== null && message !== undefined && message !== "") {
+    authMessage.textContent = message;
+  } else if (!authMessage.textContent.trim()) {
+    authMessage.textContent = "Bitte melde dich mit deinen JUViS-Zugangsdaten an.";
+  }
   if (sessionLabel) sessionLabel.textContent = "Nicht angemeldet";
 }
 function showApp() {
