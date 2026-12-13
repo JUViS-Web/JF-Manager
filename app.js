@@ -400,19 +400,14 @@ function equipmentView() {
 }
 
 function clothingView() {
-  const canManage = ["admin","leader","jf_wart","jf_stellvertreter","betreuer"].includes(currentProfile?.role);
-  const rows = clothingItems.map(x => {
-    const member = x.members ? [x.members.first_name,x.members.last_name].filter(Boolean).join(" ") : "—";
-    return [escapeHtml(x.item),escapeHtml(x.size || "—"),escapeHtml(member),escapeHtml(x.locker_number || "—"),badge(x.status || "—",x.status === "Ausgegeben" ? "blue" : "gray"),'<span class="code-value">'+escapeHtml(x.qr_code || "Kein Code hinterlegt")+'</span>',...(canManage ? ['<button class="secondary-btn" data-edit-clothing="'+x.id+'">Bearbeiten</button>'] : [])];
-  });
-  const codeRows = clothingItems.filter(x=>x.qr_code).map(x=>[escapeHtml(x.item),escapeHtml(x.size || "—"),escapeHtml(x.qr_code),'<button class="secondary-btn" data-show-clothing-code="'+x.id+'">Code aufrufen</button>']);
-  return heading("MODULE","Bekleidung","Bekleidungsbestand verwalten, Mitgliedern zuordnen und hinterlegte Bekleidungs- bzw. QR-Codes aufrufen.",canManage ? '<button class="primary-btn" id="addClothing">＋ Bekleidung hinzufügen</button>' : '') +
-    (canManage ? '<section class="panel event-create-panel" id="clothingEditor" hidden><div class="panel-header"><h2 id="clothingEditorTitle">Bekleidung hinzufügen</h2><button class="secondary-btn" type="button" id="cancelClothingEdit">Schließen</button></div><form id="clothingForm" class="event-form"><input type="hidden" name="id"><label>Bekleidungsstück<input name="item" required maxlength="160" placeholder="z. B. Jugendfeuerwehr-Parka"></label><label>Größe<input name="size" maxlength="40" placeholder="z. B. 164 oder M"></label><label>Mitglied<select name="member_id"><option value="">Nicht zugeordnet</option>'+members.filter(m=>!m.leave_date).map(m=>'<option value="'+m.id+'">'+escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" "))+'</option>').join("")+'</select></label><label>Spindnummer<input name="locker_number" maxlength="40"></label><label>Status<select name="status"><option value="Lager">Lager</option><option value="Ausgegeben">Ausgegeben</option><option value="Reinigung">Reinigung</option><option value="Defekt">Defekt</option><option value="Ausgemustert">Ausgemustert</option></select></label><label>Code / QR-Code<input name="qr_code" maxlength="255" placeholder="Code oder QR-Kennung"></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveClothingButton">Bekleidung speichern</button> <span id="clothingFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
-    tablePanel("Bekleidungsbestand",["BEKLEIDUNG","GRÖSSE","MITGLIED","SPIND","STATUS","CODE",...(canManage?["AKTION"]:[])],rows,"Noch keine Bekleidungsstücke erfasst.") +
-    tablePanel("Bekleidungs-Codes",["BEKLEIDUNG","GRÖSSE","CODE","AKTION"],codeRows,"Für die Bekleidung sind noch keine Codes hinterlegt.") +
-    '<section class="panel" id="clothingCodePanel" hidden><div class="panel-header"><h2>Bekleidungscode</h2><button class="secondary-btn" id="closeClothingCode">Schließen</button></div><div class="notice" id="clothingCodeValue"></div></section>';
+  const canManage=["admin","leader","jf_wart","jf_stellvertreter","betreuer"].includes(currentProfile?.role);
+  const rows=clothingItems.map(x=>{const member=x.members?[x.members.first_name,x.members.last_name].filter(Boolean).join(" "):"—";return [canManage?'<input type="checkbox" class="clothing-select" value="'+escapeHtml(x.id)+'">':"",escapeHtml(x.item),escapeHtml(x.size||"—"),escapeHtml(member),escapeHtml(x.locker_number||"—"),badge(x.status||"—",x.status==="Ausgegeben"?"blue":"gray"),x.qr_code?'<button class="secondary-btn" data-show-clothing-code="'+escapeHtml(x.id)+'">Code anzeigen</button>':"Kein Code",...(canManage?['<button class="secondary-btn" data-edit-clothing="'+escapeHtml(x.id)+'">Bearbeiten</button>']:[])];});
+  return heading("MODULE","Bekleidung","Bekleidungsbestand verwalten und Status für ausgewählte Kleidungsstücke gesammelt ändern.",canManage?'<button class="primary-btn" id="addClothing">＋ Bekleidung hinzufügen</button>':"")+
+  (canManage?'<section class="panel"><div class="panel-header"><h2>Ausgewählte Bekleidung ändern</h2><span id="clothingSelectionCount">0 ausgewählt</span></div><div class="toolbar"><label>Status für Auswahl<select id="bulkClothingStatus"><option value="">Aktion wählen …</option><option>Lager</option><option>Ausgegeben</option><option>Reinigung</option><option>Defekt</option><option>Ausgemustert</option></select></label><button class="primary-btn" id="applyClothingStatus" type="button" disabled>Status übernehmen</button></div><p id="bulkClothingMessage" class="stat-note" role="status">Wähle mindestens ein Kleidungsstück aus.</p></section>':"")+
+  (canManage?'<section class="panel event-create-panel" id="clothingEditor" hidden><div class="panel-header"><h2 id="clothingEditorTitle">Bekleidung hinzufügen</h2><button class="secondary-btn" type="button" id="cancelClothingEdit">Schließen</button></div><form id="clothingForm" class="event-form"><input type="hidden" name="id"><label>Bekleidungsstück<input name="item" required maxlength="160"></label><label>Größe<input name="size" maxlength="40"></label><label>Mitglied<select name="member_id"><option value="">Nicht zugeordnet</option>'+members.filter(m=>!m.leave_date).map(m=>'<option value="'+m.id+'">'+escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" "))+'</option>').join("")+'</select></label><label>Spindnummer<input name="locker_number" maxlength="40"></label><label>Status<select name="status"><option>Lager</option><option>Ausgegeben</option><option>Reinigung</option><option>Defekt</option><option>Ausgemustert</option></select></label><label>Code / Barcode-Wert<input name="qr_code" maxlength="255"></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveClothingButton">Bekleidung speichern</button><span id="clothingFormMessage" class="stat-note"></span></div></form></section>':"")+
+  tablePanel("Bekleidungsbestand",["AUSWAHL","BEKLEIDUNG","GRÖSSE","MITGLIED","SPIND","STATUS","BARCODE",...(canManage?["AKTION"]:[])],rows,"Noch keine Bekleidungsstücke erfasst.")+
+  '<section class="panel" id="clothingCodePanel" hidden><div class="panel-header"><h2>Bekleidungs-Barcode</h2><button class="secondary-btn" id="closeClothingCode">Schließen</button></div><div class="barcode-preview"><svg id="clothingBarcode"></svg><p id="clothingCodeValue" class="stat-note"></p><button class="secondary-btn" type="button" id="printClothingBarcode">Barcode drucken</button></div></section>';
 }
-
 function documentsView() {
   const rows = documents.map(d => {
     const url = safeExternalUrl(d.url);
@@ -1055,11 +1050,24 @@ function wireCrudForms() {
     setFormValues(clothingEditor.form,{...r,member_id:r.member_id||""});document.getElementById("clothingEditorTitle").textContent="Bekleidung bearbeiten";clothingEditor.panel.hidden=false;clothingEditor.panel.scrollIntoView({behavior:"smooth",block:"start"});
   }));
   content.querySelectorAll("[data-show-clothing-code]").forEach(b=>b.addEventListener("click",()=>{
-    const r=clothingItems.find(x=>x.id===b.dataset.showClothingCode);if(!r)return;
-    const panel=document.getElementById("clothingCodePanel"),value=document.getElementById("clothingCodeValue");
-    value.textContent=(r.item||"Bekleidung")+" · "+(r.size||"ohne Größenangabe")+" · Code: "+r.qr_code;panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"center"});
+    const r=clothingItems.find(x=>x.id===b.dataset.showClothingCode);if(!r?.qr_code)return;
+    const panel=document.getElementById("clothingCodePanel"),value=document.getElementById("clothingCodeValue"),svg=document.getElementById("clothingBarcode");
+    value.textContent=(r.item||"Bekleidung")+" · "+(r.size||"ohne Größenangabe")+" · "+r.qr_code;panel.hidden=false;
+    if(window.JsBarcode)window.JsBarcode(svg,String(r.qr_code),{format:"CODE128",displayValue:true,lineColor:"#111827",background:"#fff",width:2,height:86,margin:12});
+    else value.textContent+=" · Barcode-Bibliothek nicht geladen.";
+    panel.scrollIntoView({behavior:"smooth",block:"center"});
   }));
   const closeClothingCode=document.getElementById("closeClothingCode");if(closeClothingCode)closeClothingCode.addEventListener("click",()=>document.getElementById("clothingCodePanel").hidden=true);
+  document.getElementById("printClothingBarcode")?.addEventListener("click",()=>window.print());
+  const updateClothingSelection=()=>{const n=content.querySelectorAll(".clothing-select:checked").length,sel=document.getElementById("clothingSelectionCount"),btn=document.getElementById("applyClothingStatus");if(sel)sel.textContent=n+" ausgewählt";if(btn)btn.disabled=!n||!document.getElementById("bulkClothingStatus")?.value;};
+  content.querySelectorAll(".clothing-select").forEach(cb=>cb.addEventListener("change",updateClothingSelection));
+  document.getElementById("bulkClothingStatus")?.addEventListener("change",updateClothingSelection);
+  document.getElementById("applyClothingStatus")?.addEventListener("click",async()=>{
+    const ids=Array.from(content.querySelectorAll(".clothing-select:checked")).map(cb=>cb.value),status=document.getElementById("bulkClothingStatus").value,msg=document.getElementById("bulkClothingMessage"),btn=document.getElementById("applyClothingStatus");
+    if(!ids.length||!status)return;btn.disabled=true;msg.textContent="Status wird aktualisiert …";
+    const {error}=await supabase.from("clothing").update({status}).in("id",ids);
+    if(error){msg.textContent="Fehler: "+error.message;btn.disabled=false;return;}await loadData();renderModule("clothing");
+  });
   const clothingForm=document.getElementById("clothingForm");
   if(clothingForm)clothingForm.addEventListener("submit",async e=>{
     e.preventDefault();const f=new FormData(clothingForm),id=f.get("id"),msg=document.getElementById("clothingFormMessage"),btn=document.getElementById("saveClothingButton");
