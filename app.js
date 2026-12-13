@@ -378,11 +378,6 @@ function moduleView(view) {
   return heading("JF MANAGER · " + (titles[currentSection] || "BEREICH").toUpperCase(), title, descriptions[view] || "Dieser Bereich wird vorbereitet.") +
     '<section class="panel"><div class="panel-header"><h2>' + escapeHtml(title) + '</h2><span class="status gray">Modul vorbereitet</span></div><div class="empty-note">Die Datenstruktur wird vor der Aktivierung mit den bestehenden JUViS-Tabellen und Berechtigungen abgeglichen.</div></section>';
 }
-function chatView() {
-  return heading("KOMMUNIKATION", "Chat", "Interner Austausch im JF Manager.") +
-    '<section class="panel"><div class="empty-note">Der Chat wird in einem eigenen Schritt an die vorhandenen JUViS-Kommunikationstabellen angeschlossen.</div></section>';
-}
-
 function renderSectionNav(section, selected) {
   const host = document.querySelector("#sectionNav");
   const items = sectionMenus[section] || [];
