@@ -45,6 +45,7 @@ const moduleNames = {
 };
 
 let currentSection = "dashboard";
+let currentModule = null;
 let currentUser = null;
 let currentProfile = null;
 let members = [];
@@ -820,6 +821,7 @@ function renderSectionNav(section, selected) {
   host.querySelectorAll("[data-module]").forEach(button => button.addEventListener("click", () => renderModule(button.dataset.module)));
 }
 function renderModule(view) {
+  currentModule = view;
   if (!hasManagerPermission(currentProfile?.role, managerModulePermission(view))) {
     content.innerHTML = heading("ZUGRIFF GESPERRT",moduleNames[view] || view,"Für diesen Bereich ist deine Rolle nicht freigeschaltet.") + '<section class="panel"><div class="notice">Bitte wende dich an die Administration, wenn du Zugriff benötigst.</div></section>';
     return;
@@ -847,6 +849,7 @@ function renderModule(view) {
 }
 function render(view = "dashboard") {
   currentSection = view;
+  currentModule = null;
   breadcrumb.textContent = titles[view] || view;
   navButtons.forEach(button => button.classList.toggle("active", button.dataset.view === view));
   const selected = view === "serviceBook" ? "serviceBookEntries" : view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
@@ -1220,6 +1223,39 @@ async function loadData() {
   rolePermissions = permissionResult.error ? [] : (permissionResult.data || []);
   conversations = chr.error ? [] : (chr.data || []);
 }
+async function refreshAllData() {
+  const button = document.querySelector("#refreshDataButton");
+  if (!activeUserId || !currentProfile) return;
+  if (button?.disabled) return;
+  if (button) {
+    button.disabled = true;
+    button.classList.add("is-refreshing");
+    button.setAttribute("aria-label", "Daten werden aktualisiert");
+    button.title = "Daten werden aktualisiert …";
+  }
+  try {
+    await loadData();
+    if (currentModule === "supportHome" && activeSupportTicket?.id) {
+      activeSupportTicket = await fetchSupportTicket(activeSupportTicket.id);
+    }
+    if (currentModule) renderModule(currentModule);
+    else render(currentSection);
+    if (button) {
+      button.title = "Alle Daten aktualisieren";
+      button.setAttribute("aria-label", "Alle Daten aktualisieren");
+    }
+  } catch (error) {
+    window.alert("Die Daten konnten nicht vollständig aktualisiert werden: " + (error.message || "Unbekannter Fehler"));
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.classList.remove("is-refreshing");
+      button.title = "Alle Daten aktualisieren";
+      button.setAttribute("aria-label", "Alle Daten aktualisieren");
+    }
+  }
+}
+
 async function initializeSession(session) {
   if (!session) {
     activeUserId = null;
@@ -1331,6 +1367,7 @@ adminRecoveryForm?.addEventListener("submit", async event => {
     button.disabled = false;
   }
 });
+document.querySelector("#refreshDataButton")?.addEventListener("click", refreshAllData);
 signOutButton.addEventListener("click", async () => {
   signOutButton.disabled = true;
   const { error } = await supabase.auth.signOut();
