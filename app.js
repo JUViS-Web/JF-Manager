@@ -60,6 +60,8 @@ let allEvents = [];
 let serviceBookEntries = [];
 let clothingItems = [];
 let lockerInspections = [];
+let lockerFindings = [];
+let serviceYears = [];
 let appSettings = null;
 let profiles = [];
 let conversations = [];
@@ -187,8 +189,12 @@ function lockersView() {
     const items = clothingItems.filter(x => x.locker_number === l.locker_number).map(x => x.item).join(", ");
     return [escapeHtml(l.locker_number), escapeHtml(assigned || "Nicht zugeordnet"), escapeHtml(items || "—"), badge(l.is_active ? "Aktiv" : "Inaktiv", l.is_active ? "green" : "gray"), escapeHtml(l.notes || "—")];
   });
-  return heading("STAMMDATEN", "Spindverwaltung", "Spinde, Mitgliedszuordnungen und zugewiesene Ausrüstung aus JUViS.") +
-    tablePanel("Spindbestand", ["SPIND", "MITGLIED", "AUSRÜSTUNG", "STATUS", "HINWEIS"], rows);
+  const findings = lockerFindings.map(x => [escapeHtml(x.locker_number || "—"), escapeHtml(x.finding_type || "—"), escapeHtml(x.description || "—"), escapeHtml(x.status || "—"), formatDate(x.created_at)]);
+  const inspections = lockerInspections.map(x => [formatDate(x.inspected_at), escapeHtml(x.status || "—"), formatDate(x.completed_at), escapeHtml(x.notes || "—")]);
+  return heading("STAMMDATEN", "Spindverwaltung", "Spinde, Mitgliedszuordnungen, Ausrüstung und Prüffeststellungen aus JUViS.") +
+    tablePanel("Spindbestand", ["SPIND", "MITGLIED", "AUSRÜSTUNG", "STATUS", "HINWEIS"], rows) +
+    tablePanel("Prüffeststellungen", ["SPIND", "ART", "BESCHREIBUNG", "STATUS", "ERFASST"], findings) +
+    tablePanel("Spindprüfungen", ["PRÜFDATUM", "STATUS", "ABGESCHLOSSEN", "HINWEISE"], inspections);
 }
 function masterServicesView() {
   const rows = exercises.map(x => [escapeHtml(x.title), formatDate(x.planned_date), escapeHtml(x.notes || "—")]);
@@ -198,9 +204,11 @@ function masterServicesView() {
 function serviceListView() {
   const rows = allEvents.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at) + (e.ends_at ? "–" + formatTime(e.ends_at) : "")), escapeHtml(e.location || "—"), e.cancelled_at ? badge("Abgesagt", "amber") : badge("Geplant", "green")]);
   const bookRows = serviceBookEntries.map(x => [formatDate(x.created_at), escapeHtml(x.events?.title || "—"), escapeHtml(x.entry || "—")]);
-  return heading("DIENSTVERWALTUNG", "Dienste", "Termine aus events und Dokumentation aus dem digitalen Dienstbuch.") +
+  const yearRows = serviceYears.map(x => [escapeHtml(x.title || String(x.year)), x.year, badge(x.is_archived ? "Archiviert" : "Aktiv", x.is_archived ? "gray" : "green")]);
+  return heading("DIENSTVERWALTUNG", "Dienste", "Termine aus events, Dienstjahre und Dokumentation aus dem digitalen Dienstbuch.") +
     tablePanel("Dienst- und Veranstaltungstermine", ["DATUM", "BEZEICHNUNG", "ZEIT", "ORT", "STATUS"], rows) +
-    tablePanel("Dienstbuch-Einträge", ["ERFASST", "TERMIN", "DOKUMENTATION"], bookRows);
+    tablePanel("Dienstbuch-Einträge", ["ERFASST", "TERMIN", "DOKUMENTATION"], bookRows) +
+    tablePanel("Dienstjahre", ["BEZEICHNUNG", "JAHR", "STATUS"], yearRows);
 }
 function equipmentView() {
   const rows = clothingItems.map(x => [escapeHtml(x.item), escapeHtml(x.size || "—"), escapeHtml(x.locker_number || "—"), escapeHtml(x.members ? [x.members.first_name,x.members.last_name].filter(Boolean).join(" ") : "—"), escapeHtml(x.status || "—"), escapeHtml(x.qr_code || "—")]);
@@ -360,11 +368,13 @@ async function loadData() {
     supabase.from("service_book_entries").select("id,entry,created_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(100),
     supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
     supabase.from("locker_inspections").select("id,status,inspected_at,completed_at,notes").order("inspected_at", { ascending: false }).limit(50),
+    supabase.from("locker_findings").select("id,locker_number,finding_type,description,status,created_at").order("created_at", { ascending: false }).limit(100),
+    supabase.from("service_years").select("id,year,title,is_archived").order("year", { ascending: false }),
     supabase.from("app_settings").select("id,maintenance_mode,maintenance_message,updated_at,updated_by").limit(1),
     supabase.from("profiles").select("id,display_name,username,role,phone").order("display_name"),
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false })
   ]);
-  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,cr,lir,sr,pr,chr] = results;
+  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,cr,lir,lfr,syr,sr,pr,chr] = results;
   for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
   members = mr.data || []; events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
   attendanceRows = ar.error ? [] : (ar.data || []);
@@ -377,6 +387,8 @@ async function loadData() {
   serviceBookEntries = sber.error ? [] : (sber.data || []);
   clothingItems = cr.error ? [] : (cr.data || []);
   lockerInspections = lir.error ? [] : (lir.data || []);
+  lockerFindings = lfr.error ? [] : (lfr.data || []);
+  serviceYears = syr.error ? [] : (syr.data || []);
   appSettings = sr.error ? null : (sr.data || [])[0] || null;
   profiles = pr.error ? [] : (pr.data || []);
   conversations = chr.error ? [] : (chr.data || []);
