@@ -455,13 +455,21 @@ authForm.addEventListener("submit", async event => {
   const submit = document.querySelector("#loginSubmit");
   submit.disabled = true;
   authMessage.textContent = "Anmeldung läuft …";
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  submit.disabled = false;
-  if (error) {
-    authMessage.textContent = "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen.";
-    return;
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      const detail = error.message || "Unbekannter Authentifizierungsfehler";
+      authMessage.textContent = detail.toLowerCase().includes("invalid login credentials")
+        ? "JUViS weist diese E-Mail-/Passwort-Kombination zurück. Bitte prüfe, ob du die E-Mail-Adresse (nicht den Benutzernamen) verwendest und ob das Passwort stimmt."
+        : "Anmeldung fehlgeschlagen: " + detail;
+      return;
+    }
+    await initializeSession(data.session);
+  } catch (error) {
+    authMessage.textContent = "Verbindungsfehler bei der Anmeldung: " + (error.message || "Bitte Verbindung prüfen.");
+  } finally {
+    submit.disabled = false;
   }
-  await initializeSession(data.session);
 });
 signOutButton.addEventListener("click", async () => {
   signOutButton.disabled = true;
