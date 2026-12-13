@@ -272,7 +272,7 @@ function serviceBookEntriesView() {
 function attendanceStatusButtons(memberId, selectedStatus = "") {
   const choices = [["present","Anwesend"],["late","Verspätet"],["absent","Abwesend"],["excused","Entschuldigt"]];
   return '<div class="attendance-choices" role="group" aria-label="Anwesenheitsstatus">' + choices.map(([value,label]) =>
-    '<button type="button" class="attendance-choice ' + (selectedStatus===value?'is-selected':'') + '" data-set-attendance="' + memberId + '" data-status="' + value + '" aria-pressed="' + String(selectedStatus===value) + '">' + label + '</button>'
+    '<button type="button" class="attendance-choice status-' + value + ' ' + (selectedStatus===value?'is-selected':'') + '" data-set-attendance="' + memberId + '" data-status="' + value + '" aria-pressed="' + String(selectedStatus===value) + '">' + label + '</button>'
   ).join("") + '</div>';
 }
 function serviceBookAttendanceView() {
@@ -300,7 +300,7 @@ function serviceBookAbsencesView() {
   const rows=absences.map(row=>{
     const name=row.members?[row.members.first_name,row.members.last_name].filter(Boolean).join(" "):"—";
     const statusChoices=[["absent","Unentschuldigt"],["excused","Entschuldigt"],["present","Anwesend"],["late","Verspätet"]];
-    const quickActions=canEdit?'<div class="attendance-choices">'+statusChoices.map(([value,label])=>'<button type="button" class="attendance-choice '+(row.status===value?'is-selected':'')+'" data-quick-absence="'+row.id+'" data-status="'+value+'" aria-pressed="'+String(row.status===value)+'">'+label+'</button>').join("")+'</div>':'';
+    const quickActions=canEdit?'<div class="attendance-choices">'+statusChoices.map(([value,label])=>'<button type="button" class="attendance-choice status-'+value+' '+(row.status===value?'is-selected':'')+'" data-quick-absence="'+row.id+'" data-status="'+value+'" aria-pressed="'+String(row.status===value)+'">'+label+'</button>').join("")+'</div>':'';
     return '<tr><td>'+formatDate(row.events?.starts_at||row.created_at)+'</td><td>'+escapeHtml(row.events?.title||"—")+'</td><td>'+escapeHtml(name)+'</td><td>'+badge(({absent:"Unentschuldigt",excused:"Entschuldigt",present:"Anwesend",late:"Verspätet"}[row.status]||row.status),row.status==="excused"||row.status==="present"?"green":row.status==="late"?"blue":"amber")+'</td><td>'+escapeHtml(row.excuse_reason||row.notes||"—")+'</td>'+(canEdit?'<td>'+quickActions+' <button class="secondary-btn" data-edit-absence="'+row.id+'">Details</button></td>':'')+'</tr>';
   }).join("")||'<tr><td colspan="'+(canEdit?6:5)+'">Keine Fehlzeiten vorhanden.</td></tr>';
   return heading("DIENSTBUCH","Fehlzeiten","Fehlzeiten, Entschuldigungen und Begründungen bearbeiten.") +
