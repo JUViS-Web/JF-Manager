@@ -407,8 +407,7 @@ function documentsView() {
     tablePanel("Dokumentenablage", ["TITEL", "BESCHREIBUNG", "ZIELGRUPPE", "ERSTELLT", "LINK"], rows);
 }
 function reportsView() {
-  const activeMembers = members.filter(m => !m.leave_date).length;
-  return heading("AUSWERTUNGEN", "Auswertungen", "Statistiken zu Mitgliedern, Diensten und Anwesenheit erstellen und als PDF ausgeben.") +
+  return heading("AUSWERTUNGEN", "Auswertungen", "Statistiken zu Mitgliedern, Diensten und Anwesenheit aus bis zu 1.000 zuletzt geladenen Anwesenheitseinträgen erstellen und als PDF ausgeben.") +
     '<section class="panel"><div class="panel-header"><h2>Auswertung konfigurieren</h2><span class="status gray">Live-Daten aus JUViS</span></div><div class="event-form">' +
     '<label>Thema<select id="reportType"><option value="overview">Gesamtübersicht</option><option value="attendance">Anwesenheit und Fehlzeiten</option><option value="members">Mitgliederentwicklung</option><option value="services">Dienste und Dienststunden</option><option value="participation">Beteiligung je Mitglied</option><option value="awards">Auszeichnungen</option></select></label>' +
     '<label>Von<input id="reportFrom" type="date"></label><label>Bis<input id="reportTo" type="date"></label>' +
