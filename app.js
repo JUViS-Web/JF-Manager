@@ -270,9 +270,9 @@ function lockersView() {
     tablePanel("Spindprüfungen", ["PRÜFDATUM", "STATUS", "ABGESCHLOSSEN", "HINWEISE"], inspections);
 }
 function masterServicesView() {
-  const upcoming = allEvents.filter(e => !e.cancelled_at && new Date(e.starts_at) >= new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
-  const rows = upcoming.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), badge('Geplant','green'), '<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>']);
   const canManage = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
+  const upcoming = allEvents.filter(e => !e.cancelled_at && new Date(e.starts_at) >= new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+  const rows = upcoming.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), badge('Geplant','green'), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
   return heading("STAMMDATEN", "Dienste", "Anstehende Dienste und Termine aus der gemeinsamen JUViS-Terminverwaltung.", canManage ? '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>' : '') +
     tablePanel("Anstehende Dienste", ["DATUM","DIENST","ZEIT","ORT","STATUS",...(canManage?["AKTION"]:[])], rows, "Keine anstehenden Dienste vorhanden.") +
     '<div class="stat-note">Dienste können hier bearbeitet und im grafischen Dienstplan angelegt werden.</div>';
@@ -282,7 +282,7 @@ function serviceListView() {
   const rows = allEvents.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at) + (e.ends_at ? "–" + formatTime(e.ends_at) : "")), escapeHtml(e.location || "—"), e.cancelled_at ? badge("Abgesagt", "amber") : badge("Geplant", "green"), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
   const bookRows = serviceBookEntries.map(x => [formatDate(x.created_at), escapeHtml(x.events?.title || "—"), escapeHtml(x.entry || "—")]);
   const yearRows = serviceYears.map(x => [escapeHtml(x.title || String(x.year)), x.year, badge(x.is_archived ? "Archiviert" : "Aktiv", x.is_archived ? "gray" : "green")]);
-  return heading("DIENSTVERWALTUNG", "Dienste", "Termine bearbeiten und Dienstjahre sowie Dokumentation einsehen.") +
+  return heading("DIENSTVERWALTUNG", "Dienste", "Termine bearbeiten und Dienstjahre sowie Dokumentation einsehen.", canManage ? '<button class="primary-btn" data-open-planning>＋ Dienst anlegen</button>' : "") +
     tablePanel("Dienst- und Veranstaltungstermine", ["DATUM", "BEZEICHNUNG", "ZEIT", "ORT", "STATUS", ...(canManage ? ["AKTION"] : [])], rows) +
     tablePanel("Dienstbuch-Einträge", ["ERFASST", "TERMIN", "DOKUMENTATION"], bookRows) +
     tablePanel("Dienstjahre", ["BEZEICHNUNG", "JAHR", "STATUS"], yearRows);
@@ -674,6 +674,7 @@ function wireCrudForms() {
 
 function wireView() {
   content.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => render(button.dataset.go)));
+  content.querySelectorAll("[data-open-planning]").forEach(button => button.addEventListener("click", () => { renderModule("planning"); const panel=document.getElementById("eventCreatePanel"); if(panel) panel.hidden=false; }));
   const search = document.querySelector("#memberSearch");
   if (search) {
     const update = () => {
