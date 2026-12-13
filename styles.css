@@ -367,3 +367,53 @@ tbody tr:hover{background:#e9eef4}
  .event-create-panel:not([hidden]) .event-form{grid-template-columns:1fr}
  .event-create-panel:not([hidden]) .event-form-wide{grid-column:auto}
 }
+
+
+/* JF Manager Messenger – kompatible Oberfläche zum JF Digital Chat */
+.messenger-layout{display:grid;grid-template-columns:minmax(280px,350px) minmax(0,1fr);gap:14px;align-items:stretch;min-height:620px}
+.messenger-sidebar,.messenger-chat-panel{min-width:0;padding:14px}
+.messenger-sidebar{max-height:calc(100vh - 260px);overflow:auto}
+.messenger-section-heading,.messenger-chat-header{display:flex;align-items:center;gap:10px}
+.messenger-section-heading{justify-content:space-between}
+.messenger-section-heading h2,.messenger-sidebar h3{margin:0;color:#263f5b}
+.messenger-sidebar h3{font-size:13px;margin-bottom:9px}
+.messenger-sidebar>label,.messenger-group-form>label{display:block;margin:10px 0 5px;color:#52657a;font-size:11px;font-weight:650}
+.messenger-sidebar input[type=search],.messenger-group-form input:not([type=checkbox]){width:100%;min-width:0;padding:9px;border:1px solid #c5d0dc;border-radius:4px;background:#fff;color:#263548;font:inherit;font-size:12px}
+.messenger-directory,.messenger-conversation-list,.messenger-group-members{display:grid;gap:5px;margin-top:8px}
+.messenger-person,.messenger-conversation{display:flex;align-items:center;gap:9px;width:100%;padding:9px;border:1px solid #e0e6ed;border-radius:5px;background:#fff;color:#2d4056;text-align:left;cursor:pointer}
+.messenger-person:hover,.messenger-conversation:hover,.messenger-conversation.active{border-color:#9bb4d0;background:#edf4fb}
+.messenger-avatar{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#e2ebf5;color:#24496f;font-weight:700}
+.messenger-person>span:nth-child(2),.messenger-conversation-copy{display:grid;gap:3px;min-width:0;flex:1}
+.messenger-person b,.messenger-conversation b{font-size:12px}
+.messenger-person small,.messenger-conversation small{color:#7a8999;font-size:10px}
+.messenger-person-plus{font-size:19px;color:#426b96}
+.messenger-conversation-meta{display:grid;justify-items:end;gap:4px}
+.messenger-conversation-meta i{min-width:19px;padding:2px 5px;border-radius:12px;background:#b52e39;color:#fff;font-size:10px;font-style:normal;text-align:center}
+.messenger-divider{height:1px;margin:14px 0;background:#e0e6ed}
+.messenger-group-form{display:grid;gap:6px}
+.messenger-group-person{display:flex;align-items:center;gap:7px;padding:5px 7px;border:1px solid #e5eaf0;background:#fff;font-size:11px}
+.messenger-group-person small{margin-left:auto;color:#8290a0;font-size:10px}
+.messenger-chat-panel{display:flex;flex-direction:column;min-height:620px}
+.messenger-empty{display:grid;align-content:center;justify-items:center;flex:1;min-height:450px;color:#7b8998;text-align:center}
+.messenger-empty h2{margin:12px 0 4px;color:#344d68}
+.messenger-empty p{margin:0;font-size:12px}
+.messenger-empty-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#e8eef5;color:#31577f;font-size:27px}
+.messenger-active-chat{display:flex;flex-direction:column;flex:1;min-height:0}
+.messenger-chat-header{padding:4px 2px 12px;border-bottom:1px solid #e0e6ed}
+.messenger-chat-title{min-width:0;flex:1}
+.messenger-chat-title h2{margin:0;color:#263f5b;font-size:16px}
+.messenger-chat-title p{margin:3px 0 0}
+.messenger-message-list{display:flex;flex-direction:column;gap:9px;flex:1;min-height:350px;max-height:calc(100vh - 440px);overflow:auto;padding:16px 5px}
+.messenger-bubble{max-width:min(78%,620px);padding:9px 11px;border:1px solid #dce4ec;border-radius:10px;background:#f4f7fa;overflow-wrap:anywhere}
+.messenger-bubble.mine{align-self:flex-end;border-color:#c3d6e9;background:#e8f1fa}
+.messenger-bubble.theirs{align-self:flex-start}
+.messenger-bubble p{margin:0;color:#34485f;font-size:12px;line-height:1.55}
+.messenger-bubble time{display:block;margin-top:5px;color:#8390a0;font-size:9px;text-align:right}
+.messenger-no-messages{align-self:center;margin:auto;color:#8592a0;font-size:12px}
+.messenger-send-form{display:flex;align-items:flex-end;gap:9px;padding-top:10px;border-top:1px solid #e0e6ed}
+.messenger-send-form textarea{flex:1;min-width:0;min-height:44px;max-height:130px;resize:vertical;padding:10px;border:1px solid #c5d0dc;border-radius:5px;background:#fff;color:#263548;font:inherit;font-size:12px}
+.messenger-status{min-height:16px;margin:5px 0 0}
+.messenger-group-manage{padding:10px;margin-top:10px;border:1px solid #dce4ec;background:#f7f9fb}
+.messenger-group-manage>p{margin:0 0 7px}
+@media(max-width:850px){.messenger-layout{grid-template-columns:1fr;min-height:0}.messenger-sidebar{max-height:none}.messenger-chat-panel{min-height:500px}.messenger-message-list{max-height:55vh}}
+@media(max-width:560px){.messenger-layout{gap:9px}.messenger-sidebar,.messenger-chat-panel{padding:10px}.messenger-chat-panel{min-height:440px}.messenger-message-list{min-height:260px;padding:10px 2px}.messenger-bubble{max-width:90%}.messenger-send-form{align-items:stretch;flex-direction:column}.messenger-send-form button{align-self:flex-end}}
