@@ -7,13 +7,29 @@
 <link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<div class="desktop-app">
+<section class="auth-gate" id="authGate" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <img src="./assets/IMG_5573.jpeg" alt="JF Manager" class="auth-logo">
+    <div class="eyebrow">GEMEINSAME JUViS-DATENBASIS</div>
+    <h1 id="authTitle">Anmelden</h1>
+    <p>Mit deinem bestehenden JUViS-Konto anmelden. Es wird kein separates JF-Manager-Konto erstellt.</p>
+    <form id="authForm">
+      <label for="loginEmail">E-Mail-Adresse</label>
+      <input id="loginEmail" type="email" autocomplete="username" required>
+      <label for="loginPassword">Passwort</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required>
+      <button class="primary-btn" id="loginSubmit" type="submit">Mit JUViS anmelden</button>
+    </form>
+    <p id="authMessage" class="auth-message" role="status">Bitte melde dich mit deinen JUViS-Zugangsdaten an.</p>
+  </div>
+</section>
+<div class="desktop-app" hidden>
   <header class="titlebar">
     <div class="titlebar-left"><img class="brand-logo" src="./assets/IMG_5573.jpeg" alt="JF Manager – Verwaltungssoftware für die Jugendfeuerwehr"></div>
     <div class="window-controls"><button aria-label="Minimieren">—</button><button aria-label="Maximieren">□</button><button class="close" aria-label="Schließen">×</button></div>
   </header>
   <div class="quick-access" aria-label="Schnellzugriff">
-    <button title="Startseite" data-go="dashboard">⌂</button><button title="Speichern">▣</button><button title="Rückgängig">↶</button><button title="Drucken">▤</button><span class="quick-separator"></span><span class="quick-caption">JF MANAGER · VERWALTUNG</span>
+    <button title="Startseite" data-go="dashboard">⌂</button><button title="Speichern" disabled>▣</button><button title="Rückgängig" disabled>↶</button><button title="Drucken" disabled>▤</button><span class="quick-separator"></span><span class="quick-caption">JF MANAGER · VERWALTUNG</span>
   </div>
   <nav class="tabbar" aria-label="Hauptmenü">
     <button class="nav-item active" data-view="dashboard">Start</button>
@@ -31,7 +47,7 @@
     <div class="workspace-heading"><span>JF Manager</span><span>›</span><strong id="breadcrumbCurrent">Start</strong></div>
     <section class="content" id="appContent" aria-live="polite"></section>
   </main>
-  <footer class="statusbar"><span>Bereit</span><span>Lokaler Demomodus</span><span class="status-spacer"></span><span>DE</span><span>JF Manager</span></footer>
+  <footer class="statusbar"><span>Verbunden</span><span id="sessionLabel">Angemeldet</span><span class="status-spacer"></span><span>JUViS</span><button class="subtle-link" id="signOutButton" type="button">Abmelden</button></footer>
 </div>
-<script src="./app.js" defer></script>
+<script type="module" src="./app.js"></script>
 </body></html>
