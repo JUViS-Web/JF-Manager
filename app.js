@@ -418,6 +418,7 @@ async function showTicketDetail(ticketId) {
   const t=data.ticket;
   const detail = Array.isArray(t) ? t[0] : t;
   if(!detail){alert("Keine Ticketdetails erhalten.");return;}
+  alert("Betreff: "+(detail.subject||"—")+"\nKategorie: "+(detail.category||"—")+"\nStatus: "+(detail.status||"—")+"\nErstellt: "+formatDate(detail.created_at)+"\n\n"+(detail.description||"Keine Beschreibung"));
   const status = detail.status || "eingegangen";
   const next = prompt("Ticketstatus eingeben (eingegangen, in_bearbeitung, wartet_auf_rueckmeldung, geloest, geschlossen):",status);
   if(next===null)return;
@@ -629,6 +630,17 @@ async function initializeSession(session) {
       return;
     }
     currentProfile = profile;
+    const now = new Date().toISOString();
+    const [{data: maintenance}, {data: periods}] = await Promise.all([
+      supabase.from("app_settings").select("maintenance_mode,maintenance_message").eq("id",true).maybeSingle(),
+      supabase.from("jf_manager_maintenance_periods").select("title,message").lte("starts_at",now).gt("ends_at",now).limit(1)
+    ]);
+    activeMaintenancePeriod = periods?.[0] || null;
+    if ((maintenance?.maintenance_mode || activeMaintenancePeriod) && profile.role !== "admin") {
+      const message = activeMaintenancePeriod?.message || maintenance?.maintenance_message || "Der JF Manager befindet sich derzeit im Wartungsmodus. Bitte versuche es später erneut.";
+      await supabase.auth.signOut(); activeUserId=null; currentUser=null; currentProfile=null;
+      showAuth(message); return;
+    }
     await loadData();
     showApp();
     if (sessionLabel) sessionLabel.textContent = (profile.display_name || profile.username || session.user.email || "Angemeldet") + " · " + profile.role;
