@@ -1503,6 +1503,51 @@ adminRecoveryForm?.addEventListener("submit", async event => {
   }
 });
 document.querySelector("#refreshDataButton")?.addEventListener("click", refreshAllData);
+
+// Fensterfunktionen: Pause sperrt die Oberfläche, ohne die Supabase-Sitzung zu beenden.
+const pauseOverlay = document.querySelector("#pauseOverlay");
+const pauseUnlockForm = document.querySelector("#pauseUnlockForm");
+const pauseUnlockPin = document.querySelector("#pauseUnlockPin");
+const pauseUnlockMessage = document.querySelector("#pauseUnlockMessage");
+document.querySelector("#pauseAppButton")?.addEventListener("click", () => {
+  if (!activeUserId || !pauseOverlay) return;
+  pauseUnlockPin.value = "";
+  pauseUnlockMessage.textContent = "";
+  pauseOverlay.hidden = false;
+  pauseOverlay.style.display = "flex";
+  requestAnimationFrame(() => pauseUnlockPin.focus());
+});
+pauseUnlockForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const submit = document.querySelector("#pauseUnlockSubmit");
+  submit.disabled = true;
+  pauseUnlockMessage.textContent = "Zugangscode wird geprüft …";
+  try {
+    const { data, error } = await supabase.functions.invoke("jf-manager-pin-auth", {
+      body: { action: "login", pin: pauseUnlockPin.value }
+    });
+    if (error || !data?.session?.access_token) {
+      pauseUnlockMessage.textContent = data?.error || error?.message || "Der Zugangscode ist nicht korrekt.";
+      return;
+    }
+    // JWT-Subjekt prüfen, damit nicht versehentlich ein anderes Konto entsperrt wird.
+    const tokenPayload = JSON.parse(atob(data.session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (tokenPayload.sub !== activeUserId) {
+      pauseUnlockMessage.textContent = "Dieser Zugangscode gehört zu einem anderen Benutzerkonto.";
+      return;
+    }
+    pauseOverlay.hidden = true;
+    pauseOverlay.style.display = "none";
+    pauseUnlockPin.value = "";
+  } catch (error) {
+    pauseUnlockMessage.textContent = "Freigabe fehlgeschlagen: " + (error.message || "Bitte erneut versuchen.");
+  } finally {
+    submit.disabled = false;
+  }
+});
+document.querySelector("#reloadAppButton")?.addEventListener("click", () => window.location.reload());
+document.querySelector("#closeAppButton")?.addEventListener("click", () => signOutButton?.click());
+
 signOutButton.addEventListener("click", async () => {
   signOutButton.disabled = true;
   const { error } = await supabase.auth.signOut();
