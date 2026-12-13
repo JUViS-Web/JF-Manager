@@ -318,3 +318,13 @@ tbody tr:hover{background:#e9eef4}
 .role-permission-cell input:disabled { cursor: not-allowed; opacity: .55; }
 #accountsTable small { display: block; margin-top: 3px; color: var(--muted, #718096); }
 #accountsTable .toolbar button { white-space: nowrap; }
+
+
+/* Dienstbuch: direkte, gut erkennbare Statusauswahl */
+.attendance-choices{display:flex;flex-wrap:wrap;gap:6px;min-width:250px}
+.attendance-choice{border:1px solid var(--border,#d8e0e8);border-radius:8px;background:#fff;color:var(--text,#263548);padding:7px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.attendance-choice:hover{border-color:var(--accent,#3978c6);background:#f2f7fd}
+.attendance-choice.is-selected{border-color:#285f9e;background:#e6f0fb;color:#174778;box-shadow:inset 0 0 0 1px #b7cde5}
+.attendance-choice:disabled{opacity:.55;cursor:wait}
+#serviceAttendanceForm td{vertical-align:middle}
+@media(max-width:760px){.attendance-choices{min-width:0}.attendance-choice{padding:8px 9px}}
