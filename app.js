@@ -305,7 +305,7 @@ function serviceBookAbsencesView() {
     return '<tr><td>'+formatDate(row.events?.starts_at||row.created_at)+'</td><td>'+escapeHtml(row.events?.title||"—")+'</td><td>'+escapeHtml(name)+'</td><td>'+badge(({absent:"Unentschuldigt",excused:"Entschuldigt",present:"Anwesend",late:"Verspätet"}[row.status]||row.status),row.status==="excused"||row.status==="present"?"green":row.status==="late"?"blue":"amber")+'</td><td>'+escapeHtml(row.excuse_reason||row.notes||"—")+'</td>'+(canEdit?'<td>'+quickActions+' <button class="secondary-btn" data-edit-absence="'+row.id+'">Details</button></td>':'')+'</tr>';
   }).join("")||'<tr><td colspan="'+(canEdit?6:5)+'">Keine Fehlzeiten vorhanden.</td></tr>';
   return heading("DIENSTBUCH","Fehlzeiten","Fehlzeiten, Entschuldigungen und Begründungen bearbeiten.") +
-    '<section class="panel"><div class="panel-header"><h2>Erfasste Fehlzeiten</h2><span class="status gray">'+absences.length+' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>DIENSTDATUM</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th><th>BEGRÜNDUNG</th>'+(canEdit?'<th>AKTION</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>' +
+    '<section class="panel"><div class="panel-header"><h2>Erfasste Fehlzeiten</h2><div class="panel-actions"><span class="status gray">'+absences.length+' Einträge</span>'+(canEdit?'<button class="primary-btn" type="button" id="excuseAllAbsences">Alle Fehlzeiten entschuldigen</button>':'')+'</div></div><div class="table-wrap"><table><thead><tr><th>DIENSTDATUM</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th><th>BEGRÜNDUNG</th>'+(canEdit?'<th>AKTION</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>' +
     (canEdit ? '<section class="panel event-create-panel" id="absenceEditor" hidden><div class="panel-header"><h2>Fehlzeit bearbeiten</h2><button class="secondary-btn" type="button" id="cancelAbsenceEdit">Schließen</button></div><form id="absenceForm" class="event-form"><input type="hidden" name="id"><label>Status<select name="status" required><option value="absent">Abwesend · unentschuldigt</option><option value="excused">Entschuldigt</option><option value="present">Anwesend</option><option value="late">Verspätet</option></select></label><label>Entschuldigungsgrund<input name="excuse_reason" maxlength="1000"></label><label class="event-form-wide">Bemerkung<textarea name="notes" rows="3" maxlength="2000"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit">Fehlzeit speichern</button> <span id="absenceMessage" class="stat-note" role="status"></span></div></form></section>' : '');
 }
 function serviceBookMemberEntriesView() {
@@ -1078,6 +1078,16 @@ function wireServiceBook(view) {
     setFormValues(entryForm,{id:row.id,event_id:row.event_id,entry:row.entry});
     document.getElementById("serviceEntryEditorTitle").textContent="Dienstbucheintrag bearbeiten";entryPanel.hidden=false;entryPanel.scrollIntoView({behavior:"smooth",block:"start"});
   }));
+  const excuseAllButton=document.getElementById("excuseAllAbsences");
+  if(excuseAllButton)excuseAllButton.addEventListener("click",async()=>{
+    const count=attendanceRows.filter(row=>row.status==="absent").length;
+    if(!count){window.alert("Es gibt keine unentschuldigten Fehlzeiten.");return;}
+    if(!window.confirm("Sollen wirklich alle "+count+" unentschuldigten Fehlzeiten entschuldigt werden?"))return;
+    excuseAllButton.disabled=true;
+    const {error}=await supabase.from("attendance").update({status:"excused",excused_by:activeUserId,excused_at:new Date().toISOString()}).eq("status","absent");
+    if(error){window.alert("Fehlzeiten konnten nicht entschuldigt werden: "+error.message);excuseAllButton.disabled=false;return;}
+    await loadData();renderModule("serviceBookAbsences");
+  });
   content.querySelectorAll("[data-quick-absence]").forEach(button=>button.addEventListener("click",async()=>{
     const row=attendanceRows.find(item=>item.id===button.dataset.quickAbsence);if(!row)return;
     const status=button.dataset.status;
