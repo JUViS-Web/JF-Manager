@@ -417,3 +417,10 @@ tbody tr:hover{background:#e9eef4}
 .messenger-group-manage>p{margin:0 0 7px}
 @media(max-width:850px){.messenger-layout{grid-template-columns:1fr;min-height:0}.messenger-sidebar{max-height:none}.messenger-chat-panel{min-height:500px}.messenger-message-list{max-height:55vh}}
 @media(max-width:560px){.messenger-layout{gap:9px}.messenger-sidebar,.messenger-chat-panel{padding:10px}.messenger-chat-panel{min-height:440px}.messenger-message-list{min-height:260px;padding:10px 2px}.messenger-bubble{max-width:90%}.messenger-send-form{align-items:stretch;flex-direction:column}.messenger-send-form button{align-self:flex-end}}
+
+
+/* Bekleidungs-Codes im gleichen zentralen Dialog wie Bearbeitungsmasken */
+.clothing-code-modal{width:min(760px,100%)}
+.clothing-code-modal .barcode-preview{display:grid;justify-items:center;gap:14px;min-height:180px;padding:28px 16px;background:#fff;border:1px solid #c2ccd7}
+.clothing-code-modal .barcode-preview svg{max-width:100%;height:auto}
+.clothing-code-modal .barcode-preview .stat-note{text-align:center;overflow-wrap:anywhere}
