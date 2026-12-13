@@ -550,6 +550,33 @@ authForm.addEventListener("submit", async event => {
     submit.disabled = false;
   }
 });
+const adminRecoveryForm = document.querySelector("#adminRecoveryForm");
+adminRecoveryForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const code = document.querySelector("#adminRecoveryCode").value.trim();
+  const button = document.querySelector("#adminRecoverySubmit");
+  button.disabled = true;
+  authMessage.textContent = "Admin-Erstzugang wird geprüft …";
+  try {
+    const { data, error } = await supabase.functions.invoke("jf-manager-admin-recovery", { body: { code } });
+    if (error || !data?.token_hash) {
+      authMessage.textContent = data?.error || error?.message || "Erstzugang konnte nicht bestätigt werden.";
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.verifyOtp({ token_hash: data.token_hash, type: data.type || "magiclink" });
+    if (sessionError || !sessionData.session) {
+      authMessage.textContent = "Admin-Sitzung konnte nicht hergestellt werden.";
+      return;
+    }
+    document.querySelector("#adminRecoveryCode").value = "";
+    authMessage.textContent = "Admin-Sitzung hergestellt.";
+    await initializeSession(sessionData.session);
+  } catch (error) {
+    authMessage.textContent = "Erstzugang fehlgeschlagen: " + (error.message || "Unbekannter Fehler");
+  } finally {
+    button.disabled = false;
+  }
+});
 signOutButton.addEventListener("click", async () => {
   signOutButton.disabled = true;
   const { error } = await supabase.auth.signOut();
