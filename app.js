@@ -75,6 +75,8 @@ function jfAlert(message, options = {}) {
 }
 // Bestehende alert()-Aufrufe verwenden automatisch den JF-Manager-Dialog.
 window.alert = message => { void jfAlert(message); };
+window.jfConfirm = jfConfirm;
+window.jfAlert = jfAlert;
 
 
 const allowedRoles = ["admin", "leader", "jf_wart", "jf_stellvertreter", "betreuer", "jugendsprecher", "stv_jugendsprecher"];
