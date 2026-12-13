@@ -55,7 +55,8 @@ const rows=data||[];
 if(!rows.length){$("lockerList").innerHTML='<p class="empty-note">Für deinen Spind sind keine Auffälligkeiten dokumentiert.</p>';return;}
 $("lockerList").innerHTML=rows.map(x=>'<article class="locker-card"><strong>Spind '+esc(x.locker_number)+' · '+(x.finding_type==="disorder"?"Unordnung":"Schaden / sonstiger Mangel")+'</strong><small>'+esc(dateText(x.locker_inspections?.inspected_at||x.created_at))+' · '+statusText(x.status)+'</small><p>'+esc(x.description)+'</p>'+(x.resolution_note?'<p><strong>Rückmeldung:</strong> '+esc(x.resolution_note)+'</p>':"")+'<small>'+(x.locker_finding_photos?.length||0)+' Foto(s) hinterlegt</small></article>').join("");
 }
-function closeInspection(){$("lockerDetail").hidden=true;activeId=null;}\nasync function openInspection(id){
+function closeInspection(){$("lockerDetail").hidden=true;activeId=null;}
+async function openInspection(id){
 if(!staffAccess())return;
 activeId=id;$("lockerDetail").hidden=false;$("lockerFindings").innerHTML='<p class="empty-note">Befunde werden geladen …</p>';
 const {data,error}=await db.from("locker_inspections").select("id,status,inspected_at,events(title)").eq("id",id).single();
