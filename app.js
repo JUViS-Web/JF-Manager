@@ -18,7 +18,7 @@ const signOutButton = document.querySelector("#signOutButton");
 
 const allowedRoles = ["admin", "leader", "jf_wart", "jf_stellvertreter", "betreuer", "jugendsprecher", "stv_jugendsprecher"];
 const titles = {
-  dashboard: "Start", members: "Stammdaten", planning: "Dienstplanung", attendance: "Anwesenheit",
+  dashboard: "Start", members: "Stammdaten", planning: "Dienstplanung", attendance: "Anwesenheit", serviceBook: "Dienstbuch",
   equipment: "Material & Ausrüstung", reports: "Auswertungen", settings: "Einstellungen",
   dienstverwaltung: "Dienstverwaltung", organisation: "Organisation", support: "Support",
   admin: "Admin", modules: "Module", chat: "Chat"
@@ -27,6 +27,7 @@ const sectionMenus = {
   dashboard: [],
   members: [["members", "Mitglieder"], ["awards", "Auszeichnungen"], ["masterServices", "Dienste"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
   dienstverwaltung: [["planning", "Dienstplan"], ["serviceList", "Dienste"], ["serviceYears", "Dienstjahre"], ["serviceGroups", "Dienstgruppen"]],
+  serviceBook: [["serviceBookEntries", "Einträge"], ["serviceBookAttendance", "Anwesenheit"], ["serviceBookAbsences", "Fehlzeiten"]],
   organisation: [["equipment", "Material & Ausrüstung"], ["documents", "Dokumente"], ["reports", "Auswertungen"]],
   support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
   admin: [["roles", "Rechte & Rollen"], ["maintenance", "Wartungsmodus"], ["accounts", "Accounts"]],
@@ -39,6 +40,7 @@ const moduleNames = {
   lockers: "Spind", planning: "Dienstplan", serviceList: "Dienste", serviceYears: "Dienstjahre", serviceGroups: "Dienstgruppen",
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
+  serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten",
   accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", chatHome: "Chat"
 };
 
@@ -71,7 +73,7 @@ let accountRows = [];
 let pinAssignments = [];
 const managerRoles = ["admin","leader","jf_wart","jf_stellvertreter","betreuer","jugendsprecher","stv_jugendsprecher"];
 const managerPermissionDefs = [
-  ["dashboard","Startseite"],["members","Stammdaten"],["planning","Dienstverwaltung"],["attendance","Anwesenheit"],
+  ["dashboard","Startseite"],["members","Stammdaten"],["planning","Dienstverwaltung"],["attendance","Anwesenheit"],["serviceBook","Dienstbuch"],
   ["equipment","Material & Ausrüstung"],["reports","Auswertungen"],["support","Support"],["chat","Chat"],
   ["admin.roles","Rechte & Rollen"],["admin.maintenance","Wartungsmodus"],["admin.accounts","Accounts"]
 ];
@@ -228,19 +230,45 @@ function planningView() {
     '<section class="panel"><div class="panel-header"><h2>Dienste im ausgewählten Monat</h2><span class="status gray">'+monthEvents.length+' Termine</span></div>' +
     '<div class="event-list">' + eventCards(monthEvents.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))) + '</div></section>';
 }
-function attendanceView() {
-  const rows = attendanceRows.length ? attendanceRows.map(row => {
+function attendanceRowsMarkup(list = attendanceRows) {
+  const labels = { present: "Anwesend", absent: "Abwesend", excused: "Entschuldigt", late: "Verspätet" };
+  return list.length ? list.map(row => {
     const member = row.members ? [row.members.first_name, row.members.last_name].filter(Boolean).join(" ") : "—";
     const event = row.events ? row.events.title : "—";
     const status = row.status || "—";
     const tone = status === "present" ? "green" : status === "excused" ? "amber" : "gray";
-    const labels = { present: "Anwesend", absent: "Abwesend", excused: "Entschuldigt", late: "Verspätet" };
     return '<tr><td>' + formatDate(row.created_at) + '</td><td>' + escapeHtml(event) + '</td><td>' + escapeHtml(member) + '</td><td>' + badge(labels[status] || status, tone) + '</td></tr>';
   }).join("") : '<tr><td colspan="4">Keine Anwesenheitseinträge verfügbar.</td></tr>';
-  return heading("DIENSTDOKUMENTATION", "Anwesenheit", "Zuletzt gespeicherte Anwesenheitseinträge aus JUViS.") +
-    '<section class="panel"><div class="panel-header"><h2>Letzte Einträge</h2><span class="status gray">Nur Anzeige</span></div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
 }
-
+function attendanceView() {
+  return heading("DIENSTDOKUMENTATION", "Anwesenheit", "Zuletzt gespeicherte Anwesenheitseinträge aus JUViS.") +
+    '<section class="panel"><div class="panel-header"><h2>Letzte Einträge</h2><span class="status gray">Nur Anzeige</span></div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + attendanceRowsMarkup() + '</tbody></table></div></section>';
+}
+function serviceBookEntriesView() {
+  const rows = serviceBookEntries.map(entry => [
+    formatDate(entry.created_at),
+    escapeHtml(entry.events?.title || "—"),
+    escapeHtml(entry.entry || "—")
+  ]);
+  return heading("DIENSTBUCH", "Einträge", "Dokumentation und Protokolleinträge aus dem gemeinsamen JUViS-Dienstbuch.") +
+    tablePanel("Dienstbuch-Einträge", ["ERFASST", "DIENST", "DOKUMENTATION"], rows, "Noch keine Dienstbucheinträge vorhanden.") +
+    '<p class="stat-note">Es werden bis zu 100 zuletzt gespeicherte Einträge angezeigt.</p>';
+}
+function serviceBookAttendanceView() {
+  return heading("DIENSTBUCH", "Anwesenheit", "Übersicht der dokumentierten Anwesenheit bei Diensten.") +
+    '<section class="panel"><div class="panel-header"><h2>Anwesenheitsübersicht</h2><span class="status gray">JUViS · Live</span></div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + attendanceRowsMarkup() + '</tbody></table></div><p class="stat-note">Es werden die zuletzt geladenen 30 Anwesenheitseinträge angezeigt.</p></section>';
+}
+function serviceBookAbsencesView() {
+  const absences = attendanceRows.filter(row => ["absent", "excused"].includes(row.status));
+  const rows = absences.map(row => {
+    const member = row.members ? [row.members.first_name, row.members.last_name].filter(Boolean).join(" ") : "—";
+    const event = row.events?.title || "—";
+    const status = row.status === "excused" ? "Entschuldigt" : "Unentschuldigt";
+    return '<tr><td>' + formatDate(row.created_at) + '</td><td>' + escapeHtml(event) + '</td><td>' + escapeHtml(member) + '</td><td>' + badge(status, row.status === "excused" ? "green" : "amber") + '</td></tr>';
+  }).join("") || '<tr><td colspan="4">Keine Fehlzeiten in den zuletzt geladenen Anwesenheitseinträgen vorhanden.</td></tr>';
+  return heading("DIENSTBUCH", "Fehlzeiten", "Abwesenheiten und Entschuldigungen aus den gespeicherten Anwesenheitsdaten.") +
+    '<section class="panel"><div class="panel-header"><h2>Erfasste Fehlzeiten</h2><span class="status gray">' + absences.length + ' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="stat-note">Grundlage sind die zuletzt geladenen 30 Anwesenheitseinträge. Verspätungen werden nicht als Fehlzeit gezählt.</p></section>';
+}
 function tablePanel(title, headers, rows, empty = "Keine Datensätze vorhanden.") {
   return '<section class="panel"><div class="panel-header"><h2>' + escapeHtml(title) + '</h2><span class="status gray">JUViS · Live</span></div><div class="table-wrap"><table><thead><tr>' + headers.map(h => '<th>' + escapeHtml(h) + '</th>').join("") + '</tr></thead><tbody>' +
     (rows.length ? rows.map(row => '<tr>' + row.map(cell => '<td>' + cell + '</td>').join("") + '</tr>').join("") : '<tr><td colspan="' + headers.length + '">' + escapeHtml(empty) + '</td></tr>') +
@@ -686,7 +714,10 @@ const sectionMenuIcons = {
   accounts: '<circle cx="12" cy="8" r="3"/><path d="M5 21a7 7 0 0 1 14 0M19 5l2 2-2 2"/>',
   settings: '<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.9h-3l-.3-1.9a8 8 0 0 1-1.8-1l-1.7.7-1.5-2.6 1.5-1.2a8 8 0 0 1 0-2l-1.5-1.2 1.5-2.6 1.7.7a8 8 0 0 1 1.8-1l.3-1.9h3l.3 1.9a8 8 0 0 1 1.8 1l1.7-.7 1.5 2.6-1.5 1.2a8 8 0 0 1 0 2Z"/>',
   modulesHome: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
-  chatHome: '<path d="M4 5h16v12H9l-5 4V5Z"/><path d="M8 9h8M8 13h5"/>'
+  chatHome: '<path d="M4 5h16v12H9l-5 4V5Z"/><path d="M8 9h8M8 13h5"/>',
+  serviceBookEntries: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  serviceBookAttendance: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
+  serviceBookAbsences: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>'
 };
 function hasManagerPermission(role, key) {
   if (role === "admin") return true;
@@ -697,6 +728,7 @@ function managerModulePermission(view) {
   return ({
     members:"members",awards:"members",masterServices:"planning",groups:"members",lockers:"equipment",
     planning:"planning",serviceList:"planning",serviceYears:"planning",serviceGroups:"planning",
+    serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
     roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",settings:"dashboard",
     modulesHome:"dashboard",chatHome:"chat"
@@ -705,7 +737,7 @@ function managerModulePermission(view) {
 function canOpenManagerSection(section) {
   if(currentProfile?.role==="admin") return true;
   if(section==="admin") return ["admin.roles","admin.maintenance","admin.accounts"].some(key=>hasManagerPermission(currentProfile?.role,key));
-  const key=({dashboard:"dashboard",members:"members",planning:"planning",dienstverwaltung:"planning",attendance:"attendance",organisation:"equipment",equipment:"equipment",support:"support",chat:"chat",settings:"dashboard",modules:"dashboard"})[section] || "dashboard";
+  const key=({dashboard:"dashboard",members:"members",planning:"planning",dienstverwaltung:"planning",attendance:"attendance",serviceBook:"serviceBook",organisation:"equipment",equipment:"equipment",support:"support",chat:"chat",settings:"dashboard",modules:"dashboard"})[section] || "dashboard";
   return hasManagerPermission(currentProfile?.role,key);
 }
 function wireRolePermissions() {
@@ -744,7 +776,7 @@ function renderModule(view) {
   }
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
+  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "accounts") { wirePinManagement(); wireAccountsManagement(); }
@@ -766,13 +798,14 @@ function render(view = "dashboard") {
   currentSection = view;
   breadcrumb.textContent = titles[view] || view;
   navButtons.forEach(button => button.classList.toggle("active", button.dataset.view === view));
-  const selected = view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
+  const selected = view === "serviceBook" ? "serviceBookEntries" : view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
     view === "equipment" || view === "documents" || view === "reports" ? view : view === "settings" ? "settings" :
     view === "chat" ? "chatHome" : view === "support" ? "tickets" :
     view === "admin" ? "roles" : view === "modules" ? "modulesHome" : null;
   navButtons.forEach(button => { button.hidden = !canOpenManagerSection(button.dataset.view); });
   renderSectionNav(view, selected);
   if (!canOpenManagerSection(view)) { content.innerHTML = heading("ZUGRIFF GESPERRT",titles[view] || view,"Deine Rolle ist für diesen Bereich nicht freigeschaltet."); return; }
+  if (view === "serviceBook") { renderModule("serviceBookEntries"); return; }
   content.innerHTML = view === "dashboard" ? dashboard() : view === "members" ? membersView() :
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
     view === "organisation" ? organisationView() : view === "admin" ? rolesView() :
