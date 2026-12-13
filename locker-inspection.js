@@ -104,7 +104,7 @@ try{const status=$("lockerStatus-"+id).value,note=$("lockerResolution-"+id).valu
 catch(e){fail("Befund aktualisieren",e);}finally{if(btn)btn.disabled=false;}
 }
 async function completeInspection(){
-if(!window.confirm("Kontrollgang wirklich abschließen? Danach können keine weiteren Befunde hinzugefügt werden."))return;
+if(!(await window.jfConfirm("Kontrollgang wirklich abschließen? Danach können keine weiteren Befunde hinzugefügt werden.",{title:"Kontrollgang abschließen",confirmLabel:"Kontrollgang abschließen"})))return;
 const btn=$("lockerComplete");btn.disabled=true;
 try{const {data,error}=await db.from("locker_inspections").update({status:"completed",completed_at:new Date().toISOString()}).eq("id",activeId).eq("status","in_progress").select("id").maybeSingle();if(error)throw error;if(!data)throw new Error("Kontrollgang wurde bereits abgeschlossen oder existiert nicht mehr.");message("Kontrollgang abgeschlossen.");await loadInspections();await openInspection(activeId);}
 catch(e){fail("Kontrollgang abschließen",e);}finally{btn.disabled=false;}
