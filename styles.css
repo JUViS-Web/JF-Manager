@@ -339,3 +339,31 @@ tbody tr:hover{background:#e9eef4}
 .attendance-choice.status-late:hover{background:#fff6dc;border-color:#d69a16}
 .attendance-choice.status-absent:hover{background:#fbe5e7;border-color:#bd303b}
 .attendance-choice.status-excused:hover{background:#fff0f1;border-color:#e58b93}
+
+
+/* Zentrale, gestaffelte Dialogebene für sämtliche Erstellungs- und Bearbeitungsmasken */
+.desktop-app:has(.event-create-panel:not([hidden]))::after{
+  content:"";position:fixed;inset:0;z-index:1998;
+  background:rgba(7,26,51,.58);backdrop-filter:blur(2px);
+}
+.event-create-panel:not([hidden]){
+  position:fixed!important;z-index:1999!important;
+  top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
+  transform:translate(-50%,-50%)!important;
+  width:min(920px,calc(100vw - 36px))!important;
+  max-width:920px!important;max-height:calc(100dvh - 48px)!important;
+  margin:0!important;overflow:auto!important;
+  border:1px solid #879bb0!important;border-top:3px solid var(--brand-red)!important;
+  background:#edf1f5!important;box-shadow:0 20px 70px rgba(7,26,51,.38)!important;
+  border-radius:4px;
+}
+.event-create-panel:not([hidden])>.panel-header{
+  position:sticky;top:0;z-index:2;min-height:48px;
+  background:linear-gradient(#f9fbfd,#e2e9f0);
+}
+.event-create-panel:not([hidden]) .event-form{padding:18px}
+@media(max-width:650px){
+ .event-create-panel:not([hidden]){width:calc(100vw - 20px)!important;max-height:calc(100dvh - 20px)!important}
+ .event-create-panel:not([hidden]) .event-form{grid-template-columns:1fr}
+ .event-create-panel:not([hidden]) .event-form-wide{grid-column:auto}
+}
