@@ -59,14 +59,21 @@
 <script>
   // Sichtbare Diagnose, falls das JavaScript-Modul nicht geladen oder nicht ausgeführt wird.
   window.__jfManagerAppReady = false;
-  const showModuleError = () => {
+  const showModuleError = detail => {
     const message = document.querySelector("#authMessage");
     if (message && !window.__jfManagerAppReady) {
-      message.textContent = "Das Anmeldemodul konnte nicht gestartet werden. Bitte Seite neu laden. Wenn der Hinweis bleibt, liegt ein Ladefehler der Programmdateien vor.";
+      const suffix = detail ? " Ursache: " + String(detail).slice(0, 220) : "";
+      message.textContent = "Das Anmeldemodul konnte nicht gestartet werden." + suffix;
     }
   };
-  window.addEventListener("error", showModuleError);
-  window.addEventListener("unhandledrejection", showModuleError);
+  window.addEventListener("error", event => {
+    const detail = event.message || event.filename || event.target?.src || "JavaScript-/Datei-Ladefehler";
+    showModuleError(detail);
+  }, true);
+  window.addEventListener("unhandledrejection", event => {
+    const reason = event.reason;
+    showModuleError(reason?.message || reason || "Nicht behandelter Modulfehler");
+  });
   document.querySelector("#authForm")?.addEventListener("submit", event => {
     if (!window.__jfManagerAppReady) {
       event.preventDefault();
