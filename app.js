@@ -766,7 +766,7 @@ function render(view = "dashboard") {
   wireView();
   wireCrudForms();
   wireCalendar();
-  if (view === "roles") wireRolePermissions();
+  if (view === "roles" || view === "admin") wireRolePermissions();
   if (view === "support") loadSupportTickets();
 }
 function wireCalendar() {
