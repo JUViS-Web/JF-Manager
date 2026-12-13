@@ -355,7 +355,7 @@ function maintenanceView() {
 function accountsView() {
   if (currentProfile?.role !== "admin") return heading("ADMINISTRATION","Accounts","Die Kontoverwaltung ist Administratoren vorbehalten.") + '<section class="panel"><div class="notice">Keine Berechtigung.</div></section>';
   const memberOptions = members.filter(m=>!m.auth_user_id).map(m=>'<option value="' + escapeHtml(m.id) + '">' + escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" ")) + '</option>').join("");
-  const roleOptions = juvisAccountRoles.filter(([key])=>key!=="leader").map(([key,label])=>'<option value="' + key + '">' + label + '</option>').join("");
+  const roleOptions = '<option value="" selected disabled>Rolle auswählen …</option>' + juvisAccountRoles.filter(([key])=>key!=="leader").map(([key,label])=>'<option value="' + key + '">' + label + '</option>').join("");
   const eligible = profiles.filter(p => managerRoles.includes(p.role) && p.is_active !== false);
   const pinOptions = eligible.map(p => '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.display_name || p.username || p.id) + ' · ' + escapeHtml(p.role) + '</option>').join("");
   return heading("ADMINISTRATION","Accounts & Zugänge","JUViS-Benutzerkonten erstellen, aktivieren, deaktivieren und löschen. Ein JF-Manager-Zugang wird nur mit ausdrücklicher Freigabe und persönlichem PIN eingerichtet.") +
@@ -690,6 +690,7 @@ const sectionMenuIcons = {
 };
 function hasManagerPermission(role, key) {
   if (role === "admin") return true;
+  if (String(key).startsWith("admin.")) return false;
   return rolePermissions.some(p=>p.role===role && p.permission_key===key && p.enabled===true);
 }
 function managerModulePermission(view) {
