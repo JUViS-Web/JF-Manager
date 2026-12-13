@@ -267,7 +267,7 @@ function accountsView() {
     '<section class="panel"><div class="panel-header"><h2>Zugangscode vergeben oder ändern</h2><span class="status gray">Nur Admin</span></div>' +
     '<form id="pinAssignmentForm" class="toolbar" style="align-items:end;flex-wrap:wrap">' +
     '<label style="display:grid;gap:6px;min-width:220px;flex:1">Benutzerkonto<select id="pinUser" class="filter-select" required>' + options + '</select></label>' +
-    '<label style="display:grid;gap:6px;min-width:180px;flex:1">Neuer Zugangscode<input id="pinValue" class="search-input" type="password" minlength="4" maxlength="12" autocomplete="new-password" pattern="[A-Za-z0-9ÄÖÜäöüß]{4,12}" required placeholder="4–12 Zeichen"></label>' +
+    '<label style="display:grid;gap:6px;min-width:180px;flex:1">Neuer Zugangscode<input id="pinValue" class="search-input" type="password" minlength="4" maxlength="12" autocomplete="new-password"  required placeholder="4–12 Zeichen"></label>' +
     '<button class="primary-btn" id="savePinButton" type="submit">Zugangscode speichern</button></form>' +
     '<p id="pinAdminMessage" class="stat-note" role="status">Zugangscodes werden geschützt gespeichert. Der Code wird nach dem Speichern nicht mehr angezeigt.</p></section>' +
     '<section class="panel"><div class="panel-header"><h2>Freigeschaltete Konten</h2><span class="status gray">JUViS-Rollen</span></div>' +
@@ -308,7 +308,7 @@ function wirePinManagement() {
     const pin = pinInput.value;
     const button = document.querySelector("#savePinButton");
     const message = document.querySelector("#pinAdminMessage");
-    if (!/^[A-Za-z0-9ÄÖÜäöüß]{4,12}$/.test(pin)) {
+    if (!/^[\\p{L}\\p{N}]{4,12}$/u.test(pin)) {
       message.textContent = "Der Zugangscode muss 4 bis 12 Buchstaben und/oder Zahlen enthalten.";
       return;
     }
