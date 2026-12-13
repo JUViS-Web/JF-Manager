@@ -1,10 +1,11 @@
-const CACHE_NAME = "jf-manager-shell-v23";
+const CACHE_NAME = "jf-manager-shell-v24";
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
+  "./assets/jfm-icon-192.png",
   "./assets/jfm-icon.svg",
   "./assets/IMG_5573.jpeg"
 ];
