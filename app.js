@@ -1,4 +1,5 @@
 import "./messenger-ui.js";
+import "./locker-inspection.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
 
 const SUPABASE_URL = "https://qtoggqoxggzcxvkocoap.supabase.co";
@@ -33,7 +34,7 @@ const sectionMenus = {
   support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
   admin: [["roles", "Rechte & Rollen"], ["maintenance", "Wartungsmodus"], ["accounts", "Accounts"]],
   settings: [["settings", "Einstellungen"]],
-  modules: [["modulesHome", "Modulübersicht"], ["clothing", "Bekleidung"]],
+  modules: [["modulesHome", "Modulübersicht"], ["clothing", "Bekleidung"], ["lockerInspection", "Spindkontrolle"]],
   chat: [["chatHome", "Chat"]]
 };
 const moduleNames = {
@@ -42,7 +43,7 @@ const moduleNames = {
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
   serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten", serviceBookMemberEntries: "Mitglieder-Einträge",
-  accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", clothing: "Bekleidung", chatHome: "Chat"
+  accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", clothing: "Bekleidung", lockerInspection: "Spindkontrolle", chatHome: "Chat"
 };
 
 let currentSection = "dashboard";
@@ -859,6 +860,7 @@ const sectionMenuIcons = {
   settings: '<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.9h-3l-.3-1.9a8 8 0 0 1-1.8-1l-1.7.7-1.5-2.6 1.5-1.2a8 8 0 0 1 0-2l-1.5-1.2 1.5-2.6 1.7.7a8 8 0 0 1 1.8-1l.3-1.9h3l.3 1.9a8 8 0 0 1 1.8 1l1.7-.7 1.5 2.6-1.5 1.2a8 8 0 0 1 0 2Z"/>',
   modulesHome: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
   clothing: '<path d="M8 4 5 6 3 10l3 2 2-2v10h8V10l2 2 3-2-2-4-3-2-2 2h-4L8 4Z"/>',
+  lockerInspection: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M15 8h.01M15 13l1.5 1.5L19 12"/>',
   chatHome: '<path d="M4 5h16v12H9l-5 4V5Z"/><path d="M8 9h8M8 13h5"/>',
   serviceBookEntries: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
   serviceBookAttendance: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
@@ -877,7 +879,7 @@ function managerModulePermission(view) {
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
     roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",settings:"dashboard",
-    modulesHome:"dashboard",clothing:"dashboard",chatHome:"chat"
+    modulesHome:"dashboard",clothing:"dashboard",lockerInspection:"dashboard",chatHome:"chat"
   })[view] || "dashboard";
 }
 function canOpenManagerSection(section) {
@@ -923,9 +925,10 @@ function renderModule(view) {
   }
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { clothing: clothingView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
+  const views = { lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
+  if (view === "lockerInspection") window.JF_LOCKER_INSPECTION.init({ supabase, user: currentUser, role: currentProfile?.role });
   if (view === "reports") wireReports();
   if (view === "accounts") { wirePinManagement(); wireAccountsManagement(); }
   if (view === "roles") wireRolePermissions();
