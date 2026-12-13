@@ -308,7 +308,7 @@ function wirePinManagement() {
     const pin = pinInput.value;
     const button = document.querySelector("#savePinButton");
     const message = document.querySelector("#pinAdminMessage");
-    if (!/^[\\p{L}\\p{N}]{4,12}$/u.test(pin)) {
+    if (!/^[\p{L}\p{N}]{4,12}$/u.test(pin)) {
       message.textContent = "Der Zugangscode muss 4 bis 12 Buchstaben und/oder Zahlen enthalten.";
       return;
     }
