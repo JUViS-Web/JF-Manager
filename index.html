@@ -19,6 +19,15 @@
       <button class="primary-btn" id="loginSubmit" type="submit">Anmelden</button>
     </form>
     <p id="authMessage" class="auth-message" role="status">Bitte gib deinen persönlichen Zugangscode ein.</p>
+    <details class="admin-recovery">
+      <summary>Ersten Administrator-Zugang einrichten</summary>
+      <form id="adminRecoveryForm">
+        <label for="adminRecoveryCode">Einmaliger Erstzugangscode</label>
+        <input id="adminRecoveryCode" type="password" autocomplete="off" minlength="64" maxlength="64" required>
+        <button class="primary-btn" id="adminRecoverySubmit" type="submit">Admin-Sitzung herstellen</button>
+      </form>
+      <p class="stat-note">Der Einmalcode ist nur einmal verwendbar und läuft nach 30 Minuten ab.</p>
+    </details>
   </div>
 </section>
 <div class="desktop-app" hidden>
