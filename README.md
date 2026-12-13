@@ -15,9 +15,14 @@ Dieses Repository enthält das responsive PWA-Grundgerüst. Die Oberfläche ist 
 JF Manager ist mit dem bestehenden JUViS-Supabase-Projekt verbunden:
 - Anmeldung über ein vorhandenes JUViS-Konto (Supabase Auth).
 - Verwaltungszugriff wird anhand des bestehenden Profils und der JUViS-Rolle geprüft.
-- Dashboard, Mitgliederübersicht, anstehende Termine und zuletzt erfasste Anwesenheiten lesen direkt aus den bestehenden Tabellen.
+- Dashboard, Mitglieder, Termine, Anwesenheit, Auszeichnungen, Dienstgruppen, Spinde, Spindprüfungen, Ausrüstung, Übungsvorlagen, Dienstbuch und Dienstjahre lesen direkt aus den vorhandenen JUViS-Tabellen.
+- Auswertungen werden aus den bereits geladenen JUViS-Datensätzen berechnet.
+- Wartungsstatus wird aus `app_settings` gelesen; die Umschaltung ist ausschließlich für die Admin-Rolle vorgesehen und wird zusätzlich durch JUViS-RLS geschützt.
+- Accounts und Rollen zeigen ausschließlich Profile, die das bestehende JUViS-Berechtigungsmodell freigibt. Rollen selbst werden nicht in JF Manager verändert.
+- Der Chat liest nur Direktunterhaltungen, an denen das angemeldete Konto beteiligt ist.
 - Der Browser verwendet ausschließlich den öffentlichen Supabase Publishable Key. Der Zugriff auf Datensätze wird durch bestehende Row-Level-Security-Policies begrenzt.
-- Die angebundenen Ansichten sind zunächst lesend. Schreibfunktionen werden erst nach Prüfung der jeweiligen Tabellen, Rollen und Formulare freigeschaltet.
+- Die Support-Tickets liegen im geschützten Schema `support_private` und werden nicht direkt aus dem Browser angesprochen. Dafür ist eine sichere Serverfunktion erforderlich.
+- Es werden keine neuen Datenbanktabellen angelegt und keine Bestandsdaten kopiert.
 - Es werden keine neuen Datenbanktabellen angelegt und keine Bestandsdaten kopiert.
 
 Die Supabase-JavaScript-Bibliothek ist versionsgebunden in app.js eingebunden.
@@ -38,7 +43,7 @@ Die Dateien über einen lokalen Webserver bereitstellen oder über GitHub Pages 
 ## Nächste Schritte
 
 1. Anmeldung mit einem berechtigten JUViS-Konto im Browser testen.
-2. Gemeinsame Stammdatenmodule wie Auszeichnungen, Dienstgruppen und Spinde an die vorhandenen Tabellen anschließen.
-3. Schreibfunktionen mit den bestehenden JUViS-Rollen und RLS-Policies umsetzen.
-4. Dienstplanung und Anwesenheit um kontrollierte Bearbeitungsfunktionen ergänzen.
+2. Die neu angebundenen Ansichten mit einem berechtigten JUViS-Konto auf tatsächliche RLS-Sichtbarkeit prüfen.
+3. Schreibfunktionen für die jeweils vorhandenen JUViS-Rollen gezielt ergänzen.
+4. Für Support-Tickets eine abgesicherte Serverfunktion verwenden.
 5. GitHub-Pages-Veröffentlichung und PWA-Installation testen.
