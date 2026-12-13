@@ -272,19 +272,19 @@ function lockersView() {
 }
 function masterServicesView() {
   const canManage = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
-  const upcoming = allEvents.filter(e => !e.cancelled_at && new Date(e.starts_at) >= new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
-  const rows = upcoming.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), badge('Geplant','green'), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
-  return heading("STAMMDATEN", "Dienste", "Anstehende Dienste und Termine aus der gemeinsamen JUViS-Terminverwaltung.", canManage ? '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>' : '') +
-    tablePanel("Anstehende Dienste", ["DATUM","DIENST","ZEIT","ORT","STATUS",...(canManage?["AKTION"]:[])], rows, "Keine anstehenden Dienste vorhanden.") +
-    '<div class="stat-note">Dienste können hier bearbeitet und im grafischen Dienstplan angelegt werden.</div>';
+  const rows = [...allEvents].sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), e.cancelled_at ? badge('Abgesagt','amber') : badge(new Date(e.starts_at) < new Date() ? 'Durchgeführt' : 'Geplant', new Date(e.starts_at) < new Date() ? 'gray' : 'green'), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>' : [])]);
+  return heading("STAMMDATEN", "Dienste", "Alle gespeicherten Dienste und Termine aus der gemeinsamen JUViS-Terminverwaltung.", canManage ? '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>' : '') +
+    tablePanel("Alle Dienste", ["DATUM","DIENST","ZEIT","ORT","STATUS",...(canManage?["AKTION"]:[])], rows, "Noch keine Dienste vorhanden.") +
+    '<div class="stat-note">Hier werden sämtliche gespeicherten Dienste angezeigt – vergangene, zukünftige und abgesagte Termine.</div>';
 }
 function serviceListView() {
   const canManage = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
-  const rows = allEvents.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at) + (e.ends_at ? "–" + formatTime(e.ends_at) : "")), escapeHtml(e.location || "—"), e.cancelled_at ? badge("Abgesagt", "amber") : badge("Geplant", "green"), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
+  const futureEvents = allEvents.filter(e => new Date(e.starts_at) >= new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+  const rows = futureEvents.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at) + (e.ends_at ? "–" + formatTime(e.ends_at) : "")), escapeHtml(e.location || "—"), e.cancelled_at ? badge("Abgesagt", "amber") : badge("Geplant", "green"), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
   const bookRows = serviceBookEntries.map(x => [formatDate(x.created_at), escapeHtml(x.events?.title || "—"), escapeHtml(x.entry || "—")]);
   const yearRows = serviceYears.map(x => [escapeHtml(x.title || String(x.year)), x.year, badge(x.is_archived ? "Archiviert" : "Aktiv", x.is_archived ? "gray" : "green")]);
-  return heading("DIENSTVERWALTUNG", "Dienste", "Termine bearbeiten und Dienstjahre sowie Dokumentation einsehen.", canManage ? '<button class="primary-btn" data-open-planning>＋ Dienst anlegen</button>' : "") +
-    tablePanel("Dienst- und Veranstaltungstermine", ["DATUM", "BEZEICHNUNG", "ZEIT", "ORT", "STATUS", ...(canManage ? ["AKTION"] : [])], rows) +
+  return heading("DIENSTVERWALTUNG", "Dienste", "Alle zukünftigen Dienste und Termine verwalten; Dienstjahre sowie Dokumentation bleiben darunter verfügbar.", canManage ? '<button class="primary-btn" data-open-planning>＋ Dienst anlegen</button>' : "") +
+    tablePanel("Zukünftige Dienste", ["DATUM", "BEZEICHNUNG", "ZEIT", "ORT", "STATUS", ...(canManage ? ["AKTION"] : [])], rows, "Keine zukünftigen Dienste vorhanden.") +
     tablePanel("Dienstbuch-Einträge", ["ERFASST", "TERMIN", "DOKUMENTATION"], bookRows) +
     tablePanel("Dienstjahre", ["BEZEICHNUNG", "JAHR", "STATUS"], yearRows);
 }
