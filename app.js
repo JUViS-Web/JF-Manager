@@ -67,7 +67,9 @@ let serviceYears = [];
 let appSettings = null;
 let profiles = [];
 let pinAssignments = [];
-let conversations = [];\nlet calendarDate = new Date();\nlet supportTickets = [];
+let conversations = [];
+let calendarDate = new Date();
+let supportTickets = [];
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -470,8 +472,11 @@ function renderModule(view) {
   const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
-  if (view === "accounts") wirePinManagement();\n  if (view === "tickets") loadSupportTickets();\n  if (view === "maintenance") wireMaintenancePeriods();
-  wireCalendar();\n  const toggle = document.querySelector("#toggleMaintenance");
+  if (view === "accounts") wirePinManagement();
+  if (view === "tickets") loadSupportTickets();
+  if (view === "maintenance") wireMaintenancePeriods();
+  wireCalendar();
+  const toggle = document.querySelector("#toggleMaintenance");
   if (toggle) toggle.addEventListener("click", async () => {
     toggle.disabled = true;
     const { error } = await supabase.from("app_settings").update({ maintenance_mode: !appSettings?.maintenance_mode, updated_by: activeUserId }).eq("id", true);
@@ -495,6 +500,41 @@ function render(view = "dashboard") {
     view === "support" ? supportView() : view === "settings" ? moduleView("settings") :
     view === "modules" ? moduleView("modulesHome") : view === "chat" ? chatView() : simpleView(view);
   wireView();
+}
+function wireCalendar() {
+  const prev=document.querySelector("#calendarPrev"),next=document.querySelector("#calendarNext");
+  const today=document.querySelector("#calendarToday"),open=document.querySelector("#toggleEventForm");
+  if(prev)prev.addEventListener("click",()=>{calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()-1,1);renderModule("planning");});
+  if(next)next.addEventListener("click",()=>{calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+1,1);renderModule("planning");});
+  if(today)today.addEventListener("click",()=>{calendarDate=new Date();renderModule("planning");});
+  if(open)open.addEventListener("click",()=>{const p=document.querySelector("#eventCreatePanel");if(p)p.hidden=!p.hidden;});
+  const form=document.querySelector("#eventCreateForm");
+  if(form)form.addEventListener("submit",async e=>{
+    e.preventDefault();const f=new FormData(form),msg=document.querySelector("#eventFormMessage"),btn=document.querySelector("#saveEventButton");
+    const date=f.get("date"),start=f.get("start"),end=f.get("end");
+    const starts_at=new Date(date+"T"+start).toISOString(),ends_at=end?new Date(date+"T"+end).toISOString():null;
+    if(ends_at && new Date(ends_at)<=new Date(starts_at)){msg.textContent="Das Ende muss nach dem Beginn liegen.";return;}
+    btn.disabled=true;msg.textContent="Dienst wird gespeichert …";
+    const {error}=await supabase.from("events").insert({title:String(f.get("title")).trim(),starts_at,ends_at,location:String(f.get("location")||"").trim()||null,description:String(f.get("description")||"").trim()||null,created_by:activeUserId});
+    if(error)msg.textContent="Speichern fehlgeschlagen: "+error.message;
+    else{await loadData();renderModule("planning");}
+    btn.disabled=false;
+  });
+}
+async function wireMaintenancePeriods() {
+  const table=document.querySelector("#maintenancePeriodsTable"),form=document.querySelector("#maintenancePeriodForm");
+  if(table){
+    const {data,error}=await supabase.from("jf_manager_maintenance_periods").select("id,title,starts_at,ends_at,message").order("starts_at",{ascending:false});
+    table.innerHTML=error?'<tr><td colspan="4">Zeiträume konnten nicht geladen werden: '+escapeHtml(error.message)+'</td></tr>':
+      (data||[]).map(p=>'<tr><td>'+escapeHtml(p.title)+'</td><td>'+formatDate(p.starts_at,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+'</td><td>'+formatDate(p.ends_at,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+'</td><td>'+escapeHtml(p.message||"—")+'</td></tr>').join("")||'<tr><td colspan="4">Noch keine Wartungszeiträume geplant.</td></tr>';
+  }
+  if(form)form.addEventListener("submit",async e=>{
+    e.preventDefault();const f=new FormData(form),msg=document.querySelector("#maintenancePeriodMessage");
+    const starts_at=new Date(f.get("starts_at")).toISOString(),ends_at=new Date(f.get("ends_at")).toISOString();
+    if(new Date(ends_at)<=new Date(starts_at)){msg.textContent="Das Ende muss nach dem Beginn liegen.";return;}
+    const {error}=await supabase.from("jf_manager_maintenance_periods").insert({title:String(f.get("title")).trim(),starts_at,ends_at,message:String(f.get("message")||"").trim()||null,created_by:activeUserId});
+    if(error)msg.textContent="Speichern fehlgeschlagen: "+error.message;else{form.reset();await wireMaintenancePeriods();}
+  });
 }
 function wireView() {
   content.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => render(button.dataset.go)));
