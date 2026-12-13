@@ -541,6 +541,20 @@ function wirePinManagement() {
     }
   });
 }
+function rolesView() {
+  if (currentProfile?.role !== "admin") return heading("ADMINISTRATION","Rechte & Rollen","Nur Administratoren dürfen Rollenrechte konfigurieren.") + '<section class="panel"><div class="notice">Keine Berechtigung.</div></section>';
+  const labels = Object.fromEntries(juvisAccountRoles.map(([key,label])=>[key,label]));
+  const rows = managerRoles.map(role => '<tr><th>' + escapeHtml(labels[role] || role) + '</th>' +
+    managerPermissionDefs.map(([key,label]) => {
+      const row = rolePermissions.find(p=>p.role===role && p.permission_key===key);
+      const checked = role === "admin" || row?.enabled === true;
+      return '<td><label class="role-permission-cell" title="' + escapeHtml(label) + '"><input type="checkbox" data-role-permission="' + escapeHtml(role + ":" + key) + '" ' + (checked ? "checked" : "") + (role === "admin" ? " disabled" : "") + ' aria-label="' + escapeHtml(labels[role] || role) + ' – ' + escapeHtml(label) + '"></label></td>';
+    }).join("") + '</tr>').join("");
+  return heading("ADMINISTRATION","Rechte & Rollen","Lege fest, welche Bereiche des JF Managers für die einzelnen JUViS-Rollen sichtbar und aufrufbar sind.") +
+    '<section class="panel"><div class="panel-header"><h2>Modulberechtigungen</h2><span class="status gray">JUViS-Rolle · JF Manager</span></div><p class="stat-note">Die JUViS-Rolle bleibt unverändert. Diese Matrix steuert zusätzlich den Modulzugriff im JF Manager. Administratoren behalten immer Vollzugriff.</p><form id="rolePermissionsForm"><div class="table-wrap"><table class="permissions-table"><thead><tr><th>ROLLE</th>' +
+    managerPermissionDefs.map(([,label])=>'<th>' + escapeHtml(label) + '</th>').join("") +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div><div class="toolbar" style="justify-content:flex-end;margin-top:14px"><span id="rolePermissionsMessage" class="stat-note" role="status"></span><button class="primary-btn" type="submit">Rechte speichern</button></div></form></section>';
+}
 function chatView() {
   const rows = conversations.map(c => {
     const otherId = c.user_one === activeUserId ? c.user_two : c.user_one;
