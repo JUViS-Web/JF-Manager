@@ -282,11 +282,9 @@ function serviceListView() {
   const futureEvents = allEvents.filter(e => new Date(e.starts_at) >= new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
   const rows = futureEvents.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at) + (e.ends_at ? "–" + formatTime(e.ends_at) : "")), escapeHtml(e.location || "—"), e.cancelled_at ? badge("Abgesagt", "amber") : badge("Geplant", "green"), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
   const bookRows = serviceBookEntries.map(x => [formatDate(x.created_at), escapeHtml(x.events?.title || "—"), escapeHtml(x.entry || "—")]);
-  const yearRows = serviceYears.map(x => [escapeHtml(x.title || String(x.year)), x.year, badge(x.is_archived ? "Archiviert" : "Aktiv", x.is_archived ? "gray" : "green")]);
-  return heading("DIENSTVERWALTUNG", "Dienste", "Alle zukünftigen Dienste und Termine verwalten; Dienstjahre sowie Dokumentation bleiben darunter verfügbar.", canManage ? '<button class="primary-btn" data-open-planning>＋ Dienst anlegen</button>' : "") +
+  return heading("DIENSTVERWALTUNG", "Dienste", "Alle zukünftigen Dienste und Termine verwalten; Dienstjahre werden im eigenen Untermenü gepflegt.", canManage ? '<button class="primary-btn" data-open-planning>＋ Dienst anlegen</button>' : "") +
     tablePanel("Zukünftige Dienste", ["DATUM", "BEZEICHNUNG", "ZEIT", "ORT", "STATUS", ...(canManage ? ["AKTION"] : [])], rows, "Keine zukünftigen Dienste vorhanden.") +
-    tablePanel("Dienstbuch-Einträge", ["ERFASST", "TERMIN", "DOKUMENTATION"], bookRows) +
-    tablePanel("Dienstjahre", ["BEZEICHNUNG", "JAHR", "STATUS"], yearRows);
+    tablePanel("Dienstbuch-Einträge", ["ERFASST", "TERMIN", "DOKUMENTATION"], bookRows);
 }
 function serviceYearsView() {
   const canManage = ["admin", "jf_wart", "jf_stellvertreter"].includes(currentProfile?.role);
