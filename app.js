@@ -51,6 +51,18 @@ let attendanceRows = [];
 let attendanceCount = 0;
 let upcomingCount = 0;
 let activeUserId = null;
+let awards = [];
+let serviceGroups = [];
+let serviceGroupMembers = [];
+let lockers = [];
+let exercises = [];
+let allEvents = [];
+let serviceBookEntries = [];
+let clothingItems = [];
+let lockerInspections = [];
+let appSettings = null;
+let profiles = [];
+let conversations = [];
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -152,6 +164,87 @@ function attendanceView() {
   return heading("DIENSTDOKUMENTATION", "Anwesenheit", "Zuletzt gespeicherte Anwesenheitseinträge aus JUViS.") +
     '<section class="panel"><div class="panel-header"><h2>Letzte Einträge</h2><span class="status gray">Nur Anzeige</span></div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
 }
+
+function tablePanel(title, headers, rows, empty = "Keine Datensätze vorhanden.") {
+  return '<section class="panel"><div class="panel-header"><h2>' + escapeHtml(title) + '</h2><span class="status gray">JUViS · Live</span></div><div class="table-wrap"><table><thead><tr>' + headers.map(h => '<th>' + escapeHtml(h) + '</th>').join("") + '</tr></thead><tbody>' +
+    (rows.length ? rows.map(row => '<tr>' + row.map(cell => '<td>' + cell + '</td>').join("") + '</tr>').join("") : '<tr><td colspan="' + headers.length + '">' + escapeHtml(empty) + '</td></tr>') +
+    '</tbody></table></div></section>';
+}
+function awardsView() {
+  const rows = awards.map(a => [[a.members?.first_name, a.members?.last_name].filter(Boolean).join(" ") || "—", a.title, formatDate(a.awarded_on), a.notes || "—"].map(escapeHtml));
+  return heading("STAMMDATEN", "Auszeichnungen", "Ehrungen und Auszeichnungen aus public.member_awards.") + tablePanel("Vergebene Auszeichnungen", ["MITGLIED", "AUSZEICHNUNG", "DATUM", "BEMERKUNG"], rows);
+}
+function groupsView() {
+  const rows = serviceGroups.map(g => {
+    const linked = serviceGroupMembers.filter(x => x.group_id === g.id);
+    return [escapeHtml(g.name), escapeHtml(g.description || "—"), escapeHtml(linked.map(x => [x.members?.first_name,x.members?.last_name].filter(Boolean).join(" ")).filter(Boolean).join(", ") || "—"), badge(g.is_active ? "Aktiv" : "Inaktiv", g.is_active ? "green" : "gray")];
+  });
+  return heading("STAMMDATEN", "Dienstgruppen", "Bestehende JUViS-Dienstgruppen inklusive Mitgliederzuordnung.") + tablePanel("Dienstgruppen", ["GRUPPE", "BESCHREIBUNG", "MITGLIEDER", "STATUS"], rows);
+}
+function lockersView() {
+  const rows = lockers.map(l => {
+    const assigned = members.filter(m => m.locker_number === l.locker_number).map(m => [m.first_name,m.last_name].filter(Boolean).join(" ")).join(", ");
+    const items = clothingItems.filter(x => x.locker_number === l.locker_number).map(x => x.item).join(", ");
+    return [escapeHtml(l.locker_number), escapeHtml(assigned || "Nicht zugeordnet"), escapeHtml(items || "—"), badge(l.is_active ? "Aktiv" : "Inaktiv", l.is_active ? "green" : "gray"), escapeHtml(l.notes || "—")];
+  });
+  return heading("STAMMDATEN", "Spindverwaltung", "Spinde, Mitgliedszuordnungen und zugewiesene Ausrüstung aus JUViS.") +
+    tablePanel("Spindbestand", ["SPIND", "MITGLIED", "AUSRÜSTUNG", "STATUS", "HINWEIS"], rows);
+}
+function masterServicesView() {
+  const rows = exercises.map(x => [escapeHtml(x.title), formatDate(x.planned_date), escapeHtml(x.notes || "—")]);
+  return heading("STAMMDATEN", "Dienstarten & Übungsvorlagen", "Vorhandene Übungsvorlagen aus public.exercises. Eine separate Stammdatentabelle für Dienstarten existiert derzeit nicht.") +
+    tablePanel("Vorlagen", ["BEZEICHNUNG", "GEPLANTES DATUM", "BESCHREIBUNG"], rows);
+}
+function serviceListView() {
+  const rows = allEvents.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at) + (e.ends_at ? "–" + formatTime(e.ends_at) : "")), escapeHtml(e.location || "—"), e.cancelled_at ? badge("Abgesagt", "amber") : badge("Geplant", "green")]);
+  const bookRows = serviceBookEntries.map(x => [formatDate(x.created_at), escapeHtml(x.events?.title || "—"), escapeHtml(x.entry || "—")]);
+  return heading("DIENSTVERWALTUNG", "Dienste", "Termine aus events und Dokumentation aus dem digitalen Dienstbuch.") +
+    tablePanel("Dienst- und Veranstaltungstermine", ["DATUM", "BEZEICHNUNG", "ZEIT", "ORT", "STATUS"], rows) +
+    tablePanel("Dienstbuch-Einträge", ["ERFASST", "TERMIN", "DOKUMENTATION"], bookRows);
+}
+function equipmentView() {
+  const rows = clothingItems.map(x => [escapeHtml(x.item), escapeHtml(x.size || "—"), escapeHtml(x.locker_number || "—"), escapeHtml(x.members ? [x.members.first_name,x.members.last_name].filter(Boolean).join(" ") : "—"), escapeHtml(x.status || "—"), escapeHtml(x.qr_code || "—")]);
+  return heading("ORGANISATION", "Material & Ausrüstung", "Ausrüstungsbestand aus public.clothing mit Mitglieds- und Spindzuordnung.") +
+    tablePanel("Ausrüstungsbestand", ["GEGENSTAND", "GRÖSSE", "SPIND", "MITGLIED", "STATUS", "QR-CODE"], rows);
+}
+function reportsView() {
+  const counts = attendanceRows.reduce((acc, r) => { acc[r.status || "unknown"] = (acc[r.status || "unknown"] || 0) + 1; return acc; }, {});
+  const rows = Object.entries(counts).map(([k,v]) => [escapeHtml(({present:"Anwesend",absent:"Abwesend",excused:"Entschuldigt",late:"Verspätet"}[k] || k)), String(v)]);
+  const activeMembers = members.filter(m => !m.leave_date).length;
+  return heading("AUSWERTUNGEN", "Auswertungen", "Kennzahlen werden aus vorhandenen JUViS-Datensätzen berechnet; die Anwesenheitsaufstellung umfasst die zuletzt geladenen 30 Einträge.") +
+    '<div class="stats-grid">' + stat("Aktive Mitglieder", activeMembers, "Ohne Austrittsdatum", "✓") + stat("Termine gesamt", allEvents.length, "In JUViS gespeicherte Termine", "▤") + stat("Auszeichnungen", awards.length, "Vergebene Ehrungen", "★") + stat("Ausrüstungspositionen", clothingItems.length, "Materialdatensätze", "▣") + '</div>' +
+    tablePanel("Anwesenheit · letzte 30 Einträge", ["STATUS", "ANZAHL"], rows);
+}
+function maintenanceView() {
+  const s = appSettings || {};
+  const isAdmin = currentProfile?.role === "admin";
+  const action = isAdmin ? '<button class="primary-btn" id="toggleMaintenance">' + (s.maintenance_mode ? "Wartungsmodus deaktivieren" : "Wartungsmodus aktivieren") + '</button>' : "";
+  return heading("ADMINISTRATION", "Wartungsmodus", "Bestehende JUViS-Systemeinstellung. Änderungen sind ausschließlich mit der Admin-Rolle zulässig.", action) +
+    '<section class="panel"><div class="panel-header"><h2>Systemstatus</h2></div><div class="notice">' + (s.maintenance_mode ? "Wartungsmodus ist aktiv." : "Wartungsmodus ist derzeit nicht aktiv.") + '<br>' + escapeHtml(s.maintenance_message || "Keine Wartungsmeldung hinterlegt.") + '</div></section>';
+}
+function accountsView() {
+  const rows = profiles.map(p => [escapeHtml(p.display_name || p.username || "—"), escapeHtml(p.username || "—"), escapeHtml(p.role || "—"), escapeHtml(p.phone || "—")]);
+  return heading("ADMINISTRATION", "Accounts", "Profile aus public.profiles. Die angezeigten Daten werden durch die JUViS-RLS-Regeln begrenzt.") +
+    tablePanel("Benutzerprofile", ["ANZEIGENAME", "BENUTZERNAME", "ROLLE", "TELEFON"], rows, "Keine weiteren Profile für dieses Konto freigegeben.");
+}
+function rolesView() {
+  return heading("ADMINISTRATION", "Rechte & Rollen", "Die Rollensteuerung bleibt zentral in JUViS. JF Manager übernimmt die dort hinterlegte Rolle.") +
+    tablePanel("Aktuelle Sitzung", ["ANMELDUNG", "ROLLE"], [[escapeHtml(currentProfile?.display_name || currentUser?.email || "—"), escapeHtml(currentProfile?.role || "—")]]) +
+    '<div class="notice">Rollenänderungen werden hier bewusst nicht angeboten: Die bestehenden JUViS-Richtlinien erlauben keine allgemeine Rollenverwaltung über diese Oberfläche.</div>';
+}
+function chatView() {
+  const rows = conversations.map(c => {
+    const otherId = c.user_one === activeUserId ? c.user_two : c.user_one;
+    return [escapeHtml(otherId), formatDate(c.created_at), escapeHtml(c.chat_messages?.[0]?.body || "Noch keine Nachricht")];
+  });
+  return heading("KOMMUNIKATION", "Chat", "Direktunterhaltungen aus JUViS. Es werden nur Gespräche angezeigt, an denen das angemeldete Konto beteiligt ist.") +
+    tablePanel("Unterhaltungen", ["GESPRÄCHSPARTNER-ID", "ERSTELLT", "LETZTE NACHRICHT"], rows);
+}
+function supportView() {
+  return heading("SUPPORT", "Support", "Der JUViS-Support ist in einem geschützten Schema hinterlegt.") +
+    '<section class="panel"><div class="notice">Die Support-Tickets liegen in support_private und sind absichtlich nicht direkt über die öffentliche Browser-API erreichbar. Eine sichere Anbindung benötigt den vorhandenen Support-Endpunkt bzw. eine dafür vorgesehene Serverfunktion. Der JF Manager greift deshalb nicht mit einem öffentlichen Schlüssel direkt darauf zu.</div></section>';
+}
+
 function simpleView(view) {
   const defaults = {
     equipment: ["ORGANISATION", "Material & Ausrüstung", "Materialbestand, Prüfungen und Ausgaben."],
@@ -200,9 +293,17 @@ function renderSectionNav(section, selected) {
 function renderModule(view) {
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() :
-    view === "equipment" || view === "reports" ? simpleView(view) : view === "chatHome" ? chatView() : moduleView(view);
+  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, equipment: equipmentView, reports: reportsView, tickets: supportView, supportHome: supportView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
+  content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
+  const toggle = document.querySelector("#toggleMaintenance");
+  if (toggle) toggle.addEventListener("click", async () => {
+    toggle.disabled = true;
+    const { error } = await supabase.from("app_settings").update({ maintenance_mode: !appSettings?.maintenance_mode, updated_by: activeUserId }).eq("id", true);
+    if (error) alert("Änderung nicht möglich: " + error.message);
+    else { await loadData(); renderModule("maintenance"); }
+    toggle.disabled = false;
+  });
 }
 function render(view = "dashboard") {
   currentSection = view;
@@ -215,8 +316,8 @@ function render(view = "dashboard") {
   renderSectionNav(view, selected);
   content.innerHTML = view === "dashboard" ? dashboard() : view === "members" ? membersView() :
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
-    view === "organisation" ? organisationView() : view === "admin" ? moduleView("roles") :
-    view === "support" ? moduleView("supportHome") : view === "settings" ? moduleView("settings") :
+    view === "organisation" ? organisationView() : view === "admin" ? rolesView() :
+    view === "support" ? supportView() : view === "settings" ? moduleView("settings") :
     view === "modules" ? moduleView("modulesHome") : view === "chat" ? chatView() : simpleView(view);
   wireView();
 }
@@ -249,17 +350,36 @@ async function loadData() {
     supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").gte("starts_at", now).is("cancelled_at", null).order("starts_at", { ascending: true }).limit(8),
     supabase.from("attendance").select("id", { count: "exact", head: true }),
     supabase.from("events").select("id", { count: "exact", head: true }).gte("starts_at", now).is("cancelled_at", null),
-    supabase.from("attendance").select("id,status,created_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(30)
+    supabase.from("attendance").select("id,status,created_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(30),
+    supabase.from("member_awards").select("id,member_id,title,awarded_on,notes,members(first_name,last_name)").order("awarded_on", { ascending: false }),
+    supabase.from("service_groups").select("id,name,description,is_active").order("name"),
+    supabase.from("service_group_members").select("id,group_id,member_id,members(first_name,last_name)"),
+    supabase.from("lockers").select("id,locker_number,qr_code,notes,is_active").order("locker_number"),
+    supabase.from("exercises").select("id,title,notes,planned_date").order("planned_date", { ascending: false }),
+    supabase.from("events").select("id,title,starts_at,ends_at,location,cancelled_at").order("starts_at", { ascending: false }).limit(200),
+    supabase.from("service_book_entries").select("id,entry,created_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(100),
+    supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
+    supabase.from("locker_inspections").select("id,status,inspected_at,completed_at,notes").order("inspected_at", { ascending: false }).limit(50),
+    supabase.from("app_settings").select("id,maintenance_mode,maintenance_message,updated_at,updated_by").limit(1),
+    supabase.from("profiles").select("id,display_name,username,role,phone").order("display_name"),
+    supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false })
   ]);
-  const [memberResult, eventResult, attendanceCountResult, upcomingCountResult, attendanceResult] = results;
-  for (const result of [memberResult, eventResult, attendanceCountResult, upcomingCountResult]) {
-    if (result.error) throw result.error;
-  }
-  members = memberResult.data || [];
-  events = eventResult.data || [];
-  attendanceCount = attendanceCountResult.count || 0;
-  upcomingCount = upcomingCountResult.count || 0;
-  attendanceRows = attendanceResult.error ? [] : (attendanceResult.data || []);
+  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,cr,lir,sr,pr,chr] = results;
+  for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
+  members = mr.data || []; events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
+  attendanceRows = ar.error ? [] : (ar.data || []);
+  awards = awr.error ? [] : (awr.data || []);
+  serviceGroups = sgr.error ? [] : (sgr.data || []);
+  serviceGroupMembers = sgmr.error ? [] : (sgmr.data || []);
+  lockers = lr.error ? [] : (lr.data || []);
+  exercises = xr.error ? [] : (xr.data || []);
+  allEvents = aer.error ? [] : (aer.data || []);
+  serviceBookEntries = sber.error ? [] : (sber.data || []);
+  clothingItems = cr.error ? [] : (cr.data || []);
+  lockerInspections = lir.error ? [] : (lir.data || []);
+  appSettings = sr.error ? null : (sr.data || [])[0] || null;
+  profiles = pr.error ? [] : (pr.data || []);
+  conversations = chr.error ? [] : (chr.data || []);
 }
 async function initializeSession(session) {
   if (!session) {
