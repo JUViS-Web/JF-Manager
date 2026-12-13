@@ -13,7 +13,9 @@ JF Manager ist die verwaltungsorientierte Oberfläche für die Organisation und 
 Dieses Repository enthält das responsive PWA-Grundgerüst. Die Oberfläche ist für Windows/Desktop ausgelegt und auf Tablets sowie Smartphones nutzbar.
 
 JF Manager ist mit dem bestehenden JUViS-Supabase-Projekt verbunden:
-- Anmeldung über ein vorhandenes JUViS-Konto (Supabase Auth).
+- Anmeldung über einen persönlichen Zugangscode (4–12 Buchstaben und/oder Zahlen), der serverseitig einem bestehenden JUViS-Konto zugeordnet wird. Nach erfolgreicher Prüfung wird eine echte Supabase-Auth-Sitzung für dieses Konto erstellt.
+- Administratoren vergeben, ändern und entziehen persönliche Zugangscodes im Bereich Admin → Accounts. Zugangscodes werden mit bcrypt gehasht gespeichert, sind eindeutig und werden durch eine serverseitige Versuchssperre geschützt.
+- Die bestehende JUViS-Rolle wird nach der Anmeldung aus `profiles.role` geladen; die spätere differenzierte Rechteverwaltung bleibt davon getrennt.
 - Verwaltungszugriff wird anhand des bestehenden Profils und der JUViS-Rolle geprüft.
 - Dashboard, Mitglieder, Termine, Anwesenheit, Auszeichnungen, Dienstgruppen, Spinde, Spindprüfungen, Ausrüstung, Übungsvorlagen, Dienstbuch und Dienstjahre lesen direkt aus den vorhandenen JUViS-Tabellen.
 - Auswertungen werden aus den bereits geladenen JUViS-Datensätzen berechnet.
@@ -33,7 +35,7 @@ Die Dateien über einen lokalen Webserver bereitstellen oder über GitHub Pages 
 
 ## Projektstruktur
 
-- index.html – Einstiegspunkt und JUViS-Anmeldung
+- index.html – Einstiegspunkt und Zugangscode-Anmeldung
 - styles.css – Verwaltungsoberfläche und Anmeldeseite
 - app.js – Navigation, Supabase-Client und Datenabrufe
 - manifest.webmanifest – PWA-Metadaten
