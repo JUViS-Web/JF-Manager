@@ -67,7 +67,7 @@ let serviceYears = [];
 let appSettings = null;
 let profiles = [];
 let pinAssignments = [];
-let conversations = [];
+let conversations = [];\nlet calendarDate = new Date();\nlet supportTickets = [];
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -165,9 +165,40 @@ function membersView() {
     memberRows(members) + '</tbody></table></div><div class="stat-note" style="margin:10px">Live-Daten aus public.members · Lesezugriff gemäß JUViS-Berechtigungen</div></section>';
 }
 function planningView() {
-  const rows = events.length ? events.map(event => '<tr><td>' + formatDate(event.starts_at) + '</td><td>' + escapeHtml(event.title) + '</td><td>' + escapeHtml(formatTime(event.starts_at) + (event.ends_at ? "–" + formatTime(event.ends_at) : "")) + '</td><td>' + escapeHtml(event.location || "—") + '</td><td>' + badge("Geplant", "green") + '</td></tr>').join("") : '<tr><td colspan="5">Keine anstehenden Termine gefunden.</td></tr>';
-  return heading("DIENSTVERWALTUNG", "Dienstplanung", "Bestehende Termine aus der JUViS-Tabelle events.", '<button class="primary-btn" disabled title="Bearbeitung wird separat freigegeben">＋ Dienst anlegen</button>') +
-    '<section class="panel"><div class="panel-header"><h2>Anstehende Termine</h2><span class="status gray">Live-Daten</span></div><div class="table-wrap"><table><thead><tr><th>DATUM</th><th>DIENST / VERANSTALTUNG</th><th>ZEIT</th><th>ORT</th><th>STATUS</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+  const d = calendarDate;
+  const year = d.getFullYear(), month = d.getMonth();
+  const first = new Date(year, month, 1);
+  const start = new Date(year, month, 1 - ((first.getDay() + 6) % 7));
+  const days = Array.from({length:42}, (_,n) => new Date(start.getFullYear(), start.getMonth(), start.getDate()+n));
+  const monthEvents = allEvents.filter(e => {
+    const x = new Date(e.starts_at); return x.getFullYear() === year && x.getMonth() === month;
+  });
+  const cells = days.map(day => {
+    const dayEvents = monthEvents.filter(e => new Date(e.starts_at).toDateString() === day.toDateString());
+    return '<div class="calendar-day ' + (day.getMonth()===month?'':'outside-month') + (day.toDateString()===new Date().toDateString()?' today':'') + '">' +
+      '<div class="calendar-day-number">' + day.getDate() + '</div>' +
+      dayEvents.map(e => '<div class="calendar-event" title="' + escapeHtml(e.title) + ' · ' + formatTime(e.starts_at) + '"><strong>' + escapeHtml(e.title) + '</strong><small>' + formatTime(e.starts_at) + (e.location ? ' · '+escapeHtml(e.location) : '') + '</small></div>').join('') +
+      '</div>';
+  }).join('');
+  const canCreate = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
+  return heading("DIENSTVERWALTUNG", "Grafischer Dienstplan", "Monatsübersicht aller geplanten Dienste aus der gemeinsamen JUViS-Terminverwaltung.",
+    (canCreate ? '<button class="primary-btn" id="toggleEventForm">＋ Dienst anlegen</button>' : '')) +
+    '<section class="panel calendar-panel"><div class="calendar-toolbar"><button class="secondary-btn" id="calendarPrev">‹</button><strong>' +
+    new Intl.DateTimeFormat("de-DE",{month:"long",year:"numeric"}).format(d) +
+    '</strong><button class="secondary-btn" id="calendarNext">›</button><button class="subtle-link" id="calendarToday">Heute</button></div>' +
+    '<div class="calendar-grid calendar-weekdays">' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>'<div>'+x+'</div>').join('') + '</div>' +
+    '<div class="calendar-grid">' + cells + '</div></section>' +
+    (canCreate ? '<section class="panel event-create-panel" id="eventCreatePanel" hidden><div class="panel-header"><h2>Neuen Dienst erstellen</h2></div>' +
+      '<form id="eventCreateForm" class="event-form">' +
+      '<label>Bezeichnung<input name="title" required maxlength="160" placeholder="z. B. Übungsdienst"></label>' +
+      '<label>Datum<input name="date" type="date" required value="' + year+'-'+String(month+1).padStart(2,'0')+'-01"></label>' +
+      '<label>Beginn<input name="start" type="time" required value="18:00"></label>' +
+      '<label>Ende<input name="end" type="time"></label>' +
+      '<label>Ort<input name="location" maxlength="160" placeholder="Feuerwehrhaus"></label>' +
+      '<label class="event-form-wide">Beschreibung<textarea name="description" rows="3" maxlength="4000" placeholder="Weitere Informationen zum Dienst"></textarea></label>' +
+      '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveEventButton">Dienst speichern</button> <span id="eventFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
+    '<section class="panel"><div class="panel-header"><h2>Dienste im ausgewählten Monat</h2><span class="status gray">'+monthEvents.length+' Termine</span></div>' +
+    '<div class="event-list">' + eventCards(monthEvents.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))) + '</div></section>';
 }
 function attendanceView() {
   const rows = attendanceRows.length ? attendanceRows.map(row => {
@@ -212,9 +243,13 @@ function lockersView() {
     tablePanel("Spindprüfungen", ["PRÜFDATUM", "STATUS", "ABGESCHLOSSEN", "HINWEISE"], inspections);
 }
 function masterServicesView() {
-  const rows = exercises.map(x => [escapeHtml(x.title), formatDate(x.planned_date), escapeHtml(x.notes || "—")]);
-  return heading("STAMMDATEN", "Dienstarten & Übungsvorlagen", "Vorhandene Übungsvorlagen aus public.exercises. Eine separate Stammdatentabelle für Dienstarten existiert derzeit nicht.") +
-    tablePanel("Vorlagen", ["BEZEICHNUNG", "GEPLANTES DATUM", "BESCHREIBUNG"], rows);
+  const upcoming = allEvents.filter(e => !e.cancelled_at && new Date(e.starts_at) >= new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+  const rows = upcoming.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), badge('Geplant','green')]);
+  const canCreate = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
+  return heading("STAMMDATEN", "Dienste", "Anstehende Dienste und Termine aus JUViS. Neue Dienste werden in derselben gemeinsamen Terminliste gespeichert.",
+    '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>') +
+    tablePanel("Anstehende Dienste", ["DATUM","DIENST","ZEIT","ORT","STATUS"], rows, "Keine anstehenden Dienste vorhanden.") +
+    '<div class="stat-note">Die Dienstanlage und der grafische Kalender befinden sich zentral unter Dienstverwaltung → Dienstplan.</div>';
 }
 function serviceListView() {
   const rows = allEvents.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at) + (e.ends_at ? "–" + formatTime(e.ends_at) : "")), escapeHtml(e.location || "—"), e.cancelled_at ? badge("Abgesagt", "amber") : badge("Geplant", "green")]);
@@ -253,8 +288,17 @@ function maintenanceView() {
   const s = appSettings || {};
   const isAdmin = currentProfile?.role === "admin";
   const action = isAdmin ? '<button class="primary-btn" id="toggleMaintenance">' + (s.maintenance_mode ? "Wartungsmodus deaktivieren" : "Wartungsmodus aktivieren") + '</button>' : "";
-  return heading("ADMINISTRATION", "Wartungsmodus", "Bestehende JUViS-Systemeinstellung. Änderungen sind ausschließlich mit der Admin-Rolle zulässig.", action) +
-    '<section class="panel"><div class="panel-header"><h2>Systemstatus</h2></div><div class="notice">' + (s.maintenance_mode ? "Wartungsmodus ist aktiv." : "Wartungsmodus ist derzeit nicht aktiv.") + '<br>' + escapeHtml(s.maintenance_message || "Keine Wartungsmeldung hinterlegt.") + '</div></section>';
+  return heading("ADMINISTRATION", "Wartungsmodus", "Wartungszeiträume planen und den Anmeldestopp für reguläre Konten steuern.", action) +
+    '<section class="panel"><div class="panel-header"><h2>Systemstatus</h2></div><div class="notice">' +
+    (s.maintenance_mode ? "Wartungsmodus ist aktiv. Normale Konten werden bei der Anmeldung blockiert; Administratoren behalten Zugriff." : "Wartungsmodus ist derzeit nicht aktiv.") +
+    '<br>' + escapeHtml(s.maintenance_message || "Keine Wartungsmeldung hinterlegt.") + '</div></section>' +
+    (isAdmin ? '<section class="panel"><div class="panel-header"><h2>Wartungszeitraum erstellen</h2></div><form id="maintenancePeriodForm" class="event-form">' +
+      '<label>Bezeichnung<input name="title" required maxlength="120" placeholder="z. B. Systemupdate"></label>' +
+      '<label>Beginn<input name="starts_at" type="datetime-local" required></label>' +
+      '<label>Ende<input name="ends_at" type="datetime-local" required></label>' +
+      '<label class="event-form-wide">Hinweis<input name="message" maxlength="500" placeholder="Währenddessen ist die Anmeldung für reguläre Konten gesperrt."></label>' +
+      '<div class="event-form-wide"><button class="primary-btn" type="submit">Zeitraum speichern</button> <span id="maintenancePeriodMessage" class="stat-note" role="status"></span></div></form></section>' +
+      '<section class="panel"><div class="panel-header"><h2>Geplante Wartungszeiträume</h2></div><div class="table-wrap"><table><thead><tr><th>ZEITRAUM</th><th>BEGINN</th><th>ENDE</th><th>HINWEIS</th></tr></thead><tbody id="maintenancePeriodsTable"><tr><td colspan="4">Wartungszeiträume werden geladen …</td></tr></tbody></table></div></section>' : '');
 }
 function accountsView() {
   if (currentProfile?.role !== "admin") {
@@ -341,10 +385,45 @@ function chatView() {
     tablePanel("Unterhaltungen", ["GESPRÄCHSPARTNER-ID", "ERSTELLT", "LETZTE NACHRICHT"], rows);
 }
 function supportView() {
-  return heading("SUPPORT", "Support", "Der JUViS-Support ist in einem geschützten Schema hinterlegt.") +
-    '<section class="panel"><div class="notice">Die Support-Tickets liegen in support_private und sind absichtlich nicht direkt über die öffentliche Browser-API erreichbar. Eine sichere Anbindung benötigt den vorhandenen Support-Endpunkt bzw. eine dafür vorgesehene Serverfunktion. Der JF Manager greift deshalb nicht mit einem öffentlichen Schlüssel direkt darauf zu.</div></section>';
+  return heading("SUPPORT", "Support-Tickets", "Tickets aus JF Digital. Status und Zuständigkeit können hier zentral eingesehen und verwaltet werden.") +
+    '<section class="panel"><div class="toolbar"><select id="ticketStatusFilter" class="filter-select"><option value="">Alle Tickets</option><option value="eingegangen">Eingegangen</option><option value="in_bearbeitung">In Bearbeitung</option><option value="wartet_auf_rueckmeldung">Wartet auf Rückmeldung</option><option value="geloest">Gelöst</option><option value="geschlossen">Geschlossen</option></select><button class="secondary-btn" id="refreshTickets">Aktualisieren</button><span id="ticketMessage" class="stat-note" role="status"></span></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>TICKET</th><th>BETREFF</th><th>KATEGORIE</th><th>ERSTELLT</th><th>STATUS</th><th>AKTION</th></tr></thead><tbody id="supportTicketsTable"><tr><td colspan="6">Tickets werden geladen …</td></tr></tbody></table></div></section>';
 }
-
+async function loadSupportTickets(status = "") {
+  const table = document.querySelector("#supportTicketsTable");
+  const message = document.querySelector("#ticketMessage");
+  if (!table) return;
+  table.innerHTML = '<tr><td colspan="6">Tickets werden geladen …</td></tr>';
+  const {data,error} = await supabase.functions.invoke("support-admin",{body:{action:"list",status:status||null}});
+  if(error || !data?.success) {
+    table.innerHTML = '<tr><td colspan="6">Tickets konnten nicht geladen werden: '+escapeHtml(data?.error||error?.message||"Unbekannter Fehler")+'</td></tr>';
+    return;
+  }
+  supportTickets = Array.isArray(data.tickets) ? data.tickets : [];
+  table.innerHTML = supportTickets.length ? supportTickets.map(t => {
+    const id = escapeHtml(t.id || "");
+    const code = escapeHtml(t.ticket_code || t.ticket_number || (t.id||"").slice(0,8));
+    const statusValue = t.status || "eingegangen";
+    return '<tr><td>'+code+'</td><td><strong>'+escapeHtml(t.subject||"—")+'</strong><small class="ticket-subline">'+escapeHtml(t.submitter_name||t.member_name_snapshot||"")+'</small></td><td>'+escapeHtml(t.category||"—")+'</td><td>'+formatDate(t.created_at)+'</td><td>'+badge(statusValue.replaceAll("_"," "),statusValue==="geloest"||statusValue==="geschlossen"?"green":"amber")+'</td><td><button class="subtle-link" data-ticket-detail="'+id+'">Details</button></td></tr>';
+  }).join("") : '<tr><td colspan="6">Keine Support-Tickets vorhanden.</td></tr>';
+  if(message) message.textContent = supportTickets.length+" Ticket(s) geladen.";
+  table.querySelectorAll("[data-ticket-detail]").forEach(b=>b.addEventListener("click",()=>showTicketDetail(b.dataset.ticketDetail)));
+}
+async function showTicketDetail(ticketId) {
+  const {data,error}=await supabase.functions.invoke("support-admin",{body:{action:"detail",ticket_id:ticketId}});
+  if(error||!data?.success){alert("Ticketdetails konnten nicht geladen werden: "+(data?.error||error?.message||"Unbekannter Fehler"));return;}
+  const t=data.ticket;
+  const detail = Array.isArray(t) ? t[0] : t;
+  if(!detail){alert("Keine Ticketdetails erhalten.");return;}
+  const status = detail.status || "eingegangen";
+  const next = prompt("Ticketstatus eingeben (eingegangen, in_bearbeitung, wartet_auf_rueckmeldung, geloest, geschlossen):",status);
+  if(next===null)return;
+  const valid=["eingegangen","in_bearbeitung","wartet_auf_rueckmeldung","geloest","geschlossen"];
+  if(!valid.includes(next)){alert("Ungültiger Ticketstatus.");return;}
+  const {error:updateError,data:updateData}=await supabase.functions.invoke("support-admin",{body:{action:"update",ticket_id:ticketId,status:next}});
+  if(updateError||!updateData?.success){alert("Status konnte nicht geändert werden: "+(updateData?.error||updateError?.message||"Unbekannter Fehler"));return;}
+  await loadSupportTickets(document.querySelector("#ticketStatusFilter")?.value||"");
+}
 function simpleView(view) {
   const defaults = {
     equipment: ["ORGANISATION", "Material & Ausrüstung", "Materialbestand, Prüfungen und Ausgaben."],
@@ -391,8 +470,8 @@ function renderModule(view) {
   const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
-  if (view === "accounts") wirePinManagement();
-  const toggle = document.querySelector("#toggleMaintenance");
+  if (view === "accounts") wirePinManagement();\n  if (view === "tickets") loadSupportTickets();\n  if (view === "maintenance") wireMaintenancePeriods();
+  wireCalendar();\n  const toggle = document.querySelector("#toggleMaintenance");
   if (toggle) toggle.addEventListener("click", async () => {
     toggle.disabled = true;
     const { error } = await supabase.from("app_settings").update({ maintenance_mode: !appSettings?.maintenance_mode, updated_by: activeUserId }).eq("id", true);
@@ -407,7 +486,7 @@ function render(view = "dashboard") {
   navButtons.forEach(button => button.classList.toggle("active", button.dataset.view === view));
   const selected = view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
     view === "equipment" || view === "documents" || view === "reports" ? view : view === "settings" ? "settings" :
-    view === "chat" ? "chatHome" : view === "support" ? "supportHome" :
+    view === "chat" ? "chatHome" : view === "support" ? "tickets" :
     view === "admin" ? "roles" : view === "modules" ? "modulesHome" : null;
   renderSectionNav(view, selected);
   content.innerHTML = view === "dashboard" ? dashboard() : view === "members" ? membersView() :
@@ -452,7 +531,7 @@ async function loadData() {
     supabase.from("service_group_members").select("id,group_id,member_id,members(first_name,last_name)"),
     supabase.from("lockers").select("id,locker_number,qr_code,notes,is_active").order("locker_number"),
     supabase.from("exercises").select("id,title,notes,planned_date").order("planned_date", { ascending: false }),
-    supabase.from("events").select("id,title,starts_at,ends_at,location,cancelled_at").order("starts_at", { ascending: false }).limit(200),
+    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").order("starts_at", { ascending: true }).limit(500),
     supabase.from("service_book_entries").select("id,entry,created_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(100),
     supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
     supabase.from("clothing_movements").select("id,clothing_item,action,previous_locker_number,new_locker_number,performed_by_label,created_at").order("created_at", { ascending: false }).limit(100),
