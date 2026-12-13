@@ -250,7 +250,7 @@ function canManageServiceBook() {
   return ["admin","leader","jf_wart","jf_stellvertreter","betreuer"].includes(currentProfile?.role);
 }
 function serviceEventOptions(selected = "") {
-  return '<option value="">Dienst auswählen …</option>' + allEvents.map(event =>
+  return '<option value="">Dienst auswählen …</option>' + [...allEvents].sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).map(event =>
     '<option value="' + event.id + '" ' + (event.id===selected?"selected":"") + '>' +
     escapeHtml(formatDate(event.starts_at) + " · " + event.title) + '</option>'
   ).join("");
@@ -1153,7 +1153,7 @@ async function loadData() {
     supabase.from("service_group_members").select("id,group_id,member_id,members(first_name,last_name)"),
     supabase.from("lockers").select("id,locker_number,qr_code,notes,is_active").order("locker_number"),
     supabase.from("exercises").select("id,title,notes,planned_date").order("planned_date", { ascending: false }),
-    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").order("starts_at", { ascending: true }).limit(500),
+    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").order("starts_at", { ascending: false }).limit(500),
     supabase.from("service_book_entries").select("id,event_id,entry,created_at,updated_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(500),
     supabase.from("service_book_member_notes").select("id,event_id,member_id,note,sentiment,created_by,updated_by,created_at,updated_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(500),
     supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
