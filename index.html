@@ -12,15 +12,13 @@
     <img src="./assets/IMG_5573.jpeg" alt="JF Manager" class="auth-logo">
     <div class="eyebrow">GEMEINSAME JUViS-DATENBASIS</div>
     <h1 id="authTitle">Anmelden</h1>
-    <p>Mit deinem bestehenden JUViS-Konto anmelden. Es wird kein separates JF-Manager-Konto erstellt.</p>
+    <p>Mit deinem persönlichen Zugangscode anmelden. Dein JUViS-Benutzerkonto und deine dort hinterlegte Rolle werden automatisch erkannt.</p>
     <form id="authForm">
-      <label for="loginEmail">E-Mail-Adresse</label>
-      <input id="loginEmail" type="email" autocomplete="username" required>
-      <label for="loginPassword">Passwort</label>
-      <input id="loginPassword" type="password" autocomplete="current-password" required>
-      <button class="primary-btn" id="loginSubmit" type="submit">Mit JUViS anmelden</button>
+      <label for="loginPin">Persönlicher Zugangscode</label>
+      <input id="loginPin" type="password" autocomplete="current-password" minlength="4" maxlength="12" required>
+      <button class="primary-btn" id="loginSubmit" type="submit">Anmelden</button>
     </form>
-    <p id="authMessage" class="auth-message" role="status">Bitte melde dich mit deinen JUViS-Zugangsdaten an.</p>
+    <p id="authMessage" class="auth-message" role="status">Bitte gib deinen persönlichen Zugangscode ein.</p>
   </div>
 </section>
 <div class="desktop-app" hidden>
