@@ -70,6 +70,7 @@ let pinAssignments = [];
 let conversations = [];
 let calendarDate = new Date();
 let supportTickets = [];
+let activeSupportTicket = null;
 let activeMaintenancePeriod = null;
 
 function escapeHtml(value) {
@@ -412,9 +413,10 @@ function chatView() {
     tablePanel("Unterhaltungen", ["GESPRÄCHSPARTNER-ID", "ERSTELLT", "LETZTE NACHRICHT"], rows);
 }
 function supportView() {
-  return heading("SUPPORT", "Support-Tickets", "Tickets aus JF Digital. Status und Zuständigkeit können hier zentral eingesehen und verwaltet werden.") +
-    '<section class="panel"><div class="toolbar"><select id="ticketStatusFilter" class="filter-select"><option value="">Alle Tickets</option><option value="eingegangen">Eingegangen</option><option value="in_bearbeitung">In Bearbeitung</option><option value="wartet_auf_rueckmeldung">Wartet auf Rückmeldung</option><option value="geloest">Gelöst</option><option value="geschlossen">Geschlossen</option></select><button class="secondary-btn" id="refreshTickets">Aktualisieren</button><span id="ticketMessage" class="stat-note" role="status"></span></div>' +
-    '<div class="table-wrap"><table><thead><tr><th>TICKET</th><th>BETREFF</th><th>KATEGORIE</th><th>ERSTELLT</th><th>STATUS</th><th>AKTION</th></tr></thead><tbody id="supportTicketsTable"><tr><td colspan="6">Tickets werden geladen …</td></tr></tbody></table></div></section>';
+  return heading("SUPPORT", "Support-Tickets", "Eingehende Anfragen prüfen, Details öffnen und anschließend im Support-Arbeitsbereich bearbeiten.") +
+    '<section class="panel"><div class="toolbar"><select id="ticketStatusFilter" class="filter-select"><option value="">Alle Tickets</option><option value="eingegangen">Eingegangen</option><option value="offen">Offen</option><option value="in_bearbeitung">In Bearbeitung</option><option value="rueckfrage">Rückfrage</option><option value="geloest">Gelöst</option><option value="geschlossen">Geschlossen</option></select><button class="secondary-btn" id="refreshTickets">Aktualisieren</button><span id="ticketMessage" class="stat-note" role="status"></span></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>TICKET</th><th>BETREFF</th><th>KATEGORIE</th><th>ERSTELLT</th><th>STATUS</th><th>AKTION</th></tr></thead><tbody id="supportTicketsTable"><tr><td colspan="6">Tickets werden geladen …</td></tr></tbody></table></div></section>' +
+    '<div class="ticket-modal-backdrop" id="ticketDetailModal" hidden><section class="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticketDetailTitle"><div class="ticket-modal-header"><div><div class="eyebrow">SUPPORT · TICKETDETAILS</div><h2 id="ticketDetailTitle">Ticketdetails</h2></div><button class="secondary-btn" id="closeTicketDetails" type="button">Schließen</button></div><div id="ticketDetailContent" class="ticket-modal-content"><div class="empty-note">Ticketdetails werden geladen …</div></div><div class="ticket-modal-footer"><button class="secondary-btn" id="closeTicketDetailsBottom" type="button">Schließen</button><button class="primary-btn" id="openTicketWorkspace" type="button" disabled>Aufrufen und bearbeiten</button></div></section></div>';
 }
 async function loadSupportTickets(status = "") {
   const table = document.querySelector("#supportTicketsTable");
@@ -431,30 +433,55 @@ async function loadSupportTickets(status = "") {
     const id = escapeHtml(t.id || "");
     const code = escapeHtml(t.ticket_code || t.ticket_number || (t.id||"").slice(0,8));
     const statusValue = t.status || "eingegangen";
-    return '<tr><td>'+code+'</td><td><strong>'+escapeHtml(t.subject||"—")+'</strong><small class="ticket-subline">'+escapeHtml(t.submitter_name||t.member_name_snapshot||"")+'</small></td><td>'+escapeHtml(t.category||"—")+'</td><td>'+formatDate(t.created_at)+'</td><td>'+badge(statusValue.replaceAll("_"," "),statusValue==="geloest"||statusValue==="geschlossen"?"green":"amber")+'</td><td><button class="subtle-link" data-ticket-detail="'+id+'">Details</button></td></tr>';
+    return '<tr><td>'+code+'</td><td><strong>'+escapeHtml(t.subject||"—")+'</strong><small class="ticket-subline">'+escapeHtml(t.submitter_name||t.member_name||"")+'</small></td><td>'+escapeHtml(t.category||"—")+'</td><td>'+formatDate(t.created_at)+'</td><td>'+badge(ticketStatusLabel(statusValue),statusValue==="geloest"||statusValue==="geschlossen"?"green":"amber")+'</td><td><button class="subtle-link" data-ticket-detail="'+id+'">Details</button></td></tr>';
   }).join("") : '<tr><td colspan="6">Keine Support-Tickets vorhanden.</td></tr>';
   if(message) message.textContent = supportTickets.length+" Ticket(s) geladen.";
   table.querySelectorAll("[data-ticket-detail]").forEach(b=>b.addEventListener("click",()=>showTicketDetail(b.dataset.ticketDetail)));
 }
-async function showTicketDetail(ticketId) {
+function ticketStatusLabel(status) {
+  return ({eingegangen:"Eingegangen",offen:"Offen",in_bearbeitung:"In Bearbeitung",rueckfrage:"Rückfrage",geloest:"Gelöst",geschlossen:"Geschlossen"})[status] || String(status||"Unbekannt").replaceAll("_"," ");
+}
+function ticketMessageMarkup(messages) {
+  if(!Array.isArray(messages)||!messages.length) return '<div class="ticket-empty-inline">Noch keine Nachrichten oder Antworten vorhanden.</div>';
+  return messages.map(m=>'<article class="ticket-message '+(m.is_internal?'internal':'')+'"><div class="ticket-message-meta"><strong>'+(m.is_internal?'Interne Notiz':m.sender_type==='admin'?'Support':'Anfragende Person')+'</strong><time>'+formatDate(m.created_at,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+'</time></div><p>'+escapeHtml(m.message).replaceAll("\n","<br>")+'</p></article>').join("");
+}
+function ticketHistoryMarkup(history) {
+  if(!Array.isArray(history)||!history.length) return '<div class="ticket-empty-inline">Noch keine Änderungen dokumentiert.</div>';
+  return '<ul class="ticket-history">'+history.map(h=>'<li><strong>'+escapeHtml(h.action||"Änderung")+'</strong><span>'+escapeHtml(h.old_value||"—")+' → '+escapeHtml(h.new_value||"—")+'</span><time>'+formatDate(h.created_at,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+'</time></li>').join("")+'</ul>';
+}
+function ticketDetailMarkup(t) {
+  const messages=Array.isArray(t.messages)?t.messages:[];
+  return '<div class="ticket-detail-grid"><div class="ticket-detail-main"><section class="ticket-info-card"><div class="ticket-info-top"><span class="status gray">'+escapeHtml(t.category||"Allgemein")+'</span>'+badge(ticketStatusLabel(t.status),t.status==="geloest"||t.status==="geschlossen"?"green":"amber")+'</div><h3>'+escapeHtml(t.subject||"Ohne Betreff")+'</h3><p class="ticket-description">'+escapeHtml(t.description||"Keine Beschreibung hinterlegt.").replaceAll("\n","<br>")+'</p></section><section class="ticket-info-card"><h3>Kommunikation</h3><div class="ticket-message-list">'+ticketMessageMarkup(messages)+'</div></section></div><aside class="ticket-detail-side"><section class="ticket-info-card"><h3>Anfrage</h3><dl class="ticket-facts"><dt>Name</dt><dd>'+escapeHtml(t.submitter_name||t.member_name||"—")+'</dd><dt>E-Mail</dt><dd>'+escapeHtml(t.contact_email||"—")+'</dd><dt>Erstellt</dt><dd>'+formatDate(t.created_at,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+'</dd><dt>Zuletzt geändert</dt><dd>'+formatDate(t.updated_at,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+'</dd><dt>Zuständigkeit</dt><dd>'+escapeHtml(profiles.find(p=>p.id===t.assigned_to)?.display_name||"Nicht zugewiesen")+'</dd></dl></section><section class="ticket-info-card"><h3>Änderungsverlauf</h3>'+ticketHistoryMarkup(t.history)+'</section></aside></div>';
+}
+async function fetchSupportTicket(ticketId) {
   const {data,error}=await supabase.functions.invoke("support-admin",{body:{action:"detail",ticket_id:ticketId}});
-  if(error||!data?.success){alert("Ticketdetails konnten nicht geladen werden: "+(data?.error||error?.message||"Unbekannter Fehler"));return;}
-  const t=data.ticket;
-  const detail = Array.isArray(t) ? t[0] : t;
-  if(!detail){alert("Keine Ticketdetails erhalten.");return;}
-  alert("Betreff: "+(detail.subject||"—")+"\nKategorie: "+(detail.category||"—")+"\nStatus: "+(detail.status||"—")+"\nErstellt: "+formatDate(detail.created_at)+"\n\n"+(detail.description||"Keine Beschreibung"));
-  const status = detail.status || "eingegangen";
-  const next = prompt("Ticketstatus eingeben (eingegangen, in_bearbeitung, wartet_auf_rueckmeldung, geloest, geschlossen):",status);
-  if(next===null)return;
-  const valid=["eingegangen","in_bearbeitung","wartet_auf_rueckmeldung","geloest","geschlossen"];
-  if(!valid.includes(next)){alert("Ungültiger Ticketstatus.");return;}
-  const {error:updateError,data:updateData}=await supabase.functions.invoke("support-admin",{body:{action:"update",ticket_id:ticketId,status:next}});
-  if(updateError||!updateData?.success){alert("Status konnte nicht geändert werden: "+(updateData?.error||updateError?.message||"Unbekannter Fehler"));return;}
-  await loadSupportTickets(document.querySelector("#ticketStatusFilter")?.value||"");
+  if(error||!data?.success) throw new Error(data?.error||error?.message||"Ticketdetails konnten nicht geladen werden.");
+  const detail=Array.isArray(data.ticket)?data.ticket[0]:data.ticket;
+  if(!detail) throw new Error("Keine Ticketdetails erhalten.");
+  return detail;
+}
+async function showTicketDetail(ticketId) {
+  const modal=document.getElementById("ticketDetailModal"),body=document.getElementById("ticketDetailContent");
+  if(!modal||!body)return;
+  modal.hidden=false;body.innerHTML='<div class="empty-note">Ticketdetails werden geladen …</div>';
+  const openButton=document.getElementById("openTicketWorkspace");if(openButton)openButton.disabled=true;
+  try {
+    activeSupportTicket=await fetchSupportTicket(ticketId);
+    body.innerHTML=ticketDetailMarkup(activeSupportTicket);
+    if(openButton)openButton.disabled=false;
+  } catch(error) {
+    body.innerHTML='<div class="notice">'+escapeHtml(error.message)+'</div>';
+  }
 }
 function supportHomeView() {
-  return heading("SUPPORT", "Support aufrufen", "Dieser Bereich bleibt vorerst leer.") +
-    '<section class="panel"><div class="empty-note">Der Bereich ist noch nicht aktiviert.</div></section>';
+  if(!activeSupportTicket) return heading("SUPPORT", "Support aufrufen", "Wähle in „Support-Tickets“ ein Ticket über „Details“ und anschließend „Aufrufen und bearbeiten“.") +
+    '<section class="panel"><div class="empty-note">Noch kein Ticket ausgewählt. Öffne zuerst die Ticketübersicht und wähle eine Anfrage aus.</div><div class="ticket-home-actions"><button class="secondary-btn" data-return-tickets>Zur Ticketübersicht</button></div></section>';
+  const t=activeSupportTicket;
+  const assignees=profiles.filter(p=>p.role==="admin").map(p=>'<option value="'+escapeHtml(p.id)+'" '+(p.id===t.assigned_to?'selected':'')+'>'+escapeHtml(p.display_name||p.username||"Administration")+'</option>').join("");
+  return heading("SUPPORT · ARBEITSBEREICH", "Ticket bearbeiten", "Ticketinhalt, Kommunikation und Bearbeitungsstatus zentral verwalten.", '<button class="secondary-btn" id="backToTicketList">← Ticketübersicht</button>')+
+    '<section class="panel ticket-workspace-panel"><div class="ticket-workspace-heading"><div><div class="eyebrow">TICKET '+escapeHtml((t.id||"").slice(0,8).toUpperCase())+'</div><h2>'+escapeHtml(t.subject||"Ohne Betreff")+'</h2><p>'+escapeHtml(t.submitter_name||t.member_name||"Unbekannte anfragende Person")+' · '+escapeHtml(t.category||"Allgemein")+'</p></div>'+badge(ticketStatusLabel(t.status),t.status==="geloest"||t.status==="geschlossen"?"green":"amber")+'</div><div class="ticket-workspace-content">'+ticketDetailMarkup(t)+'</div></section>'+
+    '<section class="panel"><div class="panel-header"><h2>Bearbeitung</h2><span class="status gray">Änderungen werden protokolliert</span></div><form id="ticketEditForm" class="ticket-edit-form"><label>Status<select name="status" required><option value="eingegangen">Eingegangen</option><option value="offen">Offen</option><option value="in_bearbeitung">In Bearbeitung</option><option value="rueckfrage">Rückfrage</option><option value="geloest">Gelöst</option><option value="geschlossen">Geschlossen</option></select></label><label>Zuständigkeit<select name="assigned_to"><option value="">Nicht zugewiesen</option>'+assignees+'</select></label><div class="ticket-form-actions"><button class="primary-btn" type="submit" id="saveTicketChanges">Änderungen speichern</button><span id="ticketEditMessage" class="stat-note" role="status"></span></div></form></section>'+
+    '<section class="panel"><div class="panel-header"><h2>Antwort oder interne Notiz</h2></div><form id="ticketReplyForm" class="ticket-reply-form"><label>Nachricht<textarea name="message" rows="5" maxlength="8000" required placeholder="Antwort an die anfragende Person oder interne Notiz …"></textarea></label><label class="ticket-checkbox"><input type="checkbox" name="internal"> Als interne Notiz speichern (wird nicht an die anfragende Person gesendet)</label><div class="ticket-form-actions"><button class="primary-btn" type="submit" id="sendTicketReply">Nachricht speichern</button><span id="ticketReplyMessage" class="stat-note" role="status"></span></div></form></section>';
 }
 function simpleView(view) {
   const defaults = {
@@ -674,6 +701,37 @@ function wireCrudForms() {
 
 function wireView() {
   content.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => render(button.dataset.go)));
+  content.querySelectorAll("[data-return-tickets]").forEach(button => button.addEventListener("click",()=>renderModule("tickets")));
+  const backTickets=document.getElementById("backToTicketList");if(backTickets)backTickets.addEventListener("click",()=>renderModule("tickets"));
+  const ticketFilter=document.getElementById("ticketStatusFilter");
+  if(ticketFilter)ticketFilter.addEventListener("change",()=>loadSupportTickets(ticketFilter.value));
+  const refreshTickets=document.getElementById("refreshTickets");
+  if(refreshTickets)refreshTickets.addEventListener("click",()=>loadSupportTickets(ticketFilter?.value||""));
+  for(const id of ["closeTicketDetails","closeTicketDetailsBottom"]){const b=document.getElementById(id);if(b)b.addEventListener("click",()=>{const m=document.getElementById("ticketDetailModal");if(m)m.hidden=true;});}
+  const ticketModal=document.getElementById("ticketDetailModal");
+  if(ticketModal)ticketModal.addEventListener("click",e=>{if(e.target===ticketModal)ticketModal.hidden=true;});
+  const openTicket=document.getElementById("openTicketWorkspace");
+  if(openTicket)openTicket.addEventListener("click",()=>{if(!activeSupportTicket?.id)return;const m=document.getElementById("ticketDetailModal");if(m)m.hidden=true;renderModule("supportHome");});
+  const ticketEditForm=document.getElementById("ticketEditForm");
+  if(ticketEditForm){
+    ticketEditForm.elements.status.value=activeSupportTicket?.status||"eingegangen";
+    ticketEditForm.elements.assigned_to.value=activeSupportTicket?.assigned_to||"";
+    ticketEditForm.addEventListener("submit",async e=>{
+      e.preventDefault();const f=new FormData(ticketEditForm),msg=document.getElementById("ticketEditMessage"),btn=document.getElementById("saveTicketChanges");
+      btn.disabled=true;msg.textContent="Änderungen werden gespeichert …";
+      const {data,error}=await supabase.functions.invoke("support-admin",{body:{action:"update",ticket_id:activeSupportTicket.id,status:f.get("status"),assigned_to:f.get("assigned_to")||null}});
+      if(error||!data?.success){msg.textContent="Speichern fehlgeschlagen: "+(data?.error||error?.message||"Unbekannter Fehler");btn.disabled=false;return;}
+      try{activeSupportTicket=await fetchSupportTicket(activeSupportTicket.id);renderModule("supportHome");}catch(err){msg.textContent="Gespeichert, aber Aktualisierung fehlgeschlagen: "+err.message;btn.disabled=false;}
+    });
+  }
+  const ticketReplyForm=document.getElementById("ticketReplyForm");
+  if(ticketReplyForm)ticketReplyForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=new FormData(ticketReplyForm),msg=document.getElementById("ticketReplyMessage"),btn=document.getElementById("sendTicketReply");
+    btn.disabled=true;msg.textContent="Nachricht wird gespeichert …";
+    const {data,error}=await supabase.functions.invoke("support-admin",{body:{action:"reply",ticket_id:activeSupportTicket.id,message:String(f.get("message")||"").trim(),internal:f.get("internal")==="on"}});
+    if(error||!data?.success){msg.textContent="Speichern fehlgeschlagen: "+(data?.error||error?.message||"Unbekannter Fehler");btn.disabled=false;return;}
+    try{activeSupportTicket=await fetchSupportTicket(activeSupportTicket.id);renderModule("supportHome");}catch(err){msg.textContent="Gespeichert, aber Aktualisierung fehlgeschlagen: "+err.message;btn.disabled=false;}
+  });
   content.querySelectorAll("[data-open-planning]").forEach(button => button.addEventListener("click", () => { renderModule("planning"); const panel=document.getElementById("eventCreatePanel"); if(panel) panel.hidden=false; }));
   const search = document.querySelector("#memberSearch");
   if (search) {
