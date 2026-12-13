@@ -21,7 +21,7 @@ JF Manager ist mit dem bestehenden JUViS-Supabase-Projekt verbunden:
 - Auswertungen werden aus den bereits geladenen JUViS-Datensätzen berechnet.
 - Wartungsstatus wird aus `app_settings` gelesen; die Umschaltung ist ausschließlich für die Admin-Rolle vorgesehen und wird zusätzlich durch JUViS-RLS geschützt.
 - Accounts und Rollen zeigen ausschließlich Profile, die das bestehende JUViS-Berechtigungsmodell freigibt. Rollen selbst werden nicht in JF Manager verändert.
-- Der Chat liest nur Direktunterhaltungen, an denen das angemeldete Konto beteiligt ist.
+- Der Chat nutzt dieselben JUViS-Tabellen und RPCs wie JF Digital für Einzel- und Gruppenunterhaltungen. Nachrichten, Lesestatus und Live-Aktualisierungen werden gemeinsam genutzt; sichtbar sind nur Unterhaltungen, an denen das angemeldete Konto beteiligt ist.
 - Der Browser verwendet ausschließlich den öffentlichen Supabase Publishable Key. Der Zugriff auf Datensätze wird durch bestehende Row-Level-Security-Policies begrenzt.
 - Die Support-Tickets liegen im geschützten Schema `support_private` und werden nicht direkt aus dem Browser angesprochen. Dafür ist eine sichere Serverfunktion erforderlich.
 - Es werden keine neuen Datenbanktabellen angelegt und keine Bestandsdaten kopiert.
