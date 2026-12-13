@@ -66,6 +66,7 @@ let lockerFindings = [];
 let serviceYears = [];
 let appSettings = null;
 let profiles = [];
+let pinAssignments = [];
 let conversations = [];
 
 function escapeHtml(value) {
@@ -105,7 +106,7 @@ function showAuth(message = null) {
   if (message !== null && message !== undefined && message !== "") {
     authMessage.textContent = message;
   } else if (!authMessage.textContent.trim()) {
-    authMessage.textContent = "Bitte melde dich mit deinen JUViS-Zugangsdaten an.";
+    authMessage.textContent = "Bitte gib deinen persönlichen Zugangscode ein.";
   }
   if (sessionLabel) sessionLabel.textContent = "Nicht angemeldet";
 }
@@ -256,9 +257,75 @@ function maintenanceView() {
     '<section class="panel"><div class="panel-header"><h2>Systemstatus</h2></div><div class="notice">' + (s.maintenance_mode ? "Wartungsmodus ist aktiv." : "Wartungsmodus ist derzeit nicht aktiv.") + '<br>' + escapeHtml(s.maintenance_message || "Keine Wartungsmeldung hinterlegt.") + '</div></section>';
 }
 function accountsView() {
-  const rows = profiles.map(p => [escapeHtml(p.display_name || p.username || "—"), escapeHtml(p.username || "—"), escapeHtml(p.role || "—"), escapeHtml(p.phone || "—")]);
-  return heading("ADMINISTRATION", "Accounts", "Profile aus public.profiles. Die angezeigten Daten werden durch die JUViS-RLS-Regeln begrenzt.") +
-    tablePanel("Benutzerprofile", ["ANZEIGENAME", "BENUTZERNAME", "ROLLE", "TELEFON"], rows, "Keine weiteren Profile für dieses Konto freigegeben.");
+  if (currentProfile?.role !== "admin") {
+    return heading("ADMINISTRATION", "Accounts", "Die Verwaltung persönlicher Zugangscodes ist Administratoren vorbehalten.") +
+      '<section class="panel"><div class="notice">Keine Berechtigung für die Zugangscodeverwaltung.</div></section>';
+  }
+  const eligible = profiles.filter(p => allowedRoles.includes(p.role));
+  const options = eligible.map(p => '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.display_name || p.username || p.id) + ' · ' + escapeHtml(p.role) + '</option>').join("");
+  return heading("ADMINISTRATION", "Accounts & Zugangscodes", "Persönliche Zugangscodes für bestehende JUViS-Konten vergeben. Die Rolle wird weiterhin automatisch aus JUViS übernommen.") +
+    '<section class="panel"><div class="panel-header"><h2>Zugangscode vergeben oder ändern</h2><span class="status gray">Nur Admin</span></div>' +
+    '<form id="pinAssignmentForm" class="toolbar" style="align-items:end;flex-wrap:wrap">' +
+    '<label style="display:grid;gap:6px;min-width:220px;flex:1">Benutzerkonto<select id="pinUser" class="filter-select" required>' + options + '</select></label>' +
+    '<label style="display:grid;gap:6px;min-width:180px;flex:1">Neuer Zugangscode<input id="pinValue" class="search-input" type="password" minlength="4" maxlength="12" autocomplete="new-password" pattern="[A-Za-z0-9ÄÖÜäöüß]{4,12}" required placeholder="4–12 Zeichen"></label>' +
+    '<button class="primary-btn" id="savePinButton" type="submit">Zugangscode speichern</button></form>' +
+    '<p id="pinAdminMessage" class="stat-note" role="status">Zugangscodes werden geschützt gespeichert. Der Code wird nach dem Speichern nicht mehr angezeigt.</p></section>' +
+    '<section class="panel"><div class="panel-header"><h2>Freigeschaltete Konten</h2><span class="status gray">JUViS-Rollen</span></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>BENUTZER</th><th>ROLLE</th><th>ZUGANG</th><th>AKTION</th></tr></thead><tbody id="pinAssignmentsTable"><tr><td colspan="4">Zugangscodes werden geladen …</td></tr></tbody></table></div></section>';
+}
+async function refreshPinAssignments() {
+  const table = document.querySelector("#pinAssignmentsTable");
+  if (!table || currentProfile?.role !== "admin") return;
+  const { data, error } = await supabase.functions.invoke("jf-manager-pin-auth", { body: { action: "list" } });
+  if (error) {
+    table.innerHTML = '<tr><td colspan="4">Zugangscodes konnten nicht geladen werden: ' + escapeHtml(error.message) + '</td></tr>';
+    return;
+  }
+  pinAssignments = data?.assignments || [];
+  const eligible = profiles.filter(p => allowedRoles.includes(p.role));
+  table.innerHTML = eligible.map(p => {
+    const assigned = pinAssignments.some(a => a.user_id === p.id);
+    return '<tr><td>' + escapeHtml(p.display_name || p.username || "—") + '</td><td>' + escapeHtml(p.role) + '</td><td>' + badge(assigned ? "Freigeschaltet" : "Kein Zugang", assigned ? "green" : "gray") + '</td><td>' +
+      (assigned ? '<button class="subtle-link" type="button" data-remove-pin="' + escapeHtml(p.id) + '">Zugang entfernen</button>' : '<span class="stat-note">Nicht eingerichtet</span>') + '</td></tr>';
+  }).join("") || '<tr><td colspan="4">Keine freigegebenen JUViS-Konten gefunden.</td></tr>';
+  table.querySelectorAll("[data-remove-pin]").forEach(button => button.addEventListener("click", async () => {
+    if (!confirm("Den JF-Manager-Zugang für dieses Konto wirklich entfernen?")) return;
+    button.disabled = true;
+    const { error: removeError } = await supabase.functions.invoke("jf-manager-pin-auth", { body: { action: "remove_pin", user_id: button.dataset.removePin } });
+    const message = document.querySelector("#pinAdminMessage");
+    if (removeError) message.textContent = "Zugang konnte nicht entfernt werden: " + removeError.message;
+    else { message.textContent = "Der Zugang wurde entfernt."; await refreshPinAssignments(); }
+  }));
+}
+function wirePinManagement() {
+  const form = document.querySelector("#pinAssignmentForm");
+  if (!form) return;
+  refreshPinAssignments();
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const userId = document.querySelector("#pinUser").value;
+    const pinInput = document.querySelector("#pinValue");
+    const pin = pinInput.value;
+    const button = document.querySelector("#savePinButton");
+    const message = document.querySelector("#pinAdminMessage");
+    if (!/^[A-Za-z0-9ÄÖÜäöüß]{4,12}$/.test(pin)) {
+      message.textContent = "Der Zugangscode muss 4 bis 12 Buchstaben und/oder Zahlen enthalten.";
+      return;
+    }
+    button.disabled = true;
+    message.textContent = "Zugangscode wird sicher gespeichert …";
+    try {
+      const { error } = await supabase.functions.invoke("jf-manager-pin-auth", { body: { action: "set_pin", user_id: userId, pin } });
+      if (error) throw error;
+      pinInput.value = "";
+      message.textContent = "Zugangscode wurde vergeben. Die Anmeldung erfolgt ab sofort mit diesem Code.";
+      await refreshPinAssignments();
+    } catch (error) {
+      message.textContent = "Speichern fehlgeschlagen: " + (error.message || "Unbekannter Fehler");
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
 function rolesView() {
   return heading("ADMINISTRATION", "Rechte & Rollen", "Die Rollensteuerung bleibt zentral in JUViS. JF Manager übernimmt die dort hinterlegte Rolle.") +
@@ -329,6 +396,7 @@ function renderModule(view) {
   const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
+  if (view === "accounts") wirePinManagement();
   const toggle = document.querySelector("#toggleMaintenance");
   if (toggle) toggle.addEventListener("click", async () => {
     toggle.disabled = true;
@@ -456,21 +524,26 @@ async function initializeSession(session) {
 
 authForm.addEventListener("submit", async event => {
   event.preventDefault();
-  const email = document.querySelector("#loginEmail").value.trim();
-  const password = document.querySelector("#loginPassword").value;
+  const pin = document.querySelector("#loginPin").value;
   const submit = document.querySelector("#loginSubmit");
   submit.disabled = true;
-  authMessage.textContent = "Anmeldung läuft …";
+  authMessage.textContent = "Zugangscode wird geprüft …";
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      const detail = error.message || "Unbekannter Authentifizierungsfehler";
-      authMessage.textContent = detail.toLowerCase().includes("invalid login credentials")
-        ? "JUViS weist diese E-Mail-/Passwort-Kombination zurück. Bitte prüfe, ob du die E-Mail-Adresse (nicht den Benutzernamen) verwendest und ob das Passwort stimmt."
-        : "Anmeldung fehlgeschlagen: " + detail;
+    const { data, error } = await supabase.functions.invoke("jf-manager-pin-auth", { body: { action: "login", pin } });
+    if (error || !data?.token_hash) {
+      authMessage.textContent = data?.error || error?.message || "Der Zugangscode ist nicht korrekt oder nicht freigeschaltet.";
       return;
     }
-    await initializeSession(data.session);
+    const { data: sessionData, error: sessionError } = await supabase.auth.verifyOtp({
+      token_hash: data.token_hash,
+      type: data.type || "magiclink"
+    });
+    if (sessionError || !sessionData.session) {
+      authMessage.textContent = "Anmeldung konnte nicht abgeschlossen werden. Bitte Zugangscode erneut eingeben.";
+      return;
+    }
+    document.querySelector("#loginPin").value = "";
+    await initializeSession(sessionData.session);
   } catch (error) {
     authMessage.textContent = "Verbindungsfehler bei der Anmeldung: " + (error.message || "Bitte Verbindung prüfen.");
   } finally {
