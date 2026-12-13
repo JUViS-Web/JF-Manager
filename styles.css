@@ -307,3 +307,14 @@ tbody tr:hover{background:#e9eef4}
   .subnav-item{flex-basis:94px;min-height:82px;padding:6px;font-size:11px;gap:6px}
   .subnav-icon{width:25px;height:25px;flex-basis:25px}
 }
+
+
+/* Administration: kompakte, horizontal scrollbar gehaltene Rechte-Matrix */
+.permissions-table { min-width: 1120px; }
+.permissions-table th, .permissions-table td { text-align: center; vertical-align: middle; }
+.permissions-table th:first-child { min-width: 190px; text-align: left; }
+.role-permission-cell { display: flex; justify-content: center; align-items: center; min-height: 28px; }
+.role-permission-cell input { width: 17px; height: 17px; accent-color: var(--accent, #3978c6); cursor: pointer; }
+.role-permission-cell input:disabled { cursor: not-allowed; opacity: .55; }
+#accountsTable small { display: block; margin-top: 3px; color: var(--muted, #718096); }
+#accountsTable .toolbar button { white-space: nowrap; }
