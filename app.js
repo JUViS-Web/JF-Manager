@@ -26,7 +26,7 @@ const titles = {
 const sectionMenus = {
   dashboard: [],
   members: [["members", "Mitglieder"], ["awards", "Auszeichnungen"], ["masterServices", "Dienste"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
-  dienstverwaltung: [["planning", "Dienstplan"], ["serviceList", "Dienste"], ["serviceGroups", "Dienstgruppen"]],
+  dienstverwaltung: [["planning", "Dienstplan"], ["serviceList", "Dienste"], ["serviceYears", "Dienstjahre"], ["serviceGroups", "Dienstgruppen"]],
   organisation: [["equipment", "Material & Ausrüstung"], ["documents", "Dokumente"], ["reports", "Auswertungen"]],
   support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
   admin: [["roles", "Rechte & Rollen"], ["maintenance", "Wartungsmodus"], ["accounts", "Accounts"]],
@@ -36,7 +36,7 @@ const sectionMenus = {
 };
 const moduleNames = {
   members: "Mitglieder", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
-  lockers: "Spind", planning: "Dienstplan", serviceList: "Dienste", serviceGroups: "Dienstgruppen",
+  lockers: "Spind", planning: "Dienstplan", serviceList: "Dienste", serviceYears: "Dienstjahre", serviceGroups: "Dienstgruppen",
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
   accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", chatHome: "Chat"
@@ -287,6 +287,19 @@ function serviceListView() {
     tablePanel("Zukünftige Dienste", ["DATUM", "BEZEICHNUNG", "ZEIT", "ORT", "STATUS", ...(canManage ? ["AKTION"] : [])], rows, "Keine zukünftigen Dienste vorhanden.") +
     tablePanel("Dienstbuch-Einträge", ["ERFASST", "TERMIN", "DOKUMENTATION"], bookRows) +
     tablePanel("Dienstjahre", ["BEZEICHNUNG", "JAHR", "STATUS"], yearRows);
+}
+function serviceYearsView() {
+  const canManage = ["admin", "jf_wart", "jf_stellvertreter"].includes(currentProfile?.role);
+  const rows = serviceYears.map(x => [
+    escapeHtml(x.title || String(x.year)),
+    escapeHtml(String(x.year)),
+    badge(x.is_archived ? "Archiviert" : "Aktiv", x.is_archived ? "gray" : "green"),
+    ...(canManage ? ['<button class="secondary-btn" data-edit-service-year="' + escapeHtml(x.id) + '">Bearbeiten</button>'] : [])
+  ]);
+  return heading("DIENSTVERWALTUNG", "Dienstjahre", "Dienstjahre anlegen, Bezeichnungen ändern und abgeschlossene Jahre archivieren.",
+    canManage ? '<button class="primary-btn" id="addServiceYear">＋ Dienstjahr anlegen</button>' : "") +
+    (canManage ? '<section class="panel event-create-panel" id="serviceYearEditor" hidden><div class="panel-header"><h2 id="serviceYearEditorTitle">Dienstjahr anlegen</h2><button class="secondary-btn" type="button" id="cancelServiceYearEdit">Schließen</button></div><form id="serviceYearForm" class="event-form"><input type="hidden" name="id"><label>Jahr<input name="year" type="number" min="2000" max="2100" required></label><label>Bezeichnung<input name="title" maxlength="120" placeholder="z. B. Dienstjahr 2026"></label><label class="event-form-wide">Status<select name="is_archived"><option value="false">Aktiv</option><option value="true">Archiviert</option></select></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveServiceYearButton">Dienstjahr speichern</button> <span id="serviceYearFormMessage" class="stat-note" role="status"></span></div></form></section>' : "") +
+    tablePanel("Vorhandene Dienstjahre", ["BEZEICHNUNG", "JAHR", "STATUS", ...(canManage ? ["AKTION"] : [])], rows, "Noch keine Dienstjahre angelegt.");
 }
 function equipmentView() {
   const rows = clothingItems.map(x => [escapeHtml(x.item), escapeHtml(x.size || "—"), escapeHtml(x.locker_number || "—"), escapeHtml(x.members ? [x.members.first_name,x.members.last_name].filter(Boolean).join(" ") : "—"), escapeHtml(x.status || "—"), escapeHtml(x.qr_code || "—")]);
@@ -551,7 +564,7 @@ function renderSectionNav(section, selected) {
 function renderModule(view) {
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
+  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "accounts") wirePinManagement();
@@ -648,7 +661,8 @@ function wireCrudForms() {
   const awardEditor=bindToggle("addAward","awardEditor","awardForm","awardEditorTitle","Auszeichnung vergeben");
   const groupEditor=bindToggle("addGroup","groupEditor","groupForm","groupEditorTitle","Dienstgruppe erstellen");
   const lockerEditor=bindToggle("addLocker","lockerEditor","lockerForm","lockerEditorTitle","Spind anlegen");
-  for (const [id,panel] of [["cancelMemberEdit","memberEditor"],["cancelAwardEdit","awardEditor"],["cancelGroupEdit","groupEditor"],["cancelLockerEdit","lockerEditor"]]) {
+  const serviceYearEditor=bindToggle("addServiceYear","serviceYearEditor","serviceYearForm","serviceYearEditorTitle","Dienstjahr anlegen");
+  for (const [id,panel] of [["cancelMemberEdit","memberEditor"],["cancelAwardEdit","awardEditor"],["cancelGroupEdit","groupEditor"],["cancelLockerEdit","lockerEditor"],["cancelServiceYearEdit","serviceYearEditor"]]) {
     const b=document.getElementById(id),p=document.getElementById(panel);if(b&&p)b.addEventListener("click",()=>p.hidden=true);
   }
   content.querySelectorAll("[data-edit-member]").forEach(b=>b.addEventListener("click",()=>{
@@ -694,6 +708,26 @@ function wireCrudForms() {
     if(del.error){msg.textContent="Gruppe gespeichert, Mitgliederzuordnung fehlgeschlagen: "+del.error.message;return;}
     if(memberIds.length){const ins=await supabase.from("service_group_members").insert(memberIds.map(member_id=>({group_id:groupId,member_id})));if(ins.error){msg.textContent="Gruppe gespeichert, Zuordnung fehlgeschlagen: "+ins.error.message;return;}}
     await loadData();renderModule("groups");
+  });
+  content.querySelectorAll("[data-edit-service-year]").forEach(b=>b.addEventListener("click",()=>{
+    const r=serviceYears.find(x=>String(x.id)===b.dataset.editServiceYear);if(!r||!serviceYearEditor.form)return;
+    setFormValues(serviceYearEditor.form,{...r,is_archived:String(r.is_archived)});
+    document.getElementById("serviceYearEditorTitle").textContent="Dienstjahr bearbeiten";
+    serviceYearEditor.panel.hidden=false;serviceYearEditor.panel.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  const serviceYearForm=document.getElementById("serviceYearForm");
+  if(serviceYearForm)serviceYearForm.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const f=new FormData(serviceYearForm),id=f.get("id"),msg=document.getElementById("serviceYearFormMessage"),btn=document.getElementById("saveServiceYearButton");
+    const year=Number(f.get("year"));
+    if(!Number.isInteger(year)||year<2000||year>2100){msg.textContent="Bitte ein gültiges Jahr zwischen 2000 und 2100 eingeben.";return;}
+    const payload={year,title:String(f.get("title")||"").trim()||null,is_archived:f.get("is_archived")==="true"};
+    btn.disabled=true;msg.textContent="Speichern …";
+    try{
+      const result=id?await supabase.from("service_years").update(payload).eq("id",id):await supabase.from("service_years").insert(payload);
+      if(result.error)throw result.error;
+      await loadData();renderModule("serviceYears");
+    }catch(error){msg.textContent="Speichern fehlgeschlagen: "+(error.message||"Unbekannter Fehler");btn.disabled=false;}
   });
   const lockerForm=document.getElementById("lockerForm");
   if(lockerForm)lockerForm.addEventListener("submit",async e=>{
