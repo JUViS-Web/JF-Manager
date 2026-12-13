@@ -56,5 +56,23 @@
   </main>
   <footer class="statusbar"><span>Verbunden</span><span id="sessionLabel">Angemeldet</span><span class="status-spacer"></span><span>JUViS</span><button class="subtle-link" id="signOutButton" type="button">Abmelden</button></footer>
 </div>
+<script>
+  // Sichtbare Diagnose, falls das JavaScript-Modul nicht geladen oder nicht ausgeführt wird.
+  window.__jfManagerAppReady = false;
+  const showModuleError = () => {
+    const message = document.querySelector("#authMessage");
+    if (message && !window.__jfManagerAppReady) {
+      message.textContent = "Das Anmeldemodul konnte nicht gestartet werden. Bitte Seite neu laden. Wenn der Hinweis bleibt, liegt ein Ladefehler der Programmdateien vor.";
+    }
+  };
+  window.addEventListener("error", showModuleError);
+  window.addEventListener("unhandledrejection", showModuleError);
+  document.querySelector("#authForm")?.addEventListener("submit", event => {
+    if (!window.__jfManagerAppReady) {
+      event.preventDefault();
+      showModuleError();
+    }
+  }, true);
+</script>
 <script type="module" src="./app.js"></script>
 </body></html>
