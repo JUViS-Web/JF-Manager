@@ -1,4 +1,4 @@
-const CACHE_NAME = "jf-manager-shell-v18";
+const CACHE_NAME = "jf-manager-shell-v19";
 const APP_FILES = [
   "./",
   "./index.html",
