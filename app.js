@@ -18,6 +18,65 @@ const navButtons = [...document.querySelectorAll(".nav-item[data-view]")];
 const sessionLabel = document.querySelector("#sessionLabel");
 const signOutButton = document.querySelector("#signOutButton");
 
+// Einheitliche, zentrale Dialoge für Bestätigungen und Hinweise
+function ensureAppDialog() {
+  let backdrop = document.getElementById("jfAppDialog");
+  if (backdrop) return backdrop;
+  backdrop = document.createElement("div");
+  backdrop.id = "jfAppDialog";
+  backdrop.className = "jf-dialog-backdrop";
+  backdrop.hidden = true;
+  backdrop.innerHTML = '<section class="jf-dialog" role="dialog" aria-modal="true" aria-labelledby="jfDialogTitle" aria-describedby="jfDialogMessage"><div class="jf-dialog-mark" aria-hidden="true">!</div><h2 id="jfDialogTitle">Bestätigung</h2><p id="jfDialogMessage"></p><div class="jf-dialog-actions"><button type="button" class="secondary-btn" id="jfDialogCancel">Abbrechen</button><button type="button" class="primary-btn" id="jfDialogAccept">Bestätigen</button></div></section>';
+  document.body.appendChild(backdrop);
+  return backdrop;
+}
+function showAppDialog(message, options = {}) {
+  const backdrop = ensureAppDialog();
+  const title = document.getElementById("jfDialogTitle");
+  const text = document.getElementById("jfDialogMessage");
+  const cancel = document.getElementById("jfDialogCancel");
+  const accept = document.getElementById("jfDialogAccept");
+  const isConfirm = options.confirm === true;
+  title.textContent = options.title || (isConfirm ? "Aktion bestätigen" : "Hinweis");
+  text.textContent = String(message ?? "");
+  cancel.hidden = !isConfirm;
+  accept.textContent = isConfirm ? (options.confirmLabel || "Bestätigen") : "Schließen";
+  backdrop.hidden = false;
+  document.body.classList.add("jf-dialog-open");
+  accept.focus();
+  return new Promise(resolve => {
+    const finish = value => {
+      backdrop.hidden = true;
+      document.body.classList.remove("jf-dialog-open");
+      accept.removeEventListener("click", onAccept);
+      cancel.removeEventListener("click", onCancel);
+      backdrop.removeEventListener("click", onBackdrop);
+      document.removeEventListener("keydown", onKey);
+      resolve(value);
+    };
+    const onAccept = () => finish(true);
+    const onCancel = () => finish(false);
+    const onBackdrop = event => { if (event.target === backdrop && isConfirm) finish(false); };
+    const onKey = event => {
+      if (event.key === "Escape" && isConfirm) finish(false);
+      if (event.key === "Enter" && !event.target.matches("button")) finish(true);
+    };
+    accept.addEventListener("click", onAccept);
+    cancel.addEventListener("click", onCancel);
+    backdrop.addEventListener("click", onBackdrop);
+    document.addEventListener("keydown", onKey);
+  });
+}
+function jfConfirm(message, options = {}) {
+  return showAppDialog(message, { ...options, confirm: true });
+}
+function jfAlert(message, options = {}) {
+  return showAppDialog(message, options);
+}
+// Bestehende alert()-Aufrufe verwenden automatisch den JF-Manager-Dialog.
+window.alert = message => { void jfAlert(message); };
+
+
 const allowedRoles = ["admin", "leader", "jf_wart", "jf_stellvertreter", "betreuer", "jugendsprecher", "stv_jugendsprecher"];
 const titles = {
   dashboard: "Start", members: "Stammdaten", planning: "Dienstplanung", attendance: "Anwesenheit", serviceBook: "Dienstbuch",
@@ -579,7 +638,7 @@ async function refreshAccountList() {
   table.querySelectorAll("[data-toggle-account]").forEach(button=>button.addEventListener("click",async()=>{
     const id=button.dataset.toggleAccount, active=button.dataset.active!=="true";
     const verb=active?"aktivieren":"deaktivieren";
-    if(!confirm("Benutzerkonto wirklich " + verb + "?"))return;
+    if(!(await jfConfirm("Benutzerkonto wirklich " + verb + "?", {title:"Benutzerkonto ändern"})))return;
     button.disabled=true;
     const {data,error}=await supabase.functions.invoke("jf-manager-account-admin",{body:{action:"set_active",user_id:id,active}});
     if(error || !data?.success) alert(data?.error || error?.message || "Status konnte nicht geändert werden.");
@@ -587,7 +646,7 @@ async function refreshAccountList() {
     button.disabled=false;
   }));
   table.querySelectorAll("[data-remove-manager]").forEach(button=>button.addEventListener("click",async()=>{
-    if(!confirm("JF-Manager-Zugang einschließlich PIN wirklich entfernen?"))return;
+    if(!(await jfConfirm("JF-Manager-Zugang einschließlich PIN wirklich entfernen?", {title:"Zugang entfernen", confirmLabel:"Zugang entfernen"})))return;
     button.disabled=true;
     const {data,error}=await supabase.functions.invoke("jf-manager-pin-auth",{body:{action:"remove_pin",user_id:button.dataset.removeManager}});
     if(error || !data?.success) alert(data?.error || error?.message || "Zugang konnte nicht entfernt werden.");
@@ -595,7 +654,7 @@ async function refreshAccountList() {
     button.disabled=false;
   }));
   table.querySelectorAll("[data-delete-account]").forEach(button=>button.addEventListener("click",async()=>{
-    if(!confirm("Benutzerkonto unwiderruflich löschen? Der Mitgliederdatensatz bleibt bestehen."))return;
+    if(!(await jfConfirm("Benutzerkonto unwiderruflich löschen? Der Mitgliederdatensatz bleibt bestehen.", {title:"Benutzerkonto löschen", confirmLabel:"Unwiderruflich löschen"})))return;
     button.disabled=true;
     const {data,error}=await supabase.functions.invoke("jf-manager-account-admin",{body:{action:"delete",user_id:button.dataset.deleteAccount}});
     if(error || !data?.success) alert(data?.error || error?.message || "Konto konnte nicht gelöscht werden.");
@@ -666,7 +725,7 @@ async function refreshPinAssignments() {
       (assigned ? '<button class="subtle-link" type="button" data-remove-pin="' + escapeHtml(p.id) + '">Zugang entfernen</button>' : '<span class="stat-note">Nicht eingerichtet</span>') + '</td></tr>';
   }).join("") || '<tr><td colspan="4">Keine aktiven JF-Manager-Konten gefunden.</td></tr>';
   table.querySelectorAll("[data-remove-pin]").forEach(button => button.addEventListener("click", async () => {
-    if (!confirm("Den JF-Manager-Zugang für dieses Konto wirklich entfernen?")) return;
+    if (!(await jfConfirm("Den JF-Manager-Zugang für dieses Konto wirklich entfernen?", {title:"Zugang entfernen", confirmLabel:"Zugang entfernen"}))) return;
     button.disabled = true;
     const { error: removeError } = await supabase.functions.invoke("jf-manager-pin-auth", { body: { action: "remove_pin", user_id: button.dataset.removePin } });
     const message = document.querySelector("#pinAdminMessage");
@@ -1237,7 +1296,7 @@ function wireServiceBook(view) {
   if(excuseAllButton)excuseAllButton.addEventListener("click",async()=>{
     const count=attendanceRows.filter(row=>row.status==="absent").length;
     if(!count){window.alert("Es gibt keine unentschuldigten Fehlzeiten.");return;}
-    if(!window.confirm("Sollen wirklich alle "+count+" unentschuldigten Fehlzeiten entschuldigt werden?"))return;
+    if(!(await jfConfirm("Sollen wirklich alle "+count+" unentschuldigten Fehlzeiten entschuldigt werden?", {title:"Alle Fehlzeiten entschuldigen", confirmLabel:"Alle entschuldigen"})))return;
     excuseAllButton.disabled=true;
     const {error}=await supabase.from("attendance").update({status:"excused",excused_by:activeUserId,excused_at:new Date().toISOString()}).eq("status","absent");
     if(error){window.alert("Fehlzeiten konnten nicht entschuldigt werden: "+error.message);excuseAllButton.disabled=false;return;}
