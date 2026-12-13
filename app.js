@@ -396,10 +396,10 @@ async function refreshAccountList() {
     const roleOptions = juvisAccountRoles.map(([key,label])=>'<option value="' + key + '" ' + (a.role===key?'selected':'') + '>' + label + '</option>').join("");
     const active = a.is_active !== false;
     return '<tr><td><strong>' + escapeHtml(a.display_name || a.username || a.email) + '</strong><small>' + escapeHtml(a.email) + '</small></td>' +
-      '<td><select class="filter-select" data-account-role="' + escapeHtml(a.id) + '">' + roleOptions + '</select></td>' +
+      '<td><select class="filter-select" data-account-role="' + escapeHtml(a.id) + '" ' + (a.id===activeUserId?'disabled':'') + '>' + roleOptions + '</select></td>' +
       '<td>' + badge(active ? "Aktiv" : "Deaktiviert",active ? "green" : "gray") + '</td>' +
       '<td>' + badge(a.manager_enabled ? "Freigeschaltet · PIN" : "Nicht freigeschaltet",a.manager_enabled ? "green" : "gray") + '</td>' +
-      '<td><div class="toolbar" style="gap:6px;flex-wrap:wrap"><button class="secondary-btn" type="button" data-save-account-role="' + escapeHtml(a.id) + '">Rolle speichern</button>' +
+      '<td><div class="toolbar" style="gap:6px;flex-wrap:wrap"><button class="secondary-btn" type="button" data-save-account-role="' + escapeHtml(a.id) + '" ' + (a.id===activeUserId?'disabled':'') + '>Rolle speichern</button>' +
       '<button class="secondary-btn" type="button" data-toggle-account="' + escapeHtml(a.id) + '" data-active="' + String(active) + '">' + (active ? "Deaktivieren" : "Aktivieren") + '</button>' +
       (a.manager_enabled ? '<button class="secondary-btn" type="button" data-remove-manager="' + escapeHtml(a.id) + '">JF-Zugang entfernen</button>' : '') +
       '<button class="secondary-btn" type="button" data-delete-account="' + escapeHtml(a.id) + '" ' + (a.id===activeUserId?'disabled':'') + '>Löschen</button></div></td></tr>';
@@ -548,7 +548,7 @@ function rolesView() {
     managerPermissionDefs.map(([key,label]) => {
       const row = rolePermissions.find(p=>p.role===role && p.permission_key===key);
       const checked = role === "admin" || row?.enabled === true;
-      return '<td><label class="role-permission-cell" title="' + escapeHtml(label) + '"><input type="checkbox" data-role-permission="' + escapeHtml(role + ":" + key) + '" ' + (checked ? "checked" : "") + (role === "admin" ? " disabled" : "") + ' aria-label="' + escapeHtml(labels[role] || role) + ' – ' + escapeHtml(label) + '"></label></td>';
+      return '<td><label class="role-permission-cell" title="' + escapeHtml(label) + '"><input type="checkbox" data-role-permission="' + escapeHtml(role + ":" + key) + '" ' + (checked ? "checked" : "") + (role === "admin" || key.startsWith("admin.") ? " disabled" : "") + ' aria-label="' + escapeHtml(labels[role] || role) + ' – ' + escapeHtml(label) + '"></label></td>';
     }).join("") + '</tr>').join("");
   return heading("ADMINISTRATION","Rechte & Rollen","Lege fest, welche Bereiche des JF Managers für die einzelnen JUViS-Rollen sichtbar und aufrufbar sind.") +
     '<section class="panel"><div class="panel-header"><h2>Modulberechtigungen</h2><span class="status gray">JUViS-Rolle · JF Manager</span></div><p class="stat-note">Die JUViS-Rolle bleibt unverändert. Diese Matrix steuert zusätzlich den Modulzugriff im JF Manager. Administratoren behalten immer Vollzugriff.</p><form id="rolePermissionsForm"><div class="table-wrap"><table class="permissions-table"><thead><tr><th>ROLLE</th>' +
