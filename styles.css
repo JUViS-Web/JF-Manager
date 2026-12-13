@@ -247,3 +247,63 @@ tbody tr:hover{background:#e9eef4}
  .ticket-form-actions{grid-column:auto}
  .ticket-reply-form{padding:10px}
 }
+
+
+/* Kachel-Untermenüs nach dem Vorbild der Referenzansicht */
+.subnav{
+  min-height:112px;
+  display:flex;
+  align-items:stretch;
+  gap:5px;
+  padding:8px 12px;
+  background:linear-gradient(180deg,#f8fafc 0%,#edf2f7 100%);
+  border-bottom:1px solid #b5c2d0;
+  overflow-x:auto;
+  white-space:nowrap;
+}
+.subnav-item{
+  flex:0 0 116px;
+  min-height:94px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:9px 7px 8px;
+  border:1px solid transparent;
+  border-radius:5px;
+  background:transparent;
+  color:#263f5b;
+  font-size:13px;
+  font-weight:500;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;
+}
+.subnav-icon{
+  width:29px;
+  height:29px;
+  flex:0 0 29px;
+  fill:none;
+  stroke:#31577f;
+  stroke-width:1.65;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.subnav-item:hover{
+  border-color:#c3d0de;
+  background:#f7faff;
+}
+.subnav-item.active{
+  border-color:#b9c9dc;
+  background:#e7edf8;
+  color:#102b4b;
+  font-weight:600;
+  box-shadow:inset 0 0 0 1px #dce5f1;
+}
+.subnav-item.active .subnav-icon{stroke:#24496f}
+.subnav-empty{align-self:center;padding:0 8px;color:#8794a2;font-size:12px}
+@media(max-width:560px){
+  .subnav{min-height:96px;padding:6px;gap:4px}
+  .subnav-item{flex-basis:94px;min-height:82px;padding:6px;font-size:11px;gap:6px}
+  .subnav-icon{width:25px;height:25px;flex-basis:25px}
+}
