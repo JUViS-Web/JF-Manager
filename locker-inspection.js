@@ -13,7 +13,7 @@ return '<section class="locker-module">'+
 '<section class="panel locker-panel"><div class="locker-head"><div><span class="eyebrow">MODULE · VERWALTUNG</span><h2>Spindkontrolle</h2><p class="stat-note">Kontrollgänge einem Dienst zuordnen, Auffälligkeiten erfassen und deren Bearbeitung dokumentieren.</p></div></div>'+
 '<div id="lockerStartWrap" class="locker-start-grid"><label>Dienst auswählen<select id="lockerEvent"><option value="">Dienste werden geladen …</option></select></label><button class="primary-btn" id="lockerStart" type="button">Kontrollgang starten</button></div><p id="lockerMessage" class="locker-message" role="status" aria-live="polite"></p></section>'+
 '<section class="panel locker-panel"><div class="panel-header"><h2 id="lockerListHeading">Kontrollgänge</h2><button class="secondary-btn" id="lockerRefresh" type="button">Aktualisieren</button></div><div id="lockerList" class="locker-grid"><p class="empty-note">Wird geladen …</p></div></section>'+
-'<section class="panel locker-panel" id="lockerDetail" hidden><div class="panel-header"><div><h2 id="lockerDetailTitle">Kontrollgang</h2><p id="lockerDetailMeta" class="stat-note"></p></div><button class="secondary-btn" id="lockerBack" type="button">Zurück</button></div>'+
+'<section class="locker-dialog-overlay" id="lockerDetail" role="dialog" aria-modal="true" aria-labelledby="lockerDetailTitle" hidden><div class="panel locker-panel locker-dialog"><div class="panel-header"><div><span class="eyebrow">SPINDKONTROLLE · BEARBEITUNG</span><h2 id="lockerDetailTitle">Kontrollgang</h2><p id="lockerDetailMeta" class="stat-note"></p></div><button class="secondary-btn" id="lockerBack" type="button" aria-label="Bearbeitungsmaske schließen">Schließen ✕</button></div>'+
 '<div id="lockerFormWrap"><h3>Auffälligkeit dokumentieren</h3><form id="lockerFindingForm" class="locker-form">'+
 '<label>Mitglied<select id="lockerMember" required><option value="">Mitglied auswählen …</option></select></label>'+
 '<label>Spindnummer<input id="lockerNumber" maxlength="40" required placeholder="Spindnummer"></label>'+
@@ -55,7 +55,7 @@ const rows=data||[];
 if(!rows.length){$("lockerList").innerHTML='<p class="empty-note">Für deinen Spind sind keine Auffälligkeiten dokumentiert.</p>';return;}
 $("lockerList").innerHTML=rows.map(x=>'<article class="locker-card"><strong>Spind '+esc(x.locker_number)+' · '+(x.finding_type==="disorder"?"Unordnung":"Schaden / sonstiger Mangel")+'</strong><small>'+esc(dateText(x.locker_inspections?.inspected_at||x.created_at))+' · '+statusText(x.status)+'</small><p>'+esc(x.description)+'</p>'+(x.resolution_note?'<p><strong>Rückmeldung:</strong> '+esc(x.resolution_note)+'</p>':"")+'<small>'+(x.locker_finding_photos?.length||0)+' Foto(s) hinterlegt</small></article>').join("");
 }
-async function openInspection(id){
+function closeInspection(){$("lockerDetail").hidden=true;activeId=null;}\nasync function openInspection(id){
 if(!staffAccess())return;
 activeId=id;$("lockerDetail").hidden=false;$("lockerFindings").innerHTML='<p class="empty-note">Befunde werden geladen …</p>';
 const {data,error}=await db.from("locker_inspections").select("id,status,inspected_at,events(title)").eq("id",id).single();
@@ -124,7 +124,7 @@ $("lockerMember").addEventListener("change",()=>{const m=members.find(x=>x.id===
 $("lockerList").addEventListener("click",e=>{const b=e.target.closest("[data-open-inspection]");if(b)openInspection(b.dataset.openInspection).catch(x=>fail("Kontrollgang öffnen",x));});
 $("lockerFindings").addEventListener("click",e=>{const b=e.target.closest("[data-save-finding]");if(b)saveFindingStatus(b.dataset.saveFinding);});
 $("lockerComplete").addEventListener("click",completeInspection);
-$("lockerBack").addEventListener("click",()=>{$("lockerDetail").hidden=true;activeId=null;});
+$("lockerBack").addEventListener("click",closeInspection);$("lockerDetail").addEventListener("click",e=>{if(e.target===$("lockerDetail"))closeInspection();});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("lockerDetail").hidden)closeInspection();});
 $("lockerRefresh").addEventListener("click",()=>loadInspections().catch(x=>fail("Aktualisieren",x)));
 }catch(e){fail("Modul laden",e);}
 }
