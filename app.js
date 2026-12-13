@@ -558,6 +558,8 @@ authForm.addEventListener("submit", async event => {
     submit.disabled = false;
   }
 });
+// Kennzeichnet, dass das Anmeldemodul vollständig initialisiert und der Submit-Handler registriert ist.
+window.__jfManagerAppReady = true;
 const adminRecoveryForm = document.querySelector("#adminRecoveryForm");
 adminRecoveryForm?.addEventListener("submit", async event => {
   event.preventDefault();
