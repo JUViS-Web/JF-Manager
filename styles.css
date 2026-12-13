@@ -167,3 +167,26 @@ tbody tr:hover{background:#e9eef4}
 .auth-card button:disabled{opacity:.6;cursor:wait}
 .notice-success{border-color:#b9cbbd;background:#edf5ef;color:#46664d}
 [hidden]{display:none!important}
+
+
+/* Dienstkalender und Verwaltungsformulare */
+.calendar-panel{padding-bottom:10px}
+.calendar-toolbar{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;border-bottom:1px solid #d2dbe4;color:#263f5b}
+.calendar-toolbar strong{min-width:170px;text-align:center;text-transform:capitalize;font-size:14px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.calendar-weekdays>div{padding:8px 4px;text-align:center;background:#e8edf3;border:1px solid #d0d9e2;color:#536980;font-size:10px;font-weight:700}
+.calendar-day{min-height:108px;padding:5px;border:1px solid #d5dde5;background:#fff;overflow:hidden}
+.calendar-day.outside-month{background:#f1f3f6;color:#9aa5b1}
+.calendar-day.today{box-shadow:inset 0 0 0 2px #24496f}
+.calendar-day-number{margin-bottom:5px;color:#425a73;font-size:11px;font-weight:700}
+.calendar-event{display:block;margin:3px 0;padding:4px 5px;border-left:3px solid #e51f2a;background:#edf2f7;color:#304b69;font-size:10px;overflow:hidden}
+.calendar-event strong,.calendar-event small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calendar-event small{margin-top:2px;color:#728196;font-size:9px}
+.event-create-panel[hidden]{display:none}
+.event-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px}
+.event-form label{display:grid;gap:5px;color:#40566e;font-size:11px;font-weight:600}
+.event-form input,.event-form textarea{width:100%;min-width:0;padding:8px;border:1px solid #b4c1ce;border-radius:2px;background:#fff;color:#263445;font:inherit;font-weight:400}
+.event-form-wide{grid-column:1/-1}
+.ticket-subline{display:block;margin-top:3px;color:#8794a2;font-size:10px}
+@media(max-width:850px){.calendar-day{min-height:86px;padding:3px}.calendar-event{padding:3px;font-size:9px}.calendar-event small{display:none}.event-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.calendar-day{min-height:66px}.calendar-day-number{font-size:10px}.calendar-event{border-left-width:2px;padding:2px;font-size:8px}.calendar-event small{display:none}.calendar-toolbar{gap:7px}.calendar-toolbar strong{min-width:130px;font-size:12px}.event-form{grid-template-columns:1fr}.event-form-wide{grid-column:auto}}
