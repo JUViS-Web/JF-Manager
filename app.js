@@ -1,3 +1,4 @@
+import "./messenger-ui.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
 
 const SUPABASE_URL = "https://qtoggqoxggzcxvkocoap.supabase.co";
@@ -700,12 +701,22 @@ function rolesView() {
     '</tr></thead><tbody>' + rows + '</tbody></table></div><div class="toolbar" style="justify-content:flex-end;margin-top:14px"><span id="rolePermissionsMessage" class="stat-note" role="status"></span><button class="primary-btn" type="submit">Rechte speichern</button></div></form></section>';
 }
 function chatView() {
-  const rows = conversations.map(c => {
-    const otherId = c.user_one === activeUserId ? c.user_two : c.user_one;
-    return [escapeHtml(otherId), formatDate(c.created_at), escapeHtml(c.chat_messages?.[0]?.body || "Noch keine Nachricht")];
-  });
-  return heading("KOMMUNIKATION", "Chat", "Direktunterhaltungen aus JUViS. Es werden nur Gespräche angezeigt, an denen das angemeldete Konto beteiligt ist.") +
-    tablePanel("Unterhaltungen", ["GESPRÄCHSPARTNER-ID", "ERSTELLT", "LETZTE NACHRICHT"], rows);
+  return heading("KOMMUNIKATION", "Chat", "Einzel- und Gruppenunterhaltungen aus JF Digital. Nachrichten werden gemeinsam in JUViS gespeichert und in Echtzeit synchronisiert.") +
+    '<div class="messenger-layout" id="messengerLayout">' +
+      '<aside class="panel messenger-sidebar">' +
+        '<div class="messenger-section-heading"><h2>Unterhaltungen</h2><button type="button" class="secondary-btn" id="refreshMessenger" aria-label="Chat aktualisieren">↻</button></div>' +
+        '<label for="messengerDirectorySearch">Neuen Chat starten</label><input id="messengerDirectorySearch" type="search" placeholder="Mitglied oder Betreuer suchen …" autocomplete="off">' +
+        '<div id="messengerDirectory" class="messenger-directory"></div>' +
+        '<div class="messenger-divider"></div><h3>Gruppenchat erstellen</h3>' +
+        '<form id="messengerGroupForm" class="messenger-group-form"><label for="messengerGroupTitle">Gruppenname</label><input id="messengerGroupTitle" maxlength="80" required placeholder="z. B. Betreuer-Team"><label>Mitglieder auswählen</label><div id="messengerGroupMembers" class="messenger-group-members"></div><button class="primary-btn" type="submit" id="messengerCreateGroupButton">Gruppe erstellen</button><p id="messengerGroupCreateStatus" class="stat-note" aria-live="polite"></p></form>' +
+        '<div class="messenger-divider"></div><h3>Gruppen</h3><div id="messengerGroupList" class="messenger-conversation-list"><p class="stat-note">Gruppen werden geladen …</p></div>' +
+        '<div class="messenger-divider"></div><h3>Einzelchats</h3><div id="messengerConversationList" class="messenger-conversation-list"><p class="stat-note">Unterhaltungen werden geladen …</p></div>' +
+      '</aside>' +
+      '<section class="panel messenger-chat-panel"><div id="messengerEmpty" class="messenger-empty"><div class="messenger-empty-icon">▣</div><h2>JF Manager Chat</h2><p>Wähle links eine Unterhaltung aus oder starte einen neuen Chat.</p></div>' +
+        '<div id="messengerActiveChat" class="messenger-active-chat hidden"><header class="messenger-chat-header"><button type="button" class="secondary-btn messenger-back" id="messengerBack">‹</button><div class="messenger-chat-title"><h2 id="messengerChatName">Unterhaltung</h2><p id="messengerChatRole" class="stat-note"></p></div><button type="button" class="secondary-btn hidden" id="messengerManageGroupButton">Mitglieder</button><button type="button" class="secondary-btn" id="messengerRefreshChat" aria-label="Nachrichten aktualisieren">↻</button></header>' +
+          '<div id="messengerGroupManage" class="messenger-group-manage hidden"><p class="stat-note">Der Gruppenersteller kann hier Mitglieder hinzufügen oder entfernen.</p><div id="messengerGroupManageMembers" class="messenger-group-members"></div><button class="secondary-btn" type="button" id="messengerSaveGroupMembers">Mitglieder speichern</button><p id="messengerGroupManageStatus" class="stat-note" aria-live="polite"></p></div>' +
+          '<div id="messengerMessageList" class="messenger-message-list" aria-live="polite"></div><form id="messengerSendForm" class="messenger-send-form"><textarea id="messengerMessageInput" maxlength="4000" rows="2" placeholder="Nachricht schreiben …" required></textarea><button class="primary-btn" type="submit" id="messengerSendButton">Senden</button></form><p id="messengerStatus" class="messenger-status stat-note" aria-live="polite"></p>' +
+        '</div></section></div>';
 }
 function supportView() {
   return heading("SUPPORT", "Support-Tickets", "Eingehende Anfragen prüfen, Details öffnen und anschließend im Support-Arbeitsbereich bearbeiten.") +
@@ -903,6 +914,7 @@ function renderModule(view) {
   wireCrudForms();
   if (view === "tickets") loadSupportTickets();
   if (view === "maintenance") wireMaintenancePeriods();
+  if (view === "chatHome") { window.JUVIS_MESSENGER_UI?.init({ getSupabase: () => supabase, getUser: () => ({ id: activeUserId }), getRole: () => currentProfile?.role }); window.JUVIS_MESSENGER_UI?.load(); }
   if (["serviceBookEntries","serviceBookAttendance","serviceBookAbsences","serviceBookMemberEntries"].includes(view)) wireServiceBook(view);
   wireCalendar();
   const toggle = document.querySelector("#toggleMaintenance");
@@ -937,6 +949,7 @@ function render(view = "dashboard") {
   wireCalendar();
   if (view === "roles" || view === "admin") wireRolePermissions();
   if (view === "support") loadSupportTickets();
+  if (view === "chat") { window.JUVIS_MESSENGER_UI?.init({ getSupabase: () => supabase, getUser: () => ({ id: activeUserId }), getRole: () => currentProfile?.role }); window.JUVIS_MESSENGER_UI?.load(); }
 }
 function wireCalendar() {
   const prev=document.querySelector("#calendarPrev"),next=document.querySelector("#calendarNext");
