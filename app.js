@@ -70,6 +70,7 @@ let pinAssignments = [];
 let conversations = [];
 let calendarDate = new Date();
 let supportTickets = [];
+let activeMaintenancePeriod = null;
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -249,7 +250,7 @@ function masterServicesView() {
   const rows = upcoming.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), badge('Geplant','green')]);
   const canCreate = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
   return heading("STAMMDATEN", "Dienste", "Anstehende Dienste und Termine aus JUViS. Neue Dienste werden in derselben gemeinsamen Terminliste gespeichert.",
-    '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>') +
+    (canCreate ? '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>' : '')) +
     tablePanel("Anstehende Dienste", ["DATUM","DIENST","ZEIT","ORT","STATUS"], rows, "Keine anstehenden Dienste vorhanden.") +
     '<div class="stat-note">Die Dienstanlage und der grafische Kalender befinden sich zentral unter Dienstverwaltung → Dienstplan.</div>';
 }
@@ -292,8 +293,8 @@ function maintenanceView() {
   const action = isAdmin ? '<button class="primary-btn" id="toggleMaintenance">' + (s.maintenance_mode ? "Wartungsmodus deaktivieren" : "Wartungsmodus aktivieren") + '</button>' : "";
   return heading("ADMINISTRATION", "Wartungsmodus", "Wartungszeiträume planen und den Anmeldestopp für reguläre Konten steuern.", action) +
     '<section class="panel"><div class="panel-header"><h2>Systemstatus</h2></div><div class="notice">' +
-    (s.maintenance_mode ? "Wartungsmodus ist aktiv. Normale Konten werden bei der Anmeldung blockiert; Administratoren behalten Zugriff." : "Wartungsmodus ist derzeit nicht aktiv.") +
-    '<br>' + escapeHtml(s.maintenance_message || "Keine Wartungsmeldung hinterlegt.") + '</div></section>' +
+    ((s.maintenance_mode || activeMaintenancePeriod) ? "Wartungsmodus ist aktiv. Normale Konten werden bei der Anmeldung blockiert; Administratoren behalten Zugriff." : "Wartungsmodus ist derzeit nicht aktiv.") +
+    '<br>' + escapeHtml(activeMaintenancePeriod?.message || s.maintenance_message || "Keine Wartungsmeldung hinterlegt.") + '</div></section>' +
     (isAdmin ? '<section class="panel"><div class="panel-header"><h2>Wartungszeitraum erstellen</h2></div><form id="maintenancePeriodForm" class="event-form">' +
       '<label>Bezeichnung<input name="title" required maxlength="120" placeholder="z. B. Systemupdate"></label>' +
       '<label>Beginn<input name="starts_at" type="datetime-local" required></label>' +
