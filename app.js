@@ -653,7 +653,18 @@ function wireCrudForms() {
     const date=new Date(r.starts_at),end=r.ends_at?new Date(r.ends_at):null;
     const dateValue=date.toISOString().slice(0,10),timeValue=date.toTimeString().slice(0,5),endValue=end?end.toTimeString().slice(0,5):"";
     const panel=document.getElementById("eventCreatePanel");
-    if(!panel){renderModule("planning");setTimeout(()=>{const toggle=document.getElementById("toggleEventForm");if(toggle)toggle.click();},0);return;}
+    if(!panel){
+      renderModule("planning");
+      setTimeout(()=>{
+        const form=document.getElementById("eventCreateForm"),p=document.getElementById("eventCreatePanel");
+        if(!form||!p)return;
+        form.dataset.editId=r.id;form.elements.title.value=r.title||"";form.elements.date.value=dateValue;
+        form.elements.start.value=timeValue;form.elements.end.value=endValue;form.elements.location.value=r.location||"";
+        form.elements.description.value=r.description||"";document.querySelector("#eventCreatePanel h2").textContent="Dienst bearbeiten";
+        p.hidden=false;p.scrollIntoView({behavior:"smooth",block:"start"});
+      },0);
+      return;
+    }
     const form=document.getElementById("eventCreateForm");form.dataset.editId=r.id;
     form.elements.title.value=r.title||"";form.elements.date.value=dateValue;form.elements.start.value=timeValue;form.elements.end.value=endValue;form.elements.location.value=r.location||"";form.elements.description.value=r.description||"";
     document.querySelector("#eventCreatePanel h2").textContent="Dienst bearbeiten";panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"start"});
@@ -685,7 +696,7 @@ function wireView() {
 async function loadData() {
   const now = new Date().toISOString();
   const results = await Promise.all([
-    supabase.from("members").select("id,first_name,last_name,email,birth_date,join_date,leave_date,known_position,locker_number,phone").order("last_name", { ascending: true }),
+    supabase.from("members").select("id,first_name,last_name,email,birth_date,join_date,leave_date,known_position,locker_number,phone,notes").order("last_name", { ascending: true }),
     supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").gte("starts_at", now).is("cancelled_at", null).order("starts_at", { ascending: true }).limit(8),
     supabase.from("attendance").select("id", { count: "exact", head: true }),
     supabase.from("events").select("id", { count: "exact", head: true }).gte("starts_at", now).is("cancelled_at", null),
