@@ -34,7 +34,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  const isAppShell = /\\.(?:html|js|css)$/.test(url.pathname) || url.pathname.endsWith("/");
+  const isAppShell = /\.(?:html|js|css)$/.test(url.pathname) || url.pathname.endsWith("/");
   if (!isAppShell) {
     event.respondWith(
       caches.match(event.request).then(cached => cached || fetch(event.request))
