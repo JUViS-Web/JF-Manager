@@ -123,13 +123,13 @@ function stat(label, value, note, symbol) {
 function badge(label, tone = "gray") {
   return '<span class="status ' + tone + '">' + escapeHtml(label) + '</span>';
 }
-function memberRows(list) {
-  if (!list.length) return '<tr><td colspan="5">Keine Mitglieder für diese Auswahl gefunden.</td></tr>';
+function memberRows(list, withActions = false) {
+  if (!list.length) return '<tr><td colspan="' + (withActions ? 6 : 5) + '">Keine Mitglieder für diese Auswahl gefunden.</td></tr>';
   return list.map(m => {
     const name = [m.first_name, m.last_name].filter(Boolean).join(" ");
     const initials = [m.first_name, m.last_name].filter(Boolean).map(part => part[0]).join("").toUpperCase();
     const active = !m.leave_date;
-    return '<tr><td><div class="person"><span class="person-avatar">' + escapeHtml(initials || "JF") + '</span><span><strong>' + escapeHtml(name) + '</strong><small>Mitglied</small></span></div></td><td>' + escapeHtml(m.known_position || "—") + '</td><td>' + calculateAge(m.birth_date) + '</td><td>' + badge(active ? "Aktiv" : "Ausgeschieden", active ? "green" : "gray") + '</td><td>' + formatDate(m.join_date, { year: "numeric" }) + '</td></tr>';
+    return '<tr><td><div class="person"><span class="person-avatar">' + escapeHtml(initials || "JF") + '</span><span><strong>' + escapeHtml(name) + '</strong><small>Mitglied</small></span></div></td><td>' + escapeHtml(m.known_position || "—") + '</td><td>' + calculateAge(m.birth_date) + '</td><td>' + badge(active ? "Aktiv" : "Ausgeschieden", active ? "green" : "gray") + '</td><td>' + formatDate(m.join_date, { year: "numeric" }) + '</td>' + (withActions ? '<td><button class="secondary-btn" data-edit-member="' + m.id + '">Bearbeiten</button></td>' : '') + '</tr>';
   }).join("");
 }
 function eventMeta(event) {
@@ -161,11 +161,22 @@ function dashboard() {
     '<div><section class="panel"><div class="panel-header"><h2>Anstehende Termine</h2><button class="subtle-link" data-go="planning">Alle Termine →</button></div><div class="event-list">' + eventCards(events.slice(0, 5)) + '</div></section><section class="panel"><div class="panel-header"><h2>Datenverbindung</h2></div><div class="notice notice-success">Verbunden mit dem bestehenden JUViS-Projekt. JF Manager liest dieselben Mitglieds- und Termindatensätze; es werden keine Kopien angelegt.</div></section></div></div>';
 }
 function membersView() {
-  return heading("STAMMDATEN", "Mitglieder", "Mitgliederstammdaten direkt aus JUViS – Änderungen wirken künftig auf dieselben Datensätze.", '<button class="primary-btn" id="addMember" disabled title="Bearbeitungsfunktion folgt nach Rechte- und Formularprüfung">＋ Mitglied hinzufügen</button>') +
+  const role = currentProfile?.role;
+  const canCreate = ['admin','jf_wart','jf_stellvertreter'].includes(role);
+  const canEdit = ['admin','leader','jf_wart','jf_stellvertreter','betreuer'].includes(role);
+  const action = canCreate ? '<button class="primary-btn" id="addMember">＋ Mitglied hinzufügen</button>' : '';
+  return heading("STAMMDATEN", "Mitglieder", "Mitgliederstammdaten direkt aus JUViS. Änderungen werden in den gemeinsamen Datensätzen gespeichert.", action) +
+    (canEdit ? '<section class="panel event-create-panel" id="memberEditor" hidden><div class="panel-header"><h2 id="memberEditorTitle">Mitglied anlegen</h2><button class="secondary-btn" type="button" id="cancelMemberEdit">Schließen</button></div><form id="memberForm" class="event-form"><input type="hidden" name="id">' +
+    '<label>Vorname<input name="first_name" required maxlength="100"></label><label>Nachname<input name="last_name" required maxlength="100"></label>' +
+    '<label>E-Mail<input name="email" type="email" maxlength="255"></label><label>Telefon<input name="phone" type="tel" maxlength="60"></label>' +
+    '<label>Geburtsdatum<input name="birth_date" type="date"></label><label>Eintrittsdatum<input name="join_date" type="date"></label>' +
+    '<label>Austrittsdatum<input name="leave_date" type="date"></label><label>Funktion<input name="known_position" maxlength="120" placeholder="z. B. Jugendfeuerwehrmitglied"></label>' +
+    '<label>Spindnummer<input name="locker_number" maxlength="40"></label><label class="event-form-wide">Bemerkungen<textarea name="notes" rows="3" maxlength="4000"></textarea></label>' +
+    '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveMemberButton">Mitglied speichern</button> <span id="memberFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
     '<section class="panel"><div class="toolbar"><input class="search-input" id="memberSearch" placeholder="Mitglied suchen …" aria-label="Mitglied suchen"><select class="filter-select" id="positionFilter"><option value="">Alle Funktionen</option>' +
     [...new Set(members.map(m => m.known_position).filter(Boolean))].sort().map(position => '<option value="' + escapeHtml(position) + '">' + escapeHtml(position) + '</option>').join("") +
-    '</select><select class="filter-select" id="statusFilter"><option value="">Alle Status</option><option value="active">Aktiv</option><option value="left">Ausgeschieden</option></select></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>FUNKTION</th><th>ALTER</th><th>STATUS</th><th>BEITRITT</th></tr></thead><tbody id="memberTable">' +
-    memberRows(members) + '</tbody></table></div><div class="stat-note" style="margin:10px">Live-Daten aus public.members · Lesezugriff gemäß JUViS-Berechtigungen</div></section>';
+    '</select><select class="filter-select" id="statusFilter"><option value="">Alle Status</option><option value="active">Aktiv</option><option value="left">Ausgeschieden</option></select></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>FUNKTION</th><th>ALTER</th><th>STATUS</th><th>BEITRITT</th>' + (canEdit ? '<th>AKTION</th>' : '') + '</tr></thead><tbody id="memberTable">' +
+    memberRows(members, canEdit) + '</tbody></table></div><div class="stat-note" style="margin:10px">Live-Daten aus public.members · Bearbeitung gemäß JUViS-Rollenrechten</div></section>';
 }
 function planningView() {
   const d = calendarDate;
@@ -222,44 +233,57 @@ function tablePanel(title, headers, rows, empty = "Keine Datensätze vorhanden."
     '</tbody></table></div></section>';
 }
 function awardsView() {
-  const rows = awards.map(a => [[a.members?.first_name, a.members?.last_name].filter(Boolean).join(" ") || "—", a.title, formatDate(a.awarded_on), a.notes || "—"].map(escapeHtml));
-  return heading("STAMMDATEN", "Auszeichnungen", "Ehrungen und Auszeichnungen aus public.member_awards.") + tablePanel("Vergebene Auszeichnungen", ["MITGLIED", "AUSZEICHNUNG", "DATUM", "BEMERKUNG"], rows);
+  const canManage = ['admin','jf_wart','jf_stellvertreter'].includes(currentProfile?.role);
+  const rows = awards.map(a => {
+    const name = [a.members?.first_name, a.members?.last_name].filter(Boolean).join(" ") || "—";
+    return [escapeHtml(name), escapeHtml(a.title), formatDate(a.awarded_on), escapeHtml(a.notes || "—"), ...(canManage ? ['<button class="secondary-btn" data-edit-award="' + a.id + '">Bearbeiten</button>'] : [])];
+  });
+  const options = members.map(m => '<option value="' + m.id + '">' + escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" ")) + '</option>').join("");
+  return heading("STAMMDATEN", "Auszeichnungen", "Ehrungen und Auszeichnungen der Mitglieder verwalten.", canManage ? '<button class="primary-btn" id="addAward">＋ Auszeichnung vergeben</button>' : '') +
+    (canManage ? '<section class="panel event-create-panel" id="awardEditor" hidden><div class="panel-header"><h2 id="awardEditorTitle">Auszeichnung vergeben</h2><button class="secondary-btn" type="button" id="cancelAwardEdit">Schließen</button></div><form id="awardForm" class="event-form"><input type="hidden" name="id"><label>Mitglied<select name="member_id" required>' + options + '</select></label><label>Auszeichnung<input name="title" required maxlength="180"></label><label>Datum<input name="awarded_on" type="date"></label><label class="event-form-wide">Bemerkung<textarea name="notes" rows="3" maxlength="2000"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit">Speichern</button> <span id="awardFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
+    tablePanel("Vergebene Auszeichnungen", ["MITGLIED", "AUSZEICHNUNG", "DATUM", "BEMERKUNG", ...(canManage ? ["AKTION"] : [])], rows);
 }
 function groupsView() {
+  const canManage = ['admin','leader','jf_wart','jf_stellvertreter','betreuer'].includes(currentProfile?.role);
   const rows = serviceGroups.map(g => {
     const linked = serviceGroupMembers.filter(x => x.group_id === g.id);
-    return [escapeHtml(g.name), escapeHtml(g.description || "—"), escapeHtml(linked.map(x => [x.members?.first_name,x.members?.last_name].filter(Boolean).join(" ")).filter(Boolean).join(", ") || "—"), badge(g.is_active ? "Aktiv" : "Inaktiv", g.is_active ? "green" : "gray")];
+    return [escapeHtml(g.name), escapeHtml(g.description || "—"), escapeHtml(linked.map(x => [x.members?.first_name,x.members?.last_name].filter(Boolean).join(" ")).filter(Boolean).join(", ") || "—"), badge(g.is_active ? "Aktiv" : "Inaktiv", g.is_active ? "green" : "gray"), ...(canManage ? ['<button class="secondary-btn" data-edit-group="' + g.id + '">Bearbeiten</button>'] : [])];
   });
-  return heading("STAMMDATEN", "Dienstgruppen", "Bestehende JUViS-Dienstgruppen inklusive Mitgliederzuordnung.") + tablePanel("Dienstgruppen", ["GRUPPE", "BESCHREIBUNG", "MITGLIEDER", "STATUS"], rows);
+  const memberOptions = members.map(m => '<option value="' + m.id + '">' + escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" ")) + '</option>').join("");
+  return heading("STAMMDATEN", "Dienstgruppen", "Dienstgruppen anlegen, bearbeiten und Mitglieder zuordnen.", canManage ? '<button class="primary-btn" id="addGroup">＋ Dienstgruppe erstellen</button>' : '') +
+    (canManage ? '<section class="panel event-create-panel" id="groupEditor" hidden><div class="panel-header"><h2 id="groupEditorTitle">Dienstgruppe erstellen</h2><button class="secondary-btn" type="button" id="cancelGroupEdit">Schließen</button></div><form id="groupForm" class="event-form"><input type="hidden" name="id"><label>Gruppenname<input name="name" required maxlength="120"></label><label>Status<select name="is_active"><option value="true">Aktiv</option><option value="false">Inaktiv</option></select></label><label class="event-form-wide">Beschreibung<textarea name="description" rows="2" maxlength="1500"></textarea></label><label class="event-form-wide">Mitglieder zuordnen<select name="member_ids" multiple size="7" style="min-height:150px">' + memberOptions + '</select><small>Mehrfachauswahl mit Strg (Windows) bzw. Cmd (Mac).</small></label><div class="event-form-wide"><button class="primary-btn" type="submit">Dienstgruppe speichern</button> <span id="groupFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
+    tablePanel("Dienstgruppen", ["GRUPPE", "BESCHREIBUNG", "MITGLIEDER", "STATUS", ...(canManage ? ["AKTION"] : [])], rows);
 }
 function lockersView() {
+  const canManage = ['admin','leader','jf_wart','jugendsprecher','betreuer'].includes(currentProfile?.role);
   const rows = lockers.map(l => {
     const assigned = members.filter(m => m.locker_number === l.locker_number).map(m => [m.first_name,m.last_name].filter(Boolean).join(" ")).join(", ");
     const items = clothingItems.filter(x => x.locker_number === l.locker_number).map(x => x.item).join(", ");
-    return [escapeHtml(l.locker_number), escapeHtml(assigned || "Nicht zugeordnet"), escapeHtml(items || "—"), badge(l.is_active ? "Aktiv" : "Inaktiv", l.is_active ? "green" : "gray"), escapeHtml(l.notes || "—")];
+    return [escapeHtml(l.locker_number), escapeHtml(assigned || "Nicht zugeordnet"), escapeHtml(items || "—"), badge(l.is_active ? "Aktiv" : "Inaktiv", l.is_active ? "green" : "gray"), escapeHtml(l.notes || "—"), ...(canManage ? ['<button class="secondary-btn" data-edit-locker="' + l.id + '">Bearbeiten</button>'] : [])];
   });
   const findings = lockerFindings.map(x => [escapeHtml(x.locker_number || "—"), escapeHtml(x.finding_type || "—"), escapeHtml(x.description || "—"), escapeHtml(x.status || "—"), formatDate(x.created_at)]);
   const inspections = lockerInspections.map(x => [formatDate(x.inspected_at), escapeHtml(x.status || "—"), formatDate(x.completed_at), escapeHtml(x.notes || "—")]);
-  return heading("STAMMDATEN", "Spindverwaltung", "Spinde, Mitgliedszuordnungen, Ausrüstung und Prüffeststellungen aus JUViS.") +
-    tablePanel("Spindbestand", ["SPIND", "MITGLIED", "AUSRÜSTUNG", "STATUS", "HINWEIS"], rows) +
+  return heading("STAMMDATEN", "Spindverwaltung", "Spinde, Mitgliedszuordnungen und Belegungen verwalten.", canManage ? '<button class="primary-btn" id="addLocker">＋ Spind anlegen</button>' : '') +
+    (canManage ? '<section class="panel event-create-panel" id="lockerEditor" hidden><div class="panel-header"><h2 id="lockerEditorTitle">Spind anlegen</h2><button class="secondary-btn" type="button" id="cancelLockerEdit">Schließen</button></div><form id="lockerForm" class="event-form"><input type="hidden" name="id"><label>Spindnummer<input name="locker_number" required maxlength="40"></label><label>Status<select name="is_active"><option value="true">Aktiv</option><option value="false">Inaktiv</option></select></label><label class="event-form-wide">Hinweise<textarea name="notes" rows="2" maxlength="1500"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit">Spind speichern</button> <span id="lockerFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
+    tablePanel("Spindbestand", ["SPIND", "MITGLIED", "AUSRÜSTUNG", "STATUS", "HINWEIS", ...(canManage ? ["AKTION"] : [])], rows) +
     tablePanel("Prüffeststellungen", ["SPIND", "ART", "BESCHREIBUNG", "STATUS", "ERFASST"], findings) +
     tablePanel("Spindprüfungen", ["PRÜFDATUM", "STATUS", "ABGESCHLOSSEN", "HINWEISE"], inspections);
 }
 function masterServicesView() {
   const upcoming = allEvents.filter(e => !e.cancelled_at && new Date(e.starts_at) >= new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
-  const rows = upcoming.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), badge('Geplant','green')]);
-  const canCreate = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
-  return heading("STAMMDATEN", "Dienste", "Anstehende Dienste und Termine aus JUViS. Neue Dienste werden in derselben gemeinsamen Terminliste gespeichert.",
-    (canCreate ? '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>' : '')) +
-    tablePanel("Anstehende Dienste", ["DATUM","DIENST","ZEIT","ORT","STATUS"], rows, "Keine anstehenden Dienste vorhanden.") +
-    '<div class="stat-note">Die Dienstanlage und der grafische Kalender befinden sich zentral unter Dienstverwaltung → Dienstplan.</div>';
+  const rows = upcoming.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), badge('Geplant','green'), '<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>']);
+  const canManage = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
+  return heading("STAMMDATEN", "Dienste", "Anstehende Dienste und Termine aus der gemeinsamen JUViS-Terminverwaltung.", canManage ? '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>' : '') +
+    tablePanel("Anstehende Dienste", ["DATUM","DIENST","ZEIT","ORT","STATUS",...(canManage?["AKTION"]:[])], rows, "Keine anstehenden Dienste vorhanden.") +
+    '<div class="stat-note">Dienste können hier bearbeitet und im grafischen Dienstplan angelegt werden.</div>';
 }
 function serviceListView() {
-  const rows = allEvents.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at) + (e.ends_at ? "–" + formatTime(e.ends_at) : "")), escapeHtml(e.location || "—"), e.cancelled_at ? badge("Abgesagt", "amber") : badge("Geplant", "green")]);
+  const canManage = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
+  const rows = allEvents.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at) + (e.ends_at ? "–" + formatTime(e.ends_at) : "")), escapeHtml(e.location || "—"), e.cancelled_at ? badge("Abgesagt", "amber") : badge("Geplant", "green"), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
   const bookRows = serviceBookEntries.map(x => [formatDate(x.created_at), escapeHtml(x.events?.title || "—"), escapeHtml(x.entry || "—")]);
   const yearRows = serviceYears.map(x => [escapeHtml(x.title || String(x.year)), x.year, badge(x.is_archived ? "Archiviert" : "Aktiv", x.is_archived ? "gray" : "green")]);
-  return heading("DIENSTVERWALTUNG", "Dienste", "Termine aus events, Dienstjahre und Dokumentation aus dem digitalen Dienstbuch.") +
-    tablePanel("Dienst- und Veranstaltungstermine", ["DATUM", "BEZEICHNUNG", "ZEIT", "ORT", "STATUS"], rows) +
+  return heading("DIENSTVERWALTUNG", "Dienste", "Termine bearbeiten und Dienstjahre sowie Dokumentation einsehen.") +
+    tablePanel("Dienst- und Veranstaltungstermine", ["DATUM", "BEZEICHNUNG", "ZEIT", "ORT", "STATUS", ...(canManage ? ["AKTION"] : [])], rows) +
     tablePanel("Dienstbuch-Einträge", ["ERFASST", "TERMIN", "DOKUMENTATION"], bookRows) +
     tablePanel("Dienstjahre", ["BEZEICHNUNG", "JAHR", "STATUS"], yearRows);
 }
@@ -479,6 +503,7 @@ function renderModule(view) {
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "accounts") wirePinManagement();
+  wireCrudForms();
   if (view === "tickets") loadSupportTickets();
   if (view === "maintenance") wireMaintenancePeriods();
   wireCalendar();
@@ -506,6 +531,7 @@ function render(view = "dashboard") {
     view === "support" ? supportView() : view === "settings" ? moduleView("settings") :
     view === "modules" ? moduleView("modulesHome") : view === "chat" ? chatView() : simpleView(view);
   wireView();
+  wireCrudForms();
   wireCalendar();
   if (view === "support") loadSupportTickets();
 }
@@ -523,7 +549,10 @@ function wireCalendar() {
     const starts_at=new Date(date+"T"+start).toISOString(),ends_at=end?new Date(date+"T"+end).toISOString():null;
     if(ends_at && new Date(ends_at)<=new Date(starts_at)){msg.textContent="Das Ende muss nach dem Beginn liegen.";return;}
     btn.disabled=true;msg.textContent="Dienst wird gespeichert …";
-    const {error}=await supabase.from("events").insert({title:String(f.get("title")).trim(),starts_at,ends_at,location:String(f.get("location")||"").trim()||null,description:String(f.get("description")||"").trim()||null,created_by:activeUserId});
+    const editId=form.dataset.editId;
+    const payload={title:String(f.get("title")).trim(),starts_at,ends_at,location:String(f.get("location")||"").trim()||null,description:String(f.get("description")||"").trim()||null};
+    if(!editId)payload.created_by=activeUserId;
+    const {error}=editId?await supabase.from("events").update(payload).eq("id",editId):await supabase.from("events").insert(payload);
     if(error)msg.textContent="Speichern fehlgeschlagen: "+error.message;
     else{await loadData();renderModule("planning");}
     btn.disabled=false;
@@ -544,6 +573,93 @@ async function wireMaintenancePeriods() {
     if(error)msg.textContent="Speichern fehlgeschlagen: "+error.message;else{form.reset();await wireMaintenancePeriods();}
   });
 }
+
+function setFormValues(form, record) {
+  for (const field of form.elements) {
+    if (!field.name || !(field.name in record)) continue;
+    if (field.multiple) {
+      const values = record[field.name] || [];
+      [...field.options].forEach(option => option.selected = values.includes(option.value));
+    } else if (field.type === "checkbox") field.checked = !!record[field.name];
+    else field.value = record[field.name] ?? "";
+  }
+}
+function dateInputValue(value) { return value ? String(value).slice(0,10) : ""; }
+function wireCrudForms() {
+  const bindToggle = (buttonId, panelId, formId, titleId, title, record, values) => {
+    const button=document.getElementById(buttonId), panel=document.getElementById(panelId), form=document.getElementById(formId);
+    if(button&&panel&&form) button.addEventListener("click",()=>{form.reset();form.elements.id.value="";document.getElementById(titleId).textContent=title;panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"start"});});
+    return {panel,form,titleId};
+  };
+  const memberEditor=bindToggle("addMember","memberEditor","memberForm","memberEditorTitle","Mitglied anlegen");
+  const awardEditor=bindToggle("addAward","awardEditor","awardForm","awardEditorTitle","Auszeichnung vergeben");
+  const groupEditor=bindToggle("addGroup","groupEditor","groupForm","groupEditorTitle","Dienstgruppe erstellen");
+  const lockerEditor=bindToggle("addLocker","lockerEditor","lockerForm","lockerEditorTitle","Spind anlegen");
+  for (const [id,panel] of [["cancelMemberEdit","memberEditor"],["cancelAwardEdit","awardEditor"],["cancelGroupEdit","groupEditor"],["cancelLockerEdit","lockerEditor"]]) {
+    const b=document.getElementById(id),p=document.getElementById(panel);if(b&&p)b.addEventListener("click",()=>p.hidden=true);
+  }
+  content.querySelectorAll("[data-edit-member]").forEach(b=>b.addEventListener("click",()=>{
+    const r=members.find(x=>x.id===b.dataset.editMember);if(!r||!memberEditor.form)return;
+    memberEditor.form.reset();setFormValues(memberEditor.form,{...r,birth_date:dateInputValue(r.birth_date),join_date:dateInputValue(r.join_date),leave_date:dateInputValue(r.leave_date)});
+    document.getElementById("memberEditorTitle").textContent="Mitglied bearbeiten";memberEditor.panel.hidden=false;memberEditor.panel.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  content.querySelectorAll("[data-edit-award]").forEach(b=>b.addEventListener("click",()=>{
+    const r=awards.find(x=>x.id===b.dataset.editAward);if(!r||!awardEditor.form)return;
+    setFormValues(awardEditor.form,{...r,awarded_on:dateInputValue(r.awarded_on)});document.getElementById("awardEditorTitle").textContent="Auszeichnung bearbeiten";awardEditor.panel.hidden=false;awardEditor.panel.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  content.querySelectorAll("[data-edit-group]").forEach(b=>b.addEventListener("click",()=>{
+    const r=serviceGroups.find(x=>x.id===b.dataset.editGroup);if(!r||!groupEditor.form)return;
+    const ids=serviceGroupMembers.filter(x=>x.group_id===r.id).map(x=>x.member_id);
+    setFormValues(groupEditor.form,{...r,is_active:String(r.is_active),member_ids:ids});document.getElementById("groupEditorTitle").textContent="Dienstgruppe bearbeiten";groupEditor.panel.hidden=false;groupEditor.panel.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  content.querySelectorAll("[data-edit-locker]").forEach(b=>b.addEventListener("click",()=>{
+    const r=lockers.find(x=>x.id===b.dataset.editLocker);if(!r||!lockerEditor.form)return;
+    setFormValues(lockerEditor.form,{...r,is_active:String(r.is_active)});document.getElementById("lockerEditorTitle").textContent="Spind bearbeiten";lockerEditor.panel.hidden=false;lockerEditor.panel.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  const memberForm=document.getElementById("memberForm");
+  if(memberForm)memberForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=new FormData(memberForm),id=f.get("id"),msg=document.getElementById("memberFormMessage"),btn=document.getElementById("saveMemberButton");
+    const payload={first_name:String(f.get("first_name")).trim(),last_name:String(f.get("last_name")).trim(),email:String(f.get("email")||"").trim()||null,phone:String(f.get("phone")||"").trim()||null,birth_date:f.get("birth_date")||null,join_date:f.get("join_date")||null,leave_date:f.get("leave_date")||null,known_position:String(f.get("known_position")||"").trim()||null,locker_number:String(f.get("locker_number")||"").trim()||null,notes:String(f.get("notes")||"").trim()||null};
+    if(!id)payload.created_by=activeUserId;btn.disabled=true;msg.textContent="Speichern …";
+    const result=id?await supabase.from("members").update(payload).eq("id",id):await supabase.from("members").insert(payload);
+    if(result.error)msg.textContent="Fehler: "+result.error.message;else{await loadData();renderModule("members");}btn.disabled=false;
+  });
+  const awardForm=document.getElementById("awardForm");
+  if(awardForm)awardForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=new FormData(awardForm),id=f.get("id"),msg=document.getElementById("awardFormMessage"),payload={member_id:f.get("member_id"),title:String(f.get("title")).trim(),awarded_on:f.get("awarded_on")||null,notes:String(f.get("notes")||"").trim()||null};
+    if(!id)payload.created_by=activeUserId;const result=id?await supabase.from("member_awards").update(payload).eq("id",id):await supabase.from("member_awards").insert(payload);
+    if(result.error)msg.textContent="Fehler: "+result.error.message;else{await loadData();renderModule("awards");}
+  });
+  const groupForm=document.getElementById("groupForm");
+  if(groupForm)groupForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=new FormData(groupForm),id=f.get("id"),msg=document.getElementById("groupFormMessage"),memberIds=f.getAll("member_ids");
+    const payload={name:String(f.get("name")).trim(),description:String(f.get("description")||"").trim()||null,is_active:f.get("is_active")==="true"};
+    let result=id?await supabase.from("service_groups").update(payload).eq("id",id):await supabase.from("service_groups").insert(payload).select("id").single();
+    if(result.error){msg.textContent="Fehler: "+result.error.message;return;}
+    const groupId=id||result.data.id;
+    const del=await supabase.from("service_group_members").delete().eq("group_id",groupId);
+    if(del.error){msg.textContent="Gruppe gespeichert, Mitgliederzuordnung fehlgeschlagen: "+del.error.message;return;}
+    if(memberIds.length){const ins=await supabase.from("service_group_members").insert(memberIds.map(member_id=>({group_id:groupId,member_id})));if(ins.error){msg.textContent="Gruppe gespeichert, Zuordnung fehlgeschlagen: "+ins.error.message;return;}}
+    await loadData();renderModule("groups");
+  });
+  const lockerForm=document.getElementById("lockerForm");
+  if(lockerForm)lockerForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=new FormData(lockerForm),id=f.get("id"),msg=document.getElementById("lockerFormMessage"),payload={locker_number:String(f.get("locker_number")).trim(),is_active:f.get("is_active")==="true",notes:String(f.get("notes")||"").trim()||null};
+    const result=id?await supabase.from("lockers").update(payload).eq("id",id):await supabase.from("lockers").insert(payload);
+    if(result.error)msg.textContent="Fehler: "+result.error.message;else{await loadData();renderModule("lockers");}
+  });
+  content.querySelectorAll("[data-edit-event]").forEach(b=>b.addEventListener("click",()=>{
+    const r=allEvents.find(x=>x.id===b.dataset.editEvent);if(!r)return;
+    const date=new Date(r.starts_at),end=r.ends_at?new Date(r.ends_at):null;
+    const dateValue=date.toISOString().slice(0,10),timeValue=date.toTimeString().slice(0,5),endValue=end?end.toTimeString().slice(0,5):"";
+    const panel=document.getElementById("eventCreatePanel");
+    if(!panel){renderModule("planning");setTimeout(()=>{const toggle=document.getElementById("toggleEventForm");if(toggle)toggle.click();},0);return;}
+    const form=document.getElementById("eventCreateForm");form.dataset.editId=r.id;
+    form.elements.title.value=r.title||"";form.elements.date.value=dateValue;form.elements.start.value=timeValue;form.elements.end.value=endValue;form.elements.location.value=r.location||"";form.elements.description.value=r.description||"";
+    document.querySelector("#eventCreatePanel h2").textContent="Dienst bearbeiten";panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+}
+
 function wireView() {
   content.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => render(button.dataset.go)));
   const search = document.querySelector("#memberSearch");
