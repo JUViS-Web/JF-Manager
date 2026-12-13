@@ -407,13 +407,80 @@ function documentsView() {
     tablePanel("Dokumentenablage", ["TITEL", "BESCHREIBUNG", "ZIELGRUPPE", "ERSTELLT", "LINK"], rows);
 }
 function reportsView() {
-  const counts = attendanceRows.reduce((acc, r) => { acc[r.status || "unknown"] = (acc[r.status || "unknown"] || 0) + 1; return acc; }, {});
-  const rows = Object.entries(counts).map(([k,v]) => [escapeHtml(({present:"Anwesend",absent:"Abwesend",excused:"Entschuldigt",late:"Verspätet"}[k] || k)), String(v)]);
   const activeMembers = members.filter(m => !m.leave_date).length;
-  return heading("AUSWERTUNGEN", "Auswertungen", "Kennzahlen werden aus vorhandenen JUViS-Datensätzen berechnet; die Anwesenheitsaufstellung umfasst die zuletzt geladenen 30 Einträge.") +
-    '<div class="stats-grid">' + stat("Aktive Mitglieder", activeMembers, "Ohne Austrittsdatum", "✓") + stat("Termine gesamt", allEvents.length, "In JUViS gespeicherte Termine", "▤") + stat("Auszeichnungen", awards.length, "Vergebene Ehrungen", "★") + stat("Ausrüstungspositionen", clothingItems.length, "Materialdatensätze", "▣") + '</div>' +
-    tablePanel("Anwesenheit · letzte 30 Einträge", ["STATUS", "ANZAHL"], rows);
+  return heading("AUSWERTUNGEN", "Auswertungen", "Statistiken zu Mitgliedern, Diensten und Anwesenheit erstellen und als PDF ausgeben.") +
+    '<section class="panel"><div class="panel-header"><h2>Auswertung konfigurieren</h2><span class="status gray">Live-Daten aus JUViS</span></div><div class="event-form">' +
+    '<label>Thema<select id="reportType"><option value="overview">Gesamtübersicht</option><option value="attendance">Anwesenheit und Fehlzeiten</option><option value="members">Mitgliederentwicklung</option><option value="services">Dienste und Dienststunden</option><option value="participation">Beteiligung je Mitglied</option><option value="awards">Auszeichnungen</option></select></label>' +
+    '<label>Von<input id="reportFrom" type="date"></label><label>Bis<input id="reportTo" type="date"></label>' +
+    '<label>Mitglied<select id="reportMember"><option value="">Alle Mitglieder</option>' + members.map(m=>'<option value="' + escapeHtml(m.id) + '">' + escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" ")) + '</option>').join("") + '</select></label>' +
+    '<div class="event-form-wide toolbar" style="justify-content:flex-end"><button class="secondary-btn" type="button" id="resetReportFilters">Filter zurücksetzen</button><button class="primary-btn" type="button" id="exportReportPdf">Als PDF exportieren</button></div></div></section>' +
+    '<div id="reportOutput" aria-live="polite"></div>';
 }
+function buildReportData() {
+  const type=document.getElementById("reportType")?.value||"overview";
+  const from=document.getElementById("reportFrom")?.value||"";
+  const to=document.getElementById("reportTo")?.value||"";
+  const memberId=document.getElementById("reportMember")?.value||"";
+  const inRange=value=>{if(!value)return false;const d=String(value).slice(0,10);return (!from||d>=from)&&(!to||d<=to);};
+  const selectedMembers=members.filter(m=>!memberId||String(m.id)===memberId);
+  const records=attendanceRows.filter(r=>inRange(r.events?.starts_at||r.created_at)&&(!memberId||String(r.member_id)===memberId));
+  const events=allEvents.filter(e=>inRange(e.starts_at)&&!e.cancelled_at);
+  const people=selectedMembers.filter(m=>inRange(m.join_date)||inRange(m.leave_date)||!from&&!to);
+  const labels={present:"Anwesend",late:"Verspätet",absent:"Unentschuldigt abwesend",excused:"Entschuldigt"};
+  let title="Gesamtübersicht",headers=["Kennzahl","Wert"],rows=[
+    ["Aktive Mitglieder",String(members.filter(m=>!m.leave_date).length)],
+    ["Mitglieder gesamt",String(members.length)],
+    ["Dienste im Zeitraum",String(events.length)],
+    ["Anwesenheitseinträge im Zeitraum",String(records.length)],
+    ["Auszeichnungen gesamt",String(awards.filter(a=>!from&&!to||inRange(a.awarded_on)).length)]
+  ];
+  if(type==="attendance"){
+    title="Anwesenheit und Fehlzeiten";
+    const counts=records.reduce((a,r)=>(a[r.status||"unknown"]=(a[r.status||"unknown"]||0)+1,a),{});
+    rows=Object.entries(counts).map(([k,v])=>[labels[k]||k,String(v)]);
+    const attended=(counts.present||0)+(counts.late||0);
+    rows.push(["Anwesenheitsquote",records.length?Math.round(attended/records.length*100)+" %":"—"]);
+  } else if(type==="members"){
+    title="Mitgliederentwicklung";
+    rows=[["Mitgliederbestand",String(members.length)],["Aktive Mitglieder",String(members.filter(m=>!m.leave_date).length)],["Eintritte im Zeitraum",String(members.filter(m=>inRange(m.join_date)).length)],["Austritte im Zeitraum",String(members.filter(m=>inRange(m.leave_date)).length)],["Mitglieder mit Ereignis im Zeitraum",String(people.length)]];
+  } else if(type==="services"){
+    title="Dienste und Dienststunden";
+    const minutes=events.reduce((sum,e)=>{if(!e.ends_at)return sum;const n=(new Date(e.ends_at)-new Date(e.starts_at))/60000;return sum+(Number.isFinite(n)&&n>0?n:0);},0);
+    rows=[["Dienste im Zeitraum",String(events.length)],["Erfasste Dienststunden",minutes? (minutes/60).toLocaleString("de-DE",{maximumFractionDigits:1})+" h":"—"],["Abgesagte Termine im Zeitraum",String(allEvents.filter(e=>inRange(e.starts_at)&&e.cancelled_at).length)]];
+  } else if(type==="participation"){
+    title="Beteiligung je Mitglied";headers=["Mitglied","Anwesend","Verspätet","Abwesend","Entschuldigt","Quote"];
+    rows=selectedMembers.map(m=>{const list=records.filter(r=>String(r.member_id)===String(m.id));const c=k=>list.filter(r=>r.status===k).length;const total=list.length;return [[m.first_name,m.last_name].filter(Boolean).join(" "),String(c("present")),String(c("late")),String(c("absent")),String(c("excused")),total?Math.round((c("present")+c("late"))/total*100)+" %":"—"];});
+  } else if(type==="awards"){
+    title="Auszeichnungen";headers=["Mitglied","Auszeichnung","Datum"];
+    rows=awards.filter(a=>inRange(a.awarded_on)&&(!memberId||String(a.member_id)===memberId)).map(a=>[[a.members?.first_name,a.members?.last_name].filter(Boolean).join(" ")||"—",a.title||"—",formatDate(a.awarded_on)]);
+  }
+  return {title,headers,rows,from,to,memberId,rangeLabel:(from?formatDate(from):"Gesamtzeitraum")+" bis "+(to?formatDate(to):"heute"),generated:formatDate(new Date().toISOString())};
+}
+function renderReportOutput() {
+  const host=document.getElementById("reportOutput");if(!host)return;
+  const report=buildReportData();
+  const head=report.headers.map(x=>'<th>'+escapeHtml(x)+'</th>').join("");
+  const body=report.rows.length?report.rows.map(row=>'<tr>'+row.map(cell=>'<td>'+escapeHtml(cell)+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+report.headers.length+'">Für diese Auswahl liegen keine Daten vor.</td></tr>';
+  host.innerHTML='<section class="panel"><div class="panel-header"><h2>'+escapeHtml(report.title)+'</h2><span class="status gray">'+report.rows.length+' Datensätze</span></div><p class="stat-note">Zeitraum: '+escapeHtml(report.rangeLabel)+' · Erstellt am '+escapeHtml(report.generated)+'</p><div class="table-wrap"><table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div></section>';
+}
+function wireReports() {
+  const output=document.getElementById("reportOutput");if(!output)return;
+  ["reportType","reportFrom","reportTo","reportMember"].forEach(id=>document.getElementById(id)?.addEventListener("change",renderReportOutput));
+  document.getElementById("resetReportFilters")?.addEventListener("click",()=>{
+    document.getElementById("reportType").value="overview";document.getElementById("reportFrom").value="";document.getElementById("reportTo").value="";document.getElementById("reportMember").value="";renderReportOutput();
+  });
+  document.getElementById("exportReportPdf")?.addEventListener("click",()=>{
+    const report=buildReportData();
+    const popup=window.open("","_blank");
+    if(!popup){alert("Der PDF-Export wurde vom Browser blockiert. Bitte Pop-ups für den JF Manager erlauben.");return;}
+    const header=report.headers.map(x=>'<th>'+escapeHtml(x)+'</th>').join("");
+    const rows=report.rows.length?report.rows.map(row=>'<tr>'+row.map(cell=>'<td>'+escapeHtml(cell)+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+report.headers.length+'">Keine Daten vorhanden.</td></tr>';
+    popup.document.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>'+escapeHtml(report.title)+'</title><style>body{font:14px Arial,sans-serif;color:#172033;padding:32px}h1{font-size:24px;margin:0 0 8px}p{color:#526078;margin:0 0 24px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #dce2ea}th{background:#f1f4f8;font-size:11px;text-transform:uppercase}@page{size:A4;margin:16mm}@media print{body{padding:0}}</style></head><body><h1>JF Manager · '+escapeHtml(report.title)+'</h1><p>Zeitraum: '+escapeHtml(report.rangeLabel)+'<br>Erstellt am: '+escapeHtml(report.generated)+'</p><table><thead><tr>'+header+'</tr></thead><tbody>'+rows+'</tbody></table><script>window.onload=()=>window.print();<\/script></body></html>');
+    popup.document.close();
+  });
+  renderReportOutput();
+}
+
 function maintenanceView() {
   const s = appSettings || {};
   const isAdmin = currentProfile?.role === "admin";
