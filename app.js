@@ -27,7 +27,7 @@ const sectionMenus = {
   dashboard: [],
   members: [["members", "Mitglieder"], ["awards", "Auszeichnungen"], ["masterServices", "Dienste"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
   dienstverwaltung: [["planning", "Dienstplan"], ["serviceList", "Dienste"], ["serviceYears", "Dienstjahre"], ["serviceGroups", "Dienstgruppen"]],
-  serviceBook: [["serviceBookEntries", "Einträge"], ["serviceBookAttendance", "Anwesenheit"], ["serviceBookAbsences", "Fehlzeiten"]],
+  serviceBook: [["serviceBookEntries", "Einträge"], ["serviceBookAttendance", "Anwesenheit"], ["serviceBookAbsences", "Fehlzeiten"], ["serviceBookMemberEntries", "Mitglieder-Einträge"]],
   organisation: [["equipment", "Material & Ausrüstung"], ["documents", "Dokumente"], ["reports", "Auswertungen"]],
   support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
   admin: [["roles", "Rechte & Rollen"], ["maintenance", "Wartungsmodus"], ["accounts", "Accounts"]],
@@ -40,7 +40,7 @@ const moduleNames = {
   lockers: "Spind", planning: "Dienstplan", serviceList: "Dienste", serviceYears: "Dienstjahre", serviceGroups: "Dienstgruppen",
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
-  serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten",
+  serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten", serviceBookMemberEntries: "Mitglieder-Einträge",
   accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", chatHome: "Chat"
 };
 
@@ -60,6 +60,8 @@ let lockers = [];
 let exercises = [];
 let allEvents = [];
 let serviceBookEntries = [];
+let serviceBookMemberNotes = [];
+let selectedAttendanceEventId = "";
 let clothingItems = [];
 let clothingMovements = [];
 let documents = [];
@@ -244,30 +246,61 @@ function attendanceView() {
   return heading("DIENSTDOKUMENTATION", "Anwesenheit", "Zuletzt gespeicherte Anwesenheitseinträge aus JUViS.") +
     '<section class="panel"><div class="panel-header"><h2>Letzte Einträge</h2><span class="status gray">Nur Anzeige</span></div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + attendanceRowsMarkup() + '</tbody></table></div></section>';
 }
+function canManageServiceBook() {
+  return ["admin","leader","jf_wart","jf_stellvertreter","betreuer"].includes(currentProfile?.role);
+}
+function serviceEventOptions(selected = "") {
+  return '<option value="">Dienst auswählen …</option>' + allEvents.map(event =>
+    '<option value="' + event.id + '" ' + (event.id===selected?"selected":"") + '>' +
+    escapeHtml(formatDate(event.starts_at) + " · " + event.title) + '</option>'
+  ).join("");
+}
 function serviceBookEntriesView() {
+  const canEdit = canManageServiceBook();
   const rows = serviceBookEntries.map(entry => [
-    formatDate(entry.created_at),
+    formatDate(entry.events?.starts_at || entry.created_at),
     escapeHtml(entry.events?.title || "—"),
-    escapeHtml(entry.entry || "—")
+    escapeHtml(entry.entry || "—"),
+    ...(canEdit ? ['<button class="secondary-btn" data-edit-service-entry="' + entry.id + '">Bearbeiten</button>'] : [])
   ]);
-  return heading("DIENSTBUCH", "Einträge", "Dokumentation und Protokolleinträge aus dem gemeinsamen JUViS-Dienstbuch.") +
-    tablePanel("Dienstbuch-Einträge", ["ERFASST", "DIENST", "DOKUMENTATION"], rows, "Noch keine Dienstbucheinträge vorhanden.") +
-    '<p class="stat-note">Es werden bis zu 100 zuletzt gespeicherte Einträge angezeigt.</p>';
+  const editor = canEdit ? '<section class="panel event-create-panel" id="serviceEntryEditor" hidden><div class="panel-header"><h2 id="serviceEntryEditorTitle">Dienstbucheintrag erstellen</h2><button class="secondary-btn" type="button" id="cancelServiceEntry">Schließen</button></div><form id="serviceEntryForm" class="event-form"><input type="hidden" name="id"><label>Dienst<select name="event_id" required>' + serviceEventOptions() + '</select></label><label class="event-form-wide">Eintrag<textarea name="entry" rows="5" maxlength="8000" required placeholder="Was wurde beim Dienst durchgeführt oder besprochen?"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveServiceEntry">Eintrag speichern</button> <span id="serviceEntryMessage" class="stat-note" role="status"></span></div></form></section>' : "";
+  return heading("DIENSTBUCH", "Einträge", "Dienstbezogene Dokumentation erstellen und nachträglich bearbeiten.", canEdit ? '<button class="primary-btn" id="addServiceEntry">＋ Eintrag erstellen</button>' : '') +
+    editor + '<section class="panel"><div class="panel-header"><h2>Dienstbucheinträge</h2><span class="status gray">' + serviceBookEntries.length + ' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>DIENST</th><th>BEZEICHNUNG</th><th>DOKUMENTATION</th>' + (canEdit?'<th>AKTION</th>':'') + '</tr></thead><tbody>' +
+    (rows.length?rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="' + (canEdit?4:3) + '">Noch keine Dienstbucheinträge vorhanden.</td></tr>') +
+    '</tbody></table></div></section>';
 }
 function serviceBookAttendanceView() {
-  return heading("DIENSTBUCH", "Anwesenheit", "Übersicht der dokumentierten Anwesenheit bei Diensten.") +
-    '<section class="panel"><div class="panel-header"><h2>Anwesenheitsübersicht</h2><span class="status gray">JUViS · Live</span></div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + attendanceRowsMarkup() + '</tbody></table></div><p class="stat-note">Es werden die zuletzt geladenen 30 Anwesenheitseinträge angezeigt.</p></section>';
+  const selected = allEvents.find(event=>event.id===selectedAttendanceEventId);
+  const eventRows = selected ? members.filter(member=>!member.leave_date).map(member=>{
+    const record=attendanceRows.find(row=>row.event_id===selected.id && row.member_id===member.id);
+    const name=[member.first_name,member.last_name].filter(Boolean).join(" ");
+    const options=[["","Bitte auswählen"],["present","Anwesend"],["late","Verspätet"],["absent","Abwesend"],["excused","Entschuldigt"]];
+    return '<tr><td><strong>'+escapeHtml(name)+'</strong></td><td><select class="filter-select" data-attendance-status="'+member.id+'" required>'+options.map(([value,label])=>'<option value="'+value+'" '+((record?.status||"")===value?"selected":"")+'>'+label+'</option>').join("")+'</select></td><td><input class="search-input" data-attendance-reason="'+member.id+'" value="'+escapeHtml(record?.excuse_reason||"")+'" placeholder="Entschuldigungsgrund" maxlength="1000"></td><td><input class="search-input" data-attendance-notes="'+member.id+'" value="'+escapeHtml(record?.notes||"")+'" placeholder="Bemerkung" maxlength="2000"></td></tr>';
+  }).join("") : "";
+  const editor = selected ? '<section class="panel"><div class="panel-header"><h2>Anwesenheit für ' + escapeHtml(selected.title) + '</h2><span class="status gray">' + members.filter(m=>!m.leave_date).length + ' aktive Mitglieder</span></div><p class="stat-note">' + escapeHtml(eventMeta(selected)) + '</p><form id="serviceAttendanceForm"><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>STATUS</th><th>ENTSCHULDIGUNGSGRUND</th><th>BEMERKUNG</th></tr></thead><tbody>' + (eventRows||'<tr><td colspan="4">Keine aktiven Mitglieder vorhanden.</td></tr>') + '</tbody></table></div><div class="toolbar" style="justify-content:flex-end;margin-top:14px"><span id="serviceAttendanceMessage" class="stat-note" role="status"></span><button class="primary-btn" type="submit" id="completeAttendance">Anwesenheit speichern und abschließen</button></div></form></section>' : '<section class="panel"><div class="empty-note">Wähle einen Dienst aus, um die Anwesenheit der Mitglieder zu erfassen oder zu korrigieren.</div></section>';
+  return heading("DIENSTBUCH", "Anwesenheit", "Wähle einen Dienst und erfasse die Anwesenheit für alle aktiven Mitglieder.") +
+    '<section class="panel"><label class="event-form">Dienst auswählen<select id="attendanceEventSelect">' + serviceEventOptions(selectedAttendanceEventId) + '</select></label></section>' + editor;
 }
 function serviceBookAbsencesView() {
-  const absences = attendanceRows.filter(row => ["absent", "excused"].includes(row.status));
-  const rows = absences.map(row => {
-    const member = row.members ? [row.members.first_name, row.members.last_name].filter(Boolean).join(" ") : "—";
-    const event = row.events?.title || "—";
-    const status = row.status === "excused" ? "Entschuldigt" : "Unentschuldigt";
-    return '<tr><td>' + formatDate(row.created_at) + '</td><td>' + escapeHtml(event) + '</td><td>' + escapeHtml(member) + '</td><td>' + badge(status, row.status === "excused" ? "green" : "amber") + '</td></tr>';
-  }).join("") || '<tr><td colspan="4">Keine Fehlzeiten in den zuletzt geladenen Anwesenheitseinträgen vorhanden.</td></tr>';
-  return heading("DIENSTBUCH", "Fehlzeiten", "Abwesenheiten und Entschuldigungen aus den gespeicherten Anwesenheitsdaten.") +
-    '<section class="panel"><div class="panel-header"><h2>Erfasste Fehlzeiten</h2><span class="status gray">' + absences.length + ' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="stat-note">Grundlage sind die zuletzt geladenen 30 Anwesenheitseinträge. Verspätungen werden nicht als Fehlzeit gezählt.</p></section>';
+  const absences=attendanceRows.filter(row=>["absent","excused"].includes(row.status));
+  const rows=absences.map(row=>{
+    const name=row.members?[row.members.first_name,row.members.last_name].filter(Boolean).join(" "):"—";
+    return '<tr><td>'+formatDate(row.events?.starts_at||row.created_at)+'</td><td>'+escapeHtml(row.events?.title||"—")+'</td><td>'+escapeHtml(name)+'</td><td>'+badge(row.status==="excused"?"Entschuldigt":"Unentschuldigt",row.status==="excused"?"green":"amber")+'</td><td>'+escapeHtml(row.excuse_reason||row.notes||"—")+'</td><td><button class="secondary-btn" data-edit-absence="'+row.id+'">Bearbeiten</button></td></tr>';
+  }).join("")||'<tr><td colspan="6">Keine Fehlzeiten vorhanden.</td></tr>';
+  return heading("DIENSTBUCH","Fehlzeiten","Fehlzeiten, Entschuldigungen und Begründungen bearbeiten.") +
+    '<section class="panel"><div class="panel-header"><h2>Erfasste Fehlzeiten</h2><span class="status gray">'+absences.length+' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>DIENSTDATUM</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th><th>BEGRÜNDUNG</th><th>AKTION</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>' +
+    '<section class="panel event-create-panel" id="absenceEditor" hidden><div class="panel-header"><h2>Fehlzeit bearbeiten</h2><button class="secondary-btn" type="button" id="cancelAbsenceEdit">Schließen</button></div><form id="absenceForm" class="event-form"><input type="hidden" name="id"><label>Status<select name="status" required><option value="absent">Abwesend · unentschuldigt</option><option value="excused">Entschuldigt</option><option value="present">Anwesend</option><option value="late">Verspätet</option></select></label><label>Entschuldigungsgrund<input name="excuse_reason" maxlength="1000"></label><label class="event-form-wide">Bemerkung<textarea name="notes" rows="3" maxlength="2000"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit">Fehlzeit speichern</button> <span id="absenceMessage" class="stat-note" role="status"></span></div></form></section>';
+}
+function serviceBookMemberEntriesView() {
+  const canEdit=canManageServiceBook();
+  const rows=serviceBookMemberNotes.map(note=>{
+    const name=[note.members?.first_name,note.members?.last_name].filter(Boolean).join(" ")||"—";
+    const sentiment=note.sentiment==="positive"?"Positiv":note.sentiment==="negative"?"Negativ":"—";
+    return '<tr><td>'+escapeHtml(name)+'</td><td>'+escapeHtml(note.events?.title||"—")+'</td><td>'+escapeHtml(note.note)+'</td><td>'+escapeHtml(sentiment)+'</td>'+(canEdit?'<td><button class="secondary-btn" data-edit-member-entry="'+note.id+'">Bearbeiten</button></td>':'')+'</tr>';
+  }).join("")||'<tr><td colspan="'+(canEdit?5:4)+'">Noch keine Einträge zu Mitgliedern vorhanden.</td></tr>';
+  const editor=canEdit?'<section class="panel event-create-panel" id="memberEntryEditor" hidden><div class="panel-header"><h2 id="memberEntryEditorTitle">Mitgliedereintrag erstellen</h2><button class="secondary-btn" type="button" id="cancelMemberEntry">Schließen</button></div><form id="memberEntryForm" class="event-form"><input type="hidden" name="id"><label>Mitglied<select name="member_id" required><option value="">Mitglied auswählen …</option>'+members.filter(m=>!m.leave_date).map(m=>'<option value="'+m.id+'">'+escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" "))+'</option>').join("")+'</select></label><label>Dienst<select name="event_id" required>'+serviceEventOptions()+'</select></label><label>Bewertung<select name="sentiment"><option value="">Keine Bewertung</option><option value="positive">Positiv</option><option value="negative">Negativ</option></select></label><label class="event-form-wide">Eintrag<textarea name="note" rows="5" maxlength="8000" required placeholder="Beobachtung, Entwicklung oder Rückmeldung zum Mitglied …"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit">Eintrag speichern</button> <span id="memberEntryMessage" class="stat-note" role="status"></span></div></form></section>':'';
+  return heading("DIENSTBUCH","Mitglieder-Einträge","Persönliche Einträge zu Mitgliedern ansehen, erstellen und bearbeiten.",canEdit?'<button class="primary-btn" id="addMemberEntry">＋ Mitgliedereintrag erstellen</button>':'')+editor+
+    '<section class="panel"><div class="panel-header"><h2>Mitgliedereinträge</h2><span class="status gray">'+serviceBookMemberNotes.length+' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>DIENST</th><th>EINTRAG</th><th>BEWERTUNG</th>'+(canEdit?'<th>AKTION</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>';
 }
 function tablePanel(title, headers, rows, empty = "Keine Datensätze vorhanden.") {
   return '<section class="panel"><div class="panel-header"><h2>' + escapeHtml(title) + '</h2><span class="status gray">JUViS · Live</span></div><div class="table-wrap"><table><thead><tr>' + headers.map(h => '<th>' + escapeHtml(h) + '</th>').join("") + '</tr></thead><tbody>' +
@@ -717,7 +750,8 @@ const sectionMenuIcons = {
   chatHome: '<path d="M4 5h16v12H9l-5 4V5Z"/><path d="M8 9h8M8 13h5"/>',
   serviceBookEntries: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
   serviceBookAttendance: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
-  serviceBookAbsences: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>'
+  serviceBookAbsences: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
+  serviceBookMemberEntries: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1H3Z"/><path d="M17 8h4M17 12h4M17 16h4"/>'
 };
 function hasManagerPermission(role, key) {
   if (role === "admin") return true;
@@ -728,7 +762,7 @@ function managerModulePermission(view) {
   return ({
     members:"members",awards:"members",masterServices:"planning",groups:"members",lockers:"equipment",
     planning:"planning",serviceList:"planning",serviceYears:"planning",serviceGroups:"planning",
-    serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",
+    serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
     roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",settings:"dashboard",
     modulesHome:"dashboard",chatHome:"chat"
@@ -776,7 +810,7 @@ function renderModule(view) {
   }
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
+  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "accounts") { wirePinManagement(); wireAccountsManagement(); }
@@ -784,6 +818,7 @@ function renderModule(view) {
   wireCrudForms();
   if (view === "tickets") loadSupportTickets();
   if (view === "maintenance") wireMaintenancePeriods();
+  if (["serviceBookEntries","serviceBookAttendance","serviceBookAbsences","serviceBookMemberEntries"].includes(view)) wireServiceBook(view);
   wireCalendar();
   const toggle = document.querySelector("#toggleMaintenance");
   if (toggle) toggle.addEventListener("click", async () => {
@@ -975,6 +1010,79 @@ function wireCrudForms() {
   }));
 }
 
+function wireServiceBook(view) {
+  const openEditor=(panel,form,titleNode,title)=>{form.reset();form.elements.id.value="";if(titleNode)titleNode.textContent=title;panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"start"});};
+  const attendanceSelect=document.getElementById("attendanceEventSelect");
+  if(attendanceSelect)attendanceSelect.addEventListener("change",()=>{selectedAttendanceEventId=attendanceSelect.value;renderModule("serviceBookAttendance");});
+  const attendanceForm=document.getElementById("serviceAttendanceForm");
+  if(attendanceForm)attendanceForm.addEventListener("submit",async e=>{
+    e.preventDefault();const msg=document.getElementById("serviceAttendanceMessage"),button=document.getElementById("completeAttendance");
+    const eventId=selectedAttendanceEventId;if(!eventId)return;
+    const activeMembers=members.filter(m=>!m.leave_date);
+    const rows=activeMembers.map(member=>{
+      const status=attendanceForm.querySelector('[data-attendance-status="'+member.id+'"]')?.value||"";
+      const reason=attendanceForm.querySelector('[data-attendance-reason="'+member.id+'"]')?.value.trim()||null;
+      const notes=attendanceForm.querySelector('[data-attendance-notes="'+member.id+'"]')?.value.trim()||null;
+      return {member_id:member.id,status,reason,notes};
+    });
+    const missing=rows.filter(row=>!row.status);
+    if(missing.length){msg.textContent="Bitte für alle aktiven Mitglieder einen Status auswählen ("+missing.length+" fehlen).";return;}
+    const payload=rows.map(row=>({event_id:eventId,member_id:row.member_id,status:row.status,excuse_reason:row.reason,notes:row.notes,late_minutes:0,recorded_by:activeUserId,excused_by:row.status==="excused"?activeUserId:null,excused_at:row.status==="excused"?new Date().toISOString():null}));
+    button.disabled=true;msg.textContent="Anwesenheit wird gespeichert …";
+    const {error}=await supabase.from("attendance").upsert(payload,{onConflict:"event_id,member_id"});
+    if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;button.disabled=false;return;}
+    await loadData();renderModule("serviceBookAttendance");
+  });
+  const entryForm=document.getElementById("serviceEntryForm"),entryPanel=document.getElementById("serviceEntryEditor");
+  const addEntry=document.getElementById("addServiceEntry");
+  if(addEntry&&entryForm&&entryPanel)addEntry.addEventListener("click",()=>openEditor(entryPanel,entryForm,document.getElementById("serviceEntryEditorTitle"),"Dienstbucheintrag erstellen"));
+  const cancelEntry=document.getElementById("cancelServiceEntry");if(cancelEntry&&entryPanel)cancelEntry.addEventListener("click",()=>entryPanel.hidden=true);
+  if(entryForm)entryForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=new FormData(entryForm),id=f.get("id"),msg=document.getElementById("serviceEntryMessage"),button=document.getElementById("saveServiceEntry");
+    const payload={event_id:f.get("event_id"),entry:String(f.get("entry")||"").trim(),updated_at:new Date().toISOString()};
+    if(!id)payload.created_by=activeUserId;
+    button.disabled=true;msg.textContent="Eintrag wird gespeichert …";
+    const {error}=id?await supabase.from("service_book_entries").update(payload).eq("id",id):await supabase.from("service_book_entries").insert(payload);
+    if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;button.disabled=false;return;}
+    await loadData();renderModule("serviceBookEntries");
+  });
+  content.querySelectorAll("[data-edit-service-entry]").forEach(button=>button.addEventListener("click",()=>{
+    const row=serviceBookEntries.find(item=>item.id===button.dataset.editServiceEntry);if(!row||!entryForm||!entryPanel)return;
+    setFormValues(entryForm,{id:row.id,event_id:row.event_id,entry:row.entry});
+    document.getElementById("serviceEntryEditorTitle").textContent="Dienstbucheintrag bearbeiten";entryPanel.hidden=false;entryPanel.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  const absencePanel=document.getElementById("absenceEditor"),absenceForm=document.getElementById("absenceForm");
+  const cancelAbsence=document.getElementById("cancelAbsenceEdit");if(cancelAbsence&&absencePanel)cancelAbsence.addEventListener("click",()=>absencePanel.hidden=true);
+  content.querySelectorAll("[data-edit-absence]").forEach(button=>button.addEventListener("click",()=>{
+    const row=attendanceRows.find(item=>item.id===button.dataset.editAbsence);if(!row||!absenceForm||!absencePanel)return;
+    setFormValues(absenceForm,{id:row.id,status:row.status,excuse_reason:row.excuse_reason||"",notes:row.notes||""});
+    absencePanel.hidden=false;absencePanel.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  if(absenceForm)absenceForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=new FormData(absenceForm),msg=document.getElementById("absenceMessage");
+    const status=f.get("status"),payload={status,excuse_reason:String(f.get("excuse_reason")||"").trim()||null,notes:String(f.get("notes")||"").trim()||null,excused_by:status==="excused"?activeUserId:null,excused_at:status==="excused"?new Date().toISOString():null};
+    const {error}=await supabase.from("attendance").update(payload).eq("id",f.get("id"));
+    if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;return;}
+    await loadData();renderModule("serviceBookAbsences");
+  });
+  const memberForm=document.getElementById("memberEntryForm"),memberPanel=document.getElementById("memberEntryEditor");
+  const addMember=document.getElementById("addMemberEntry");
+  if(addMember&&memberForm&&memberPanel)addMember.addEventListener("click",()=>openEditor(memberPanel,memberForm,document.getElementById("memberEntryEditorTitle"),"Mitgliedereintrag erstellen"));
+  const cancelMember=document.getElementById("cancelMemberEntry");if(cancelMember&&memberPanel)cancelMember.addEventListener("click",()=>memberPanel.hidden=true);
+  content.querySelectorAll("[data-edit-member-entry]").forEach(button=>button.addEventListener("click",()=>{
+    const row=serviceBookMemberNotes.find(item=>item.id===button.dataset.editMemberEntry);if(!row||!memberForm||!memberPanel)return;
+    setFormValues(memberForm,{id:row.id,member_id:row.member_id,event_id:row.event_id,note:row.note,sentiment:row.sentiment||""});
+    document.getElementById("memberEntryEditorTitle").textContent="Mitgliedereintrag bearbeiten";memberPanel.hidden=false;memberPanel.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  if(memberForm)memberForm.addEventListener("submit",async e=>{
+    e.preventDefault();const f=new FormData(memberForm),id=f.get("id"),msg=document.getElementById("memberEntryMessage");
+    const payload={member_id:f.get("member_id"),event_id:f.get("event_id"),note:String(f.get("note")||"").trim(),sentiment:f.get("sentiment")||null,updated_by:activeUserId,updated_at:new Date().toISOString()};
+    if(!id)payload.created_by=activeUserId;
+    const {error}=id?await supabase.from("service_book_member_notes").update(payload).eq("id",id):await supabase.from("service_book_member_notes").insert(payload);
+    if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;return;}
+    await loadData();renderModule("serviceBookMemberEntries");
+  });
+}
 function wireView() {
   content.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => render(button.dataset.go)));
   content.querySelectorAll("[data-return-tickets]").forEach(button => button.addEventListener("click",()=>renderModule("tickets")));
@@ -1036,14 +1144,15 @@ async function loadData() {
     supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").gte("starts_at", now).is("cancelled_at", null).order("starts_at", { ascending: true }).limit(8),
     supabase.from("attendance").select("id", { count: "exact", head: true }),
     supabase.from("events").select("id", { count: "exact", head: true }).gte("starts_at", now).is("cancelled_at", null),
-    supabase.from("attendance").select("id,status,created_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(30),
+    supabase.from("attendance").select("id,event_id,member_id,status,notes,late_minutes,excuse_reason,excused_by,excused_at,created_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(1000),
     supabase.from("member_awards").select("id,member_id,title,awarded_on,notes,members(first_name,last_name)").order("awarded_on", { ascending: false }),
     supabase.from("service_groups").select("id,name,description,is_active").order("name"),
     supabase.from("service_group_members").select("id,group_id,member_id,members(first_name,last_name)"),
     supabase.from("lockers").select("id,locker_number,qr_code,notes,is_active").order("locker_number"),
     supabase.from("exercises").select("id,title,notes,planned_date").order("planned_date", { ascending: false }),
     supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").order("starts_at", { ascending: true }).limit(500),
-    supabase.from("service_book_entries").select("id,entry,created_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(100),
+    supabase.from("service_book_entries").select("id,event_id,entry,created_at,updated_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(500),
+    supabase.from("service_book_member_notes").select("id,event_id,member_id,note,sentiment,created_by,updated_by,created_at,updated_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(500),
     supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
     supabase.from("clothing_movements").select("id,clothing_item,action,previous_locker_number,new_locker_number,performed_by_label,created_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("documents").select("id,title,url,description,audience,created_at").order("created_at", { ascending: false }),
@@ -1054,7 +1163,7 @@ async function loadData() {
     supabase.from("profiles").select("id,display_name,username,role,phone,is_active").order("display_name"),
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false })
   ]);
-  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,cr,cmr,dr,lir,lfr,syr,sr,pr,chr] = results;
+  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,dr,lir,lfr,syr,sr,pr,chr] = results;
   for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
   members = mr.data || []; events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
   attendanceRows = ar.error ? [] : (ar.data || []);
@@ -1065,6 +1174,7 @@ async function loadData() {
   exercises = xr.error ? [] : (xr.data || []);
   allEvents = aer.error ? [] : (aer.data || []);
   serviceBookEntries = sber.error ? [] : (sber.data || []);
+  serviceBookMemberNotes = sbenr.error ? [] : (sbenr.data || []);
   clothingItems = cr.error ? [] : (cr.data || []);
   clothingMovements = cmr.error ? [] : (cmr.data || []);
   documents = dr.error ? [] : (dr.data || []);
