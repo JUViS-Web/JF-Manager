@@ -898,6 +898,7 @@ function renderModule(view) {
   const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
+  if (view === "reports") wireReports();
   if (view === "accounts") { wirePinManagement(); wireAccountsManagement(); }
   if (view === "roles") wireRolePermissions();
   wireCrudForms();
