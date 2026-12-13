@@ -76,7 +76,7 @@ const managerPermissionDefs = [
   ["admin.roles","Rechte & Rollen"],["admin.maintenance","Wartungsmodus"],["admin.accounts","Accounts"]
 ];
 const juvisAccountRoles = [
-  ["admin","Administrator"],["jf_wart","Jugendfeuerwehrwart"],["jf_stellvertreter","Stellvertreter Jugendfeuerwehrwart"],
+  ["admin","Administrator"],["leader","Leitung (alt)"],["jf_wart","Jugendfeuerwehrwart"],["jf_stellvertreter","Stellvertreter Jugendfeuerwehrwart"],
   ["betreuer","Betreuer"],["jugendsprecher","Jugendsprecher"],["stv_jugendsprecher","Stellvertreter Jugendsprecher"],
   ["member","Mitglied"],["erziehungsberechtigte","Erziehungsberechtigte"],["sonstige_funktion","Sonstige Funktion"]
 ];
@@ -1003,7 +1003,7 @@ async function loadData() {
     supabase.from("locker_findings").select("id,locker_number,finding_type,description,status,created_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("service_years").select("id,year,title,is_archived").order("year", { ascending: false }),
     supabase.from("app_settings").select("id,maintenance_mode,maintenance_message,updated_at,updated_by").limit(1),
-    supabase.from("profiles").select("id,display_name,username,role,phone").order("display_name"),
+    supabase.from("profiles").select("id,display_name,username,role,phone,is_active").order("display_name"),
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false })
   ]);
   const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,cr,cmr,dr,lir,lfr,syr,sr,pr,chr] = results;
