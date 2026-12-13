@@ -73,6 +73,12 @@ function escapeHtml(value) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[ch]);
 }
+function safeExternalUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch { return ""; }
+}
 function formatDate(value, options = { day: "2-digit", month: "2-digit", year: "numeric" }) {
   if (!value) return "—";
   const date = new Date(value);
@@ -221,7 +227,10 @@ function equipmentView() {
 }
 
 function documentsView() {
-  const rows = documents.map(d => [escapeHtml(d.title), escapeHtml(d.description || "—"), escapeHtml(d.audience || "—"), formatDate(d.created_at), d.url ? '<a href="' + escapeHtml(d.url) + '" target="_blank" rel="noopener">Öffnen</a>' : "—"]);
+  const rows = documents.map(d => {
+    const url = safeExternalUrl(d.url);
+    return [escapeHtml(d.title), escapeHtml(d.description || "—"), escapeHtml(d.audience || "—"), formatDate(d.created_at), url ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">Öffnen</a>' : "—"];
+  });
   return heading("ORGANISATION", "Dokumente", "Dokumente aus public.documents. Die Sichtbarkeit richtet sich nach der in JUViS hinterlegten Zielgruppe.") +
     tablePanel("Dokumentenablage", ["TITEL", "BESCHREIBUNG", "ZIELGRUPPE", "ERSTELLT", "LINK"], rows);
 }
