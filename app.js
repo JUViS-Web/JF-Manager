@@ -585,6 +585,7 @@ function setFormValues(form, record) {
   }
 }
 function dateInputValue(value) { return value ? String(value).slice(0,10) : ""; }
+function localDateInputValue(date) { return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0"); }
 function wireCrudForms() {
   const bindToggle = (buttonId, panelId, formId, titleId, title, record, values) => {
     const button=document.getElementById(buttonId), panel=document.getElementById(panelId), form=document.getElementById(formId);
@@ -651,7 +652,7 @@ function wireCrudForms() {
   content.querySelectorAll("[data-edit-event]").forEach(b=>b.addEventListener("click",()=>{
     const r=allEvents.find(x=>x.id===b.dataset.editEvent);if(!r)return;
     const date=new Date(r.starts_at),end=r.ends_at?new Date(r.ends_at):null;
-    const dateValue=date.toISOString().slice(0,10),timeValue=date.toTimeString().slice(0,5),endValue=end?end.toTimeString().slice(0,5):"";
+    const dateValue=localDateInputValue(date),timeValue=date.toTimeString().slice(0,5),endValue=end?end.toTimeString().slice(0,5):"";
     const panel=document.getElementById("eventCreatePanel");
     if(!panel){
       renderModule("planning");
@@ -686,7 +687,7 @@ function wireView() {
           (!position || member.known_position === position) &&
           (!status || (status === "active" ? active : !active));
       });
-      document.querySelector("#memberTable").innerHTML = memberRows(filtered);
+      document.querySelector("#memberTable").innerHTML = memberRows(filtered, ["admin","leader","jf_wart","jf_stellvertreter","betreuer"].includes(currentProfile?.role));
     };
     search.addEventListener("input", update);
     document.querySelector("#positionFilter").addEventListener("change", update);
