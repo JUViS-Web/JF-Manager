@@ -328,3 +328,14 @@ tbody tr:hover{background:#e9eef4}
 .attendance-choice:disabled{opacity:.55;cursor:wait}
 #serviceAttendanceForm td{vertical-align:middle}
 @media(max-width:760px){.attendance-choices{min-width:0}.attendance-choice{padding:8px 9px}}
+
+
+/* Statusfarben für Anwesenheit und Fehlzeiten */
+.attendance-choice.is-selected.status-present{background:#d9f3df;border-color:#27934a;color:#17632e;box-shadow:inset 0 0 0 1px #8bd19d}
+.attendance-choice.is-selected.status-late{background:#fff0c2;border-color:#d69a16;color:#805400;box-shadow:inset 0 0 0 1px #f0d27e}
+.attendance-choice.is-selected.status-absent{background:#f8d7da;border-color:#bd303b;color:#842029;box-shadow:inset 0 0 0 1px #e9a1a7}
+.attendance-choice.is-selected.status-excused{background:#fde8e9;border-color:#e58b93;color:#a33a45;box-shadow:inset 0 0 0 1px #f3c1c5}
+.attendance-choice.status-present:hover{background:#e8f8eb;border-color:#27934a}
+.attendance-choice.status-late:hover{background:#fff6dc;border-color:#d69a16}
+.attendance-choice.status-absent:hover{background:#fbe5e7;border-color:#bd303b}
+.attendance-choice.status-excused:hover{background:#fff0f1;border-color:#e58b93}
