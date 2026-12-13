@@ -27,7 +27,7 @@ const sectionMenus = {
   dashboard: [],
   members: [["members", "Mitglieder"], ["awards", "Auszeichnungen"], ["masterServices", "Dienste"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
   dienstverwaltung: [["planning", "Dienstplan"], ["serviceList", "Dienste"], ["serviceGroups", "Dienstgruppen"]],
-  organisation: [["equipment", "Material & Ausrüstung"], ["reports", "Auswertungen"]],
+  organisation: [["equipment", "Material & Ausrüstung"], ["documents", "Dokumente"], ["reports", "Auswertungen"]],
   support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
   admin: [["roles", "Rechte & Rollen"], ["maintenance", "Wartungsmodus"], ["accounts", "Accounts"]],
   settings: [["settings", "Einstellungen"]],
@@ -37,7 +37,7 @@ const sectionMenus = {
 const moduleNames = {
   members: "Mitglieder", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
   lockers: "Spind", planning: "Dienstplan", serviceList: "Dienste", serviceGroups: "Dienstgruppen",
-  equipment: "Material & Ausrüstung", reports: "Auswertungen", tickets: "Support-Tickets",
+  equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
   accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", chatHome: "Chat"
 };
@@ -59,6 +59,8 @@ let exercises = [];
 let allEvents = [];
 let serviceBookEntries = [];
 let clothingItems = [];
+let clothingMovements = [];
+let documents = [];
 let lockerInspections = [];
 let lockerFindings = [];
 let serviceYears = [];
@@ -212,8 +214,16 @@ function serviceListView() {
 }
 function equipmentView() {
   const rows = clothingItems.map(x => [escapeHtml(x.item), escapeHtml(x.size || "—"), escapeHtml(x.locker_number || "—"), escapeHtml(x.members ? [x.members.first_name,x.members.last_name].filter(Boolean).join(" ") : "—"), escapeHtml(x.status || "—"), escapeHtml(x.qr_code || "—")]);
-  return heading("ORGANISATION", "Material & Ausrüstung", "Ausrüstungsbestand aus public.clothing mit Mitglieds- und Spindzuordnung.") +
-    tablePanel("Ausrüstungsbestand", ["GEGENSTAND", "GRÖSSE", "SPIND", "MITGLIED", "STATUS", "QR-CODE"], rows);
+  const movementRows = clothingMovements.map(x => [formatDate(x.created_at), escapeHtml(x.clothing_item || "—"), escapeHtml(x.action || "—"), escapeHtml(x.previous_locker_number || "—"), escapeHtml(x.new_locker_number || "—"), escapeHtml(x.performed_by_label || "—")]);
+  return heading("ORGANISATION", "Material & Ausrüstung", "Ausrüstungsbestand und Bewegungsverlauf aus den bestehenden JUViS-Tabellen.") +
+    tablePanel("Ausrüstungsbestand", ["GEGENSTAND", "GRÖSSE", "SPIND", "MITGLIED", "STATUS", "QR-CODE"], rows) +
+    tablePanel("Materialbewegungen", ["DATUM", "GEGENSTAND", "VORGANG", "VORHERIGER SPIND", "NEUER SPIND", "ERFASST VON"], movementRows);
+}
+
+function documentsView() {
+  const rows = documents.map(d => [escapeHtml(d.title), escapeHtml(d.description || "—"), escapeHtml(d.audience || "—"), formatDate(d.created_at), d.url ? '<a href="' + escapeHtml(d.url) + '" target="_blank" rel="noopener">Öffnen</a>' : "—"]);
+  return heading("ORGANISATION", "Dokumente", "Dokumente aus public.documents. Die Sichtbarkeit richtet sich nach der in JUViS hinterlegten Zielgruppe.") +
+    tablePanel("Dokumentenablage", ["TITEL", "BESCHREIBUNG", "ZIELGRUPPE", "ERSTELLT", "LINK"], rows);
 }
 function reportsView() {
   const counts = attendanceRows.reduce((acc, r) => { acc[r.status || "unknown"] = (acc[r.status || "unknown"] || 0) + 1; return acc; }, {});
@@ -301,7 +311,7 @@ function renderSectionNav(section, selected) {
 function renderModule(view) {
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, equipment: equipmentView, reports: reportsView, tickets: supportView, supportHome: supportView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
+  const views = { awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   const toggle = document.querySelector("#toggleMaintenance");
@@ -318,7 +328,7 @@ function render(view = "dashboard") {
   breadcrumb.textContent = titles[view] || view;
   navButtons.forEach(button => button.classList.toggle("active", button.dataset.view === view));
   const selected = view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
-    view === "equipment" || view === "reports" ? view : view === "settings" ? "settings" :
+    view === "equipment" || view === "documents" || view === "reports" ? view : view === "settings" ? "settings" :
     view === "chat" ? "chatHome" : view === "support" ? "supportHome" :
     view === "admin" ? "roles" : view === "modules" ? "modulesHome" : null;
   renderSectionNav(view, selected);
@@ -367,6 +377,8 @@ async function loadData() {
     supabase.from("events").select("id,title,starts_at,ends_at,location,cancelled_at").order("starts_at", { ascending: false }).limit(200),
     supabase.from("service_book_entries").select("id,entry,created_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(100),
     supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
+    supabase.from("clothing_movements").select("id,clothing_item,action,previous_locker_number,new_locker_number,performed_by_label,created_at").order("created_at", { ascending: false }).limit(100),
+    supabase.from("documents").select("id,title,url,description,audience,created_at").order("created_at", { ascending: false }),
     supabase.from("locker_inspections").select("id,status,inspected_at,completed_at,notes").order("inspected_at", { ascending: false }).limit(50),
     supabase.from("locker_findings").select("id,locker_number,finding_type,description,status,created_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("service_years").select("id,year,title,is_archived").order("year", { ascending: false }),
@@ -374,7 +386,7 @@ async function loadData() {
     supabase.from("profiles").select("id,display_name,username,role,phone").order("display_name"),
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false })
   ]);
-  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,cr,lir,lfr,syr,sr,pr,chr] = results;
+  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,cr,cmr,dr,lir,lfr,syr,sr,pr,chr] = results;
   for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
   members = mr.data || []; events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
   attendanceRows = ar.error ? [] : (ar.data || []);
@@ -386,6 +398,8 @@ async function loadData() {
   allEvents = aer.error ? [] : (aer.data || []);
   serviceBookEntries = sber.error ? [] : (sber.data || []);
   clothingItems = cr.error ? [] : (cr.data || []);
+  clothingMovements = cmr.error ? [] : (cmr.data || []);
+  documents = dr.error ? [] : (dr.data || []);
   lockerInspections = lir.error ? [] : (lir.data || []);
   lockerFindings = lfr.error ? [] : (lfr.data || []);
   serviceYears = syr.error ? [] : (syr.data || []);
