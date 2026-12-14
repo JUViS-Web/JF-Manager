@@ -104,7 +104,7 @@
     $("messengerEmpty")?.classList.add("hidden"); $("messengerActiveChat")?.classList.remove("hidden");
     $("messengerLayout")?.classList.add("chat-selected");
     $("messengerChatName").textContent=type==="group"?(activeMeta?.title||"Gruppenchat"):(activeMeta?.other_user_name||"Unterhaltung");
-    $("messengerChatRole").textContent=type==="group"?"Gruppenchat · "+(activeMeta?.member_count||"")+" Mitglieder":(roleNames[activeMeta?.other_user_role]||"JUVIS-Nutzer");
+    $("messengerChatRole").textContent=type==="group"?"Gruppenchat · "+(activeMeta?.member_count||"")+" Mitglieder":(roleNames[activeMeta?.other_user_role]||"JF-Digital-Nutzer");
     $("messengerManageGroupButton")?.classList.toggle("hidden",type!=="group");
     $("messengerGroupManage")?.classList.add("hidden");
     $("messengerGroupManageStatus").textContent="";
