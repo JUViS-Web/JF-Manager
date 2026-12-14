@@ -481,10 +481,493 @@ function clothingView() {
 }
 
 function clothingReportsView() {
+  return heading("MODULE","Bekleidungsanfragen","Eingegangene Meldungen zu Größe, Verlust und Beschädigung prüfen und bearbeiten.")+
+  ort "./messenger-ui.js";
+import "./locker-inspection.js";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
+
+const SUPABASE_URL = "https://qtoggqoxggzcxvkocoap.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_fPiwo7_vH1pv1j6UJYuVdQ_Hqi-1IkG";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+
+const shell = document.querySelector(".desktop-app");
+const authGate = document.querySelector("#authGate");
+const authForm = document.querySelector("#authForm");
+const authMessage = document.querySelector("#authMessage");
+const content = document.querySelector("#appContent");
+const breadcrumb = document.querySelector("#breadcrumbCurrent");
+const navButtons = [...document.querySelectorAll(".nav-item[data-view]")];
+const sessionLabel = document.querySelector("#sessionLabel");
+const signOutButton = document.querySelector("#signOutButton");
+
+// Einheitliche, zentrale Dialoge für Bestätigungen und Hinweise
+function ensureAppDialog() {
+  let backdrop = document.getElementById("jfAppDialog");
+  if (backdrop) return backdrop;
+  backdrop = document.createElement("div");
+  backdrop.id = "jfAppDialog";
+  backdrop.className = "jf-dialog-backdrop";
+  backdrop.hidden = true;
+  backdrop.innerHTML = '<section class="jf-dialog" role="dialog" aria-modal="true" aria-labelledby="jfDialogTitle" aria-describedby="jfDialogMessage"><div class="jf-dialog-mark" aria-hidden="true">!</div><h2 id="jfDialogTitle">Bestätigung</h2><p id="jfDialogMessage"></p><div class="jf-dialog-actions"><button type="button" class="secondary-btn" id="jfDialogCancel">Abbrechen</button><button type="button" class="primary-btn" id="jfDialogAccept">Bestätigen</button></div></section>';
+  document.body.appendChild(backdrop);
+  return backdrop;
+}
+function showAppDialog(message, options = {}) {
+  const backdrop = ensureAppDialog();
+  const title = document.getElementById("jfDialogTitle");
+  const text = document.getElementById("jfDialogMessage");
+  const cancel = document.getElementById("jfDialogCancel");
+  const accept = document.getElementById("jfDialogAccept");
+  const isConfirm = options.confirm === true;
+  title.textContent = options.title || (isConfirm ? "Aktion bestätigen" : "Hinweis");
+  text.textContent = String(message ?? "");
+  cancel.hidden = !isConfirm;
+  accept.textContent = isConfirm ? (options.confirmLabel || "Bestätigen") : "Schließen";
+  backdrop.hidden = false;
+  document.body.classList.add("jf-dialog-open");
+  accept.focus();
+  return new Promise(resolve => {
+    const finish = value => {
+      backdrop.hidden = true;
+      document.body.classList.remove("jf-dialog-open");
+      accept.removeEventListener("click", onAccept);
+      cancel.removeEventListener("click", onCancel);
+      backdrop.removeEventListener("click", onBackdrop);
+      document.removeEventListener("keydown", onKey);
+      resolve(value);
+    };
+    const onAccept = () => finish(true);
+    const onCancel = () => finish(false);
+    const onBackdrop = event => { if (event.target === backdrop && isConfirm) finish(false); };
+    const onKey = event => {
+      if (event.key === "Escape" && isConfirm) finish(false);
+      if (event.key === "Enter" && !event.target.matches("button")) finish(true);
+    };
+    accept.addEventListener("click", onAccept);
+    cancel.addEventListener("click", onCancel);
+    backdrop.addEventListener("click", onBackdrop);
+    document.addEventListener("keydown", onKey);
+  });
+}
+function jfConfirm(message, options = {}) {
+  return showAppDialog(message, { ...options, confirm: true });
+}
+function jfAlert(message, options = {}) {
+  return showAppDialog(message, options);
+}
+// Bestehende alert()-Aufrufe verwenden automatisch den JF-Manager-Dialog.
+window.alert = message => { void jfAlert(message); };
+window.jfConfirm = jfConfirm;
+window.jfAlert = jfAlert;
+
+
+const allowedRoles = ["admin", "leader", "jf_wart", "jf_stellvertreter", "betreuer", "jugendsprecher", "stv_jugendsprecher"];
+const titles = {
+  dashboard: "Start", members: "Stammdaten", planning: "Dienstplanung", attendance: "Anwesenheit", serviceBook: "Dienstbuch",
+  equipment: "Material & Ausrüstung", reports: "Auswertungen", settings: "Einstellungen",
+  dienstverwaltung: "Dienstverwaltung", organisation: "Organisation", support: "Support",
+  admin: "Admin", modules: "Module", chat: "Chat"
+};
+const sectionMenus = {
+  dashboard: [],
+  members: [["members", "Mitglieder"], ["awards", "Auszeichnungen"], ["masterServices", "Dienste"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
+  dienstverwaltung: [["planning", "Dienstplan"], ["serviceList", "Dienste"], ["serviceYears", "Dienstjahre"], ["serviceGroups", "Dienstgruppen"]],
+  serviceBook: [["serviceBookEntries", "Einträge"], ["serviceBookAttendance", "Anwesenheit"], ["serviceBookAbsences", "Fehlzeiten"], ["serviceBookMemberEntries", "Mitglieder-Einträge"]],
+  organisation: [["equipment", "Material & Ausrüstung"], ["documents", "Dokumente"], ["reports", "Auswertungen"]],
+  support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
+  admin: [["roles", "Rechte & Rollen"], ["maintenance", "Wartungsmodus"], ["accounts", "Accounts"]],
+  settings: [["settings", "Einstellungen"]],
+  modules: [["modulesHome", "Modulübersicht"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"]],
+  chat: [["chatHome", "Chat"]]
+};
+const moduleNames = {
+  members: "Mitglieder", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
+  lockers: "Spind", planning: "Dienstplan", serviceList: "Dienste", serviceYears: "Dienstjahre", serviceGroups: "Dienstgruppen",
+  equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
+  supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
+  serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten", serviceBookMemberEntries: "Mitglieder-Einträge",
+  accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", chatHome: "Chat"
+};
+
+let currentSection = "dashboard";
+let currentModule = null;
+let currentUser = null;
+let currentProfile = null;
+let members = [];
+let events = [];
+let attendanceRows = [];
+let attendanceCount = 0;
+let upcomingCount = 0;
+let activeUserId = null;
+let awards = [];
+let serviceGroups = [];
+let serviceGroupMembers = [];
+let lockers = [];
+let exercises = [];
+let allEvents = [];
+let serviceBookEntries = [];
+let serviceBookMemberNotes = [];
+let selectedAttendanceEventId = "";
+let clothingItems = [];
+let clothingMovements = [];
+let clothingReports = [];
+let documents = [];
+let lockerInspections = [];
+let lockerFindings = [];
+let serviceYears = [];
+let appSettings = null;
+let profiles = [];
+let rolePermissions = [];
+let accountRows = [];
+let pinAssignments = [];
+const managerRoles = ["admin","leader","jf_wart","jf_stellvertreter","betreuer","jugendsprecher","stv_jugendsprecher"];
+const managerPermissionDefs = [
+  ["dashboard","Startseite"],["members","Stammdaten"],["planning","Dienstverwaltung"],["attendance","Anwesenheit"],["serviceBook","Dienstbuch"],
+  ["equipment","Material & Ausrüstung"],["reports","Auswertungen"],["support","Support"],["chat","Chat"],
+  ["admin.roles","Rechte & Rollen"],["admin.maintenance","Wartungsmodus"],["admin.accounts","Accounts"]
+];
+const juvisAccountRoles = [
+  ["admin","Administrator"],["leader","Leitung (alt)"],["jf_wart","Jugendfeuerwehrwart"],["jf_stellvertreter","Stellvertreter Jugendfeuerwehrwart"],
+  ["betreuer","Betreuer"],["jugendsprecher","Jugendsprecher"],["stv_jugendsprecher","Stellvertreter Jugendsprecher"],
+  ["member","Mitglied"],["erziehungsberechtigte","Erziehungsberechtigte"],["sonstige_funktion","Sonstige Funktion"]
+];
+let conversations = [];
+let calendarDate = new Date();
+let supportTickets = [];
+let activeSupportTicket = null;
+let activeMaintenancePeriod = null;
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[ch]);
+}
+function safeExternalUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch { return ""; }
+}
+function formatDate(value, options = { day: "2-digit", month: "2-digit", year: "numeric" }) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("de-DE", options).format(date);
+}
+function formatTime(value) {
+  if (!value) return "";
+  return new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+}
+function calculateAge(value) {
+  if (!value) return "—";
+  const birth = new Date(value);
+  if (Number.isNaN(birth.getTime())) return "—";
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age--;
+  return age >= 0 ? age + " Jahre" : "—";
+}
+function showAuth(message = null) {
+  if (shell) shell.hidden = true;
+  authGate.hidden = false;
+  // Ohne neue Meldung den vorhandenen Status behalten. Andernfalls kann ein
+  // paralleles INITIAL_SESSION-Ereignis die konkrete Login-Fehlermeldung löschen.
+  if (message !== null && message !== undefined && message !== "") {
+    authMessage.textContent = message;
+  } else if (!authMessage.textContent.trim()) {
+    authMessage.textContent = "Bitte gib deinen persönlichen Zugangscode ein.";
+  }
+  if (sessionLabel) sessionLabel.textContent = "Nicht angemeldet";
+}
+function showApp() {
+  authGate.hidden = true;
+  shell.hidden = false;
+}
+function stat(label, value, note, symbol) {
+  return '<article class="stat-card"><div class="stat-top"><span>' + label + '</span><span class="stat-symbol">' + symbol + '</span></div><div class="stat-value">' + value + '</div><div class="stat-note">' + note + '</div></article>';
+}
+function badge(label, tone = "gray") {
+  return '<span class="status ' + tone + '">' + escapeHtml(label) + '</span>';
+}
+function memberRows(list, withActions = false) {
+  if (!list.length) return '<tr><td colspan="' + (withActions ? 6 : 5) + '">Keine Mitglieder für diese Auswahl gefunden.</td></tr>';
+  return list.map(m => {
+    const name = [m.first_name, m.last_name].filter(Boolean).join(" ");
+    const initials = [m.first_name, m.last_name].filter(Boolean).map(part => part[0]).join("").toUpperCase();
+    const active = !m.leave_date;
+    return '<tr><td><div class="person"><span class="person-avatar">' + escapeHtml(initials || "JF") + '</span><span><strong>' + escapeHtml(name) + '</strong><small>Mitglied</small></span></div></td><td>' + escapeHtml(m.known_position || "—") + '</td><td>' + calculateAge(m.birth_date) + '</td><td>' + badge(active ? "Aktiv" : "Ausgeschieden", active ? "green" : "gray") + '</td><td>' + formatDate(m.join_date, { year: "numeric" }) + '</td>' + (withActions ? '<td><button class="secondary-btn" data-edit-member="' + m.id + '">Bearbeiten</button></td>' : '') + '</tr>';
+  }).join("");
+}
+function eventMeta(event) {
+  const time = formatTime(event.starts_at) + (event.ends_at ? "–" + formatTime(event.ends_at) : "");
+  return [formatDate(event.starts_at, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }), time, event.location].filter(Boolean).join(" · ");
+}
+function eventCards(list) {
+  if (!list.length) return '<div class="empty-note">Keine anstehenden Dienste oder Veranstaltungen vorhanden.</div>';
+  return list.map(event => {
+    const date = new Date(event.starts_at);
+    return '<div class="event"><div class="event-date"><strong>' + formatDate(event.starts_at, { day: "2-digit" }) + '</strong><small>' + formatDate(event.starts_at, { month: "short" }) + '</small></div><div class="event-info"><strong>' + escapeHtml(event.title) + '</strong><small>' + escapeHtml(eventMeta(event)) + '</small></div></div>';
+  }).join("");
+}
+function heading(kicker, title, description, action = "") {
+  return '<div class="page-heading"><div><div class="eyebrow">' + kicker + '</div><h1>' + title + '</h1><p>' + description + '</p></div>' + action + '</div>';
+}
+
+function dashboard() {
+  const active = members.filter(member => !member.leave_date).length;
+  return heading("ÜBERSICHT", "Dashboard", "Aktuelle Daten aus der gemeinsamen JUViS-Datenbank.") +
+    '<div class="stats-grid">' +
+    stat("Mitglieder gesamt", members.length, "Datensätze aus JUViS", "♙") +
+    stat("Aktive Mitglieder", active, "Ohne Austrittsdatum", "✓") +
+    stat("Anstehende Dienste", upcomingCount, "Nicht abgesagte Termine", "▤") +
+    stat("Anwesenheitseinträge", attendanceCount, "Gespeicherte Teilnahmen", "◷") +
+    '</div><div class="dashboard-grid"><div><section class="panel"><div class="panel-header"><h2>Mitgliederübersicht</h2><button class="subtle-link" data-go="members">Alle Mitglieder →</button></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>FUNKTION</th><th>ALTER</th><th>STATUS</th><th>SEIT</th></tr></thead><tbody>' +
+    memberRows(members.slice(0, 5)) +
+    '</tbody></table></div></section><section class="panel"><div class="panel-header"><h2>Direktzugriff</h2></div><div class="quick-grid"><button class="quick-action" data-go="attendance"><b>Anwesenheit ansehen</b><small>Gespeicherte Teilnahmen aufrufen</small></button><button class="quick-action" data-go="planning"><b>Dienstplanung öffnen</b><small>Bestehende Termine anzeigen</small></button><button class="quick-action" data-go="members"><b>Mitglieder verwalten</b><small>Gemeinsame Stammdaten aufrufen</small></button><button class="quick-action" data-go="reports"><b>Auswertungen ansehen</b><small>Auswertungsbereich öffnen</small></button></div></section></div>' +
+    '<div><section class="panel"><div class="panel-header"><h2>Anstehende Termine</h2><button class="subtle-link" data-go="planning">Alle Termine →</button></div><div class="event-list">' + eventCards(events.slice(0, 5)) + '</div></section><section class="panel"><div class="panel-header"><h2>Datenverbindung</h2></div><div class="notice notice-success">Verbunden mit dem bestehenden JUViS-Projekt. JF Manager liest dieselben Mitglieds- und Termindatensätze; es werden keine Kopien angelegt.</div></section></div></div>';
+}
+function membersView() {
+  const role = currentProfile?.role;
+  const canCreate = ['admin','jf_wart','jf_stellvertreter'].includes(role);
+  const canEdit = ['admin','leader','jf_wart','jf_stellvertreter','betreuer'].includes(role);
+  const action = canCreate ? '<button class="primary-btn" id="addMember">＋ Mitglied hinzufügen</button>' : '';
+  return heading("STAMMDATEN", "Mitglieder", "Mitgliederstammdaten direkt aus JUViS. Änderungen werden in den gemeinsamen Datensätzen gespeichert.", action) +
+    (canEdit ? '<section class="panel event-create-panel" id="memberEditor" hidden><div class="panel-header"><h2 id="memberEditorTitle">Mitglied anlegen</h2><button class="secondary-btn" type="button" id="cancelMemberEdit">Schließen</button></div><form id="memberForm" class="event-form"><input type="hidden" name="id">' +
+    '<label>Vorname<input name="first_name" required maxlength="100"></label><label>Nachname<input name="last_name" required maxlength="100"></label>' +
+    '<label>E-Mail<input name="email" type="email" maxlength="255"></label><label>Telefon<input name="phone" type="tel" maxlength="60"></label>' +
+    '<label>Geburtsdatum<input name="birth_date" type="date"></label><label>Eintrittsdatum<input name="join_date" type="date"></label>' +
+    '<label>Austrittsdatum<input name="leave_date" type="date"></label><label>Funktion<input name="known_position" maxlength="120" placeholder="z. B. Jugendfeuerwehrmitglied"></label>' +
+    '<label>Spindnummer<input name="locker_number" maxlength="40"></label><label class="event-form-wide">Bemerkungen<textarea name="notes" rows="3" maxlength="4000"></textarea></label>' +
+    '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveMemberButton">Mitglied speichern</button> <span id="memberFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
+    '<section class="panel"><div class="toolbar"><input class="search-input" id="memberSearch" placeholder="Mitglied suchen …" aria-label="Mitglied suchen"><select class="filter-select" id="positionFilter"><option value="">Alle Funktionen</option>' +
+    [...new Set(members.map(m => m.known_position).filter(Boolean))].sort().map(position => '<option value="' + escapeHtml(position) + '">' + escapeHtml(position) + '</option>').join("") +
+    '</select><select class="filter-select" id="statusFilter"><option value="">Alle Status</option><option value="active">Aktiv</option><option value="left">Ausgeschieden</option></select></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>FUNKTION</th><th>ALTER</th><th>STATUS</th><th>BEITRITT</th>' + (canEdit ? '<th>AKTION</th>' : '') + '</tr></thead><tbody id="memberTable">' +
+    memberRows(members, canEdit) + '</tbody></table></div><div class="stat-note" style="margin:10px">Live-Daten aus public.members · Bearbeitung gemäß JUViS-Rollenrechten</div></section>';
+}
+function planningView() {
+  const d = calendarDate;
+  const year = d.getFullYear(), month = d.getMonth();
+  const first = new Date(year, month, 1);
+  const start = new Date(year, month, 1 - ((first.getDay() + 6) % 7));
+  const days = Array.from({length:42}, (_,n) => new Date(start.getFullYear(), start.getMonth(), start.getDate()+n));
+  const monthEvents = allEvents.filter(e => {
+    const x = new Date(e.starts_at); return x.getFullYear() === year && x.getMonth() === month;
+  });
+  const cells = days.map(day => {
+    const dayEvents = monthEvents.filter(e => new Date(e.starts_at).toDateString() === day.toDateString());
+    return '<div class="calendar-day ' + (day.getMonth()===month?'':'outside-month') + (day.toDateString()===new Date().toDateString()?' today':'') + '">' +
+      '<div class="calendar-day-number">' + day.getDate() + '</div>' +
+      dayEvents.map(e => '<div class="calendar-event" title="' + escapeHtml(e.title) + ' · ' + formatTime(e.starts_at) + '"><strong>' + escapeHtml(e.title) + '</strong><small>' + formatTime(e.starts_at) + (e.location ? ' · '+escapeHtml(e.location) : '') + '</small></div>').join('') +
+      '</div>';
+  }).join('');
+  const canCreate = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
+  return heading("DIENSTVERWALTUNG", "Grafischer Dienstplan", "Monatsübersicht aller geplanten Dienste aus der gemeinsamen JUViS-Terminverwaltung.",
+    (canCreate ? '<button class="primary-btn" id="toggleEventForm">＋ Dienst anlegen</button>' : '')) +
+    '<section class="panel calendar-panel"><div class="calendar-toolbar"><button class="secondary-btn" id="calendarPrev">‹</button><strong>' +
+    new Intl.DateTimeFormat("de-DE",{month:"long",year:"numeric"}).format(d) +
+    '</strong><button class="secondary-btn" id="calendarNext">›</button><button class="subtle-link" id="calendarToday">Heute</button></div>' +
+    '<div class="calendar-grid calendar-weekdays">' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>'<div>'+x+'</div>').join('') + '</div>' +
+    '<div class="calendar-grid">' + cells + '</div></section>' +
+    (canCreate ? '<section class="panel event-create-panel" id="eventCreatePanel" hidden><div class="panel-header"><h2>Neuen Dienst erstellen</h2></div>' +
+      '<form id="eventCreateForm" class="event-form">' +
+      '<label>Bezeichnung<input name="title" required maxlength="160" placeholder="z. B. Übungsdienst"></label>' +
+      '<label>Datum<input name="date" type="date" required value="' + year+'-'+String(month+1).padStart(2,'0')+'-01"></label>' +
+      '<label>Beginn<input name="start" type="time" required value="18:00"></label>' +
+      '<label>Ende<input name="end" type="time"></label>' +
+      '<label>Ort<input name="location" maxlength="160" placeholder="Feuerwehrhaus"></label>' +
+      '<label class="event-form-wide">Beschreibung<textarea name="description" rows="3" maxlength="4000" placeholder="Weitere Informationen zum Dienst"></textarea></label>' +
+      '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveEventButton">Dienst speichern</button> <span id="eventFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
+    '<section class="panel"><div class="panel-header"><h2>Dienste im ausgewählten Monat</h2><span class="status gray">'+monthEvents.length+' Termine</span></div>' +
+    '<div class="event-list">' + eventCards(monthEvents.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))) + '</div></section>';
+}
+function attendanceRowsMarkup(list = attendanceRows) {
+  const labels = { present: "Anwesend", absent: "Abwesend", excused: "Entschuldigt", late: "Verspätet" };
+  return list.length ? list.map(row => {
+    const member = row.members ? [row.members.first_name, row.members.last_name].filter(Boolean).join(" ") : "—";
+    const event = row.events ? row.events.title : "—";
+    const status = row.status || "—";
+    const tone = status === "present" ? "green" : status === "excused" ? "amber" : "gray";
+    return '<tr><td>' + formatDate(row.created_at) + '</td><td>' + escapeHtml(event) + '</td><td>' + escapeHtml(member) + '</td><td>' + badge(labels[status] || status, tone) + '</td></tr>';
+  }).join("") : '<tr><td colspan="4">Keine Anwesenheitseinträge verfügbar.</td></tr>';
+}
+function attendanceView() {
+  return heading("DIENSTDOKUMENTATION", "Anwesenheit", "Zuletzt gespeicherte Anwesenheitseinträge aus JUViS.") +
+    '<section class="panel"><div class="panel-header"><h2>Letzte Einträge</h2><span class="status gray">Nur Anzeige</span></div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + attendanceRowsMarkup() + '</tbody></table></div></section>';
+}
+function canManageServiceBook() {
+  return ["admin","leader","jf_wart","jf_stellvertreter","betreuer"].includes(currentProfile?.role);
+}
+function serviceEventOptions(selected = "") {
+  return '<option value="">Dienst auswählen …</option>' + [...allEvents].sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).map(event =>
+    '<option value="' + event.id + '" ' + (event.id===selected?"selected":"") + '>' +
+    escapeHtml(formatDate(event.starts_at) + " · " + event.title) + '</option>'
+  ).join("");
+}
+function serviceBookEntriesView() {
+  const canEdit = canManageServiceBook();
+  const rows = serviceBookEntries.map(entry => [
+    formatDate(entry.events?.starts_at || entry.created_at),
+    escapeHtml(entry.events?.title || "—"),
+    escapeHtml(entry.entry || "—"),
+    ...(canEdit ? ['<button class="secondary-btn" data-edit-service-entry="' + entry.id + '">Bearbeiten</button>'] : [])
+  ]);
+  const editor = canEdit ? '<section class="panel event-create-panel" id="serviceEntryEditor" hidden><div class="panel-header"><h2 id="serviceEntryEditorTitle">Dienstbucheintrag erstellen</h2><button class="secondary-btn" type="button" id="cancelServiceEntry">Schließen</button></div><form id="serviceEntryForm" class="event-form"><input type="hidden" name="id"><label>Dienst<select name="event_id" required>' + serviceEventOptions() + '</select></label><label class="event-form-wide">Eintrag<textarea name="entry" rows="5" maxlength="8000" required placeholder="Was wurde beim Dienst durchgeführt oder besprochen?"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveServiceEntry">Eintrag speichern</button> <span id="serviceEntryMessage" class="stat-note" role="status"></span></div></form></section>' : "";
+  return heading("DIENSTBUCH", "Einträge", "Dienstbezogene Dokumentation erstellen und nachträglich bearbeiten.", canEdit ? '<button class="primary-btn" id="addServiceEntry">＋ Eintrag erstellen</button>' : '') +
+    editor + '<section class="panel"><div class="panel-header"><h2>Dienstbucheinträge</h2><span class="status gray">' + serviceBookEntries.length + ' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>DIENST</th><th>BEZEICHNUNG</th><th>DOKUMENTATION</th>' + (canEdit?'<th>AKTION</th>':'') + '</tr></thead><tbody>' +
+    (rows.length?rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="' + (canEdit?4:3) + '">Noch keine Dienstbucheinträge vorhanden.</td></tr>') +
+    '</tbody></table></div></section>';
+}
+function attendanceStatusButtons(memberId, selectedStatus = "") {
+  const choices = [["present","Anwesend"],["late","Verspätet"],["absent","Abwesend"],["excused","Entschuldigt"]];
+  return '<div class="attendance-choices" role="group" aria-label="Anwesenheitsstatus">' + choices.map(([value,label]) =>
+    '<button type="button" class="attendance-choice status-' + value + ' ' + (selectedStatus===value?'is-selected':'') + '" data-set-attendance="' + memberId + '" data-status="' + value + '" aria-pressed="' + String(selectedStatus===value) + '">' + label + '</button>'
+  ).join("") + '</div>';
+}
+function serviceBookAttendanceView() {
+  const canEdit=canManageServiceBook();
+  const selected = allEvents.find(event=>event.id===selectedAttendanceEventId);
+  const selectedRecords = selected ? attendanceRows.filter(row=>row.event_id===selected.id) : [];
+  const previousAbsences = selectedRecords.filter(row=>["absent","excused"].includes(row.status));
+  const absenceSummary = previousAbsences.length ? '<section class="notice notice-warning" style="margin:12px 0"><strong>Bereits erfasste Fehlzeiten für diesen Dienst ('+previousAbsences.length+')</strong><div style="display:grid;gap:6px;margin-top:8px">'+previousAbsences.map(row=>{
+    const name=[row.members?.first_name,row.members?.last_name].filter(Boolean).join(" ")||members.find(m=>m.id===row.member_id)?.first_name||"Unbekanntes Mitglied";
+    return '<div><strong>'+escapeHtml(name)+'</strong> · '+(row.status==="excused"?"Entschuldigt":"Abwesend")+(row.excuse_reason?' – '+escapeHtml(row.excuse_reason):'')+'</div>';
+  }).join("")+'</div></section>' : '<p class="stat-note">Für diesen Dienst sind bisher keine Fehlzeiten gespeichert.</p>';
+  const eventRows = selected && canEdit ? members.filter(member=>!member.leave_date).map(member=>{
+    const record=selectedRecords.find(row=>row.member_id===member.id);
+    const name=[member.first_name,member.last_name].filter(Boolean).join(" ");
+    return '<tr><td><strong>'+escapeHtml(name)+'</strong>'+(record?'<small style="display:block;color:var(--muted)">Bisher: '+escapeHtml(({present:"Anwesend",late:"Verspätet",absent:"Abwesend",excused:"Entschuldigt"}[record.status]||"Erfasst"))+'</small>':'<small style="display:block;color:var(--muted)">Noch nicht erfasst</small>')+'</td><td>'+attendanceStatusButtons(member.id,record?.status||"")+'</td><td><input class="search-input" data-attendance-reason="'+member.id+'" value="'+escapeHtml(record?.excuse_reason||"")+'" placeholder="Entschuldigungsgrund" maxlength="1000"></td><td><input class="search-input" data-attendance-notes="'+member.id+'" value="'+escapeHtml(record?.notes||"")+'" placeholder="Bemerkung" maxlength="2000"></td></tr>';
+  }).join("") : "";
+  const editor = selected && canEdit ? '<section class="panel"><div class="panel-header"><h2>Anwesenheit für ' + escapeHtml(selected.title) + '</h2><span class="status gray">' + members.filter(m=>!m.leave_date).length + ' aktive Mitglieder</span></div><p class="stat-note">' + escapeHtml(eventMeta(selected)) + '</p>'+absenceSummary+'<form id="serviceAttendanceForm"><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>STATUS</th><th>ENTSCHULDIGUNGSGRUND</th><th>BEMERKUNG</th></tr></thead><tbody>' + (eventRows||'<tr><td colspan="4">Keine aktiven Mitglieder vorhanden.</td></tr>') + '</tbody></table></div><div class="toolbar" style="justify-content:flex-end;margin-top:14px"><span id="serviceAttendanceMessage" class="stat-note" role="status"></span><button class="primary-btn" type="submit" id="completeAttendance">Anwesenheit speichern und abschließen</button></div></form></section>' : '<section class="panel"><div class="empty-note">Wähle einen Dienst aus, um die Anwesenheit der Mitglieder zu erfassen oder zu korrigieren.</div></section>';
+  return heading("DIENSTBUCH", "Anwesenheit", "Wähle einen Dienst und erfasse die Anwesenheit für alle aktiven Mitglieder.") +
+    (canEdit ? '<section class="panel"><label class="event-form">Dienst auswählen<select id="attendanceEventSelect">' + serviceEventOptions(selectedAttendanceEventId) + '</select></label></section>' + editor :
+    '<section class="panel"><div class="notice">Deine Rolle kann Anwesenheit ansehen, aber nicht bearbeiten.</div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + attendanceRowsMarkup() + '</tbody></table></div></section>');
+}
+function serviceBookAbsencesView() {
+  const canEdit=canManageServiceBook();
+  const absences=attendanceRows.filter(row=>["absent","excused"].includes(row.status));
+  const rows=absences.map(row=>{
+    const name=row.members?[row.members.first_name,row.members.last_name].filter(Boolean).join(" "):"—";
+    const statusChoices=[["absent","Unentschuldigt"],["excused","Entschuldigt"],["present","Anwesend"],["late","Verspätet"]];
+    const quickActions=canEdit?'<div class="attendance-choices">'+statusChoices.map(([value,label])=>'<button type="button" class="attendance-choice status-'+value+' '+(row.status===value?'is-selected':'')+'" data-quick-absence="'+row.id+'" data-status="'+value+'" aria-pressed="'+String(row.status===value)+'">'+label+'</button>').join("")+'</div>':'';
+    return '<tr><td>'+formatDate(row.events?.starts_at||row.created_at)+'</td><td>'+escapeHtml(row.events?.title||"—")+'</td><td>'+escapeHtml(name)+'</td><td>'+badge(({absent:"Unentschuldigt",excused:"Entschuldigt",present:"Anwesend",late:"Verspätet"}[row.status]||row.status),row.status==="excused"||row.status==="present"?"green":row.status==="late"?"blue":"amber")+'</td><td>'+escapeHtml(row.excuse_reason||row.notes||"—")+'</td>'+(canEdit?'<td>'+quickActions+' <button class="secondary-btn" data-edit-absence="'+row.id+'">Details</button></td>':'')+'</tr>';
+  }).join("")||'<tr><td colspan="'+(canEdit?6:5)+'">Keine Fehlzeiten vorhanden.</td></tr>';
+  return heading("DIENSTBUCH","Fehlzeiten","Fehlzeiten, Entschuldigungen und Begründungen bearbeiten.") +
+    '<section class="panel"><div class="panel-header"><h2>Erfasste Fehlzeiten</h2><div class="panel-actions"><span class="status gray">'+absences.length+' Einträge</span>'+(canEdit?'<button class="primary-btn" type="button" id="excuseAllAbsences">Alle Fehlzeiten entschuldigen</button>':'')+'</div></div><div class="table-wrap"><table><thead><tr><th>DIENSTDATUM</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th><th>BEGRÜNDUNG</th>'+(canEdit?'<th>AKTION</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>' +
+    (canEdit ? '<section class="panel event-create-panel" id="absenceEditor" hidden><div class="panel-header"><h2>Fehlzeit bearbeiten</h2><button class="secondary-btn" type="button" id="cancelAbsenceEdit">Schließen</button></div><form id="absenceForm" class="event-form"><input type="hidden" name="id"><label>Status<select name="status" required><option value="absent">Abwesend · unentschuldigt</option><option value="excused">Entschuldigt</option><option value="present">Anwesend</option><option value="late">Verspätet</option></select></label><label>Entschuldigungsgrund<input name="excuse_reason" maxlength="1000"></label><label class="event-form-wide">Bemerkung<textarea name="notes" rows="3" maxlength="2000"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit">Fehlzeit speichern</button> <span id="absenceMessage" class="stat-note" role="status"></span></div></form></section>' : '');
+}
+function serviceBookMemberEntriesView() {
+  const canEdit=canManageServiceBook();
+  const rows=serviceBookMemberNotes.map(note=>{
+    const name=[note.members?.first_name,note.members?.last_name].filter(Boolean).join(" ")||"—";
+    const sentiment=note.sentiment==="positive"?"Positiv":note.sentiment==="negative"?"Negativ":"—";
+    return '<tr><td>'+escapeHtml(name)+'</td><td>'+escapeHtml(note.events?.title||"—")+'</td><td>'+escapeHtml(note.note)+'</td><td>'+escapeHtml(sentiment)+'</td>'+(canEdit?'<td><button class="secondary-btn" data-edit-member-entry="'+note.id+'">Bearbeiten</button></td>':'')+'</tr>';
+  }).join("")||'<tr><td colspan="'+(canEdit?5:4)+'">Noch keine Einträge zu Mitgliedern vorhanden.</td></tr>';
+  const editor=canEdit?'<section class="panel event-create-panel" id="memberEntryEditor" hidden><div class="panel-header"><h2 id="memberEntryEditorTitle">Mitgliedereintrag erstellen</h2><button class="secondary-btn" type="button" id="cancelMemberEntry">Schließen</button></div><form id="memberEntryForm" class="event-form"><input type="hidden" name="id"><label>Mitglied<select name="member_id" required><option value="">Mitglied auswählen …</option>'+members.filter(m=>!m.leave_date).map(m=>'<option value="'+m.id+'">'+escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" "))+'</option>').join("")+'</select></label><label>Dienst<select name="event_id" required>'+serviceEventOptions()+'</select></label><label>Bewertung<select name="sentiment"><option value="">Keine Bewertung</option><option value="positive">Positiv</option><option value="negative">Negativ</option></select></label><label class="event-form-wide">Eintrag<textarea name="note" rows="5" maxlength="8000" required placeholder="Beobachtung, Entwicklung oder Rückmeldung zum Mitglied …"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit">Eintrag speichern</button> <span id="memberEntryMessage" class="stat-note" role="status"></span></div></form></section>':'';
+  return heading("DIENSTBUCH","Mitglieder-Einträge","Persönliche Einträge zu Mitgliedern ansehen, erstellen und bearbeiten.",canEdit?'<button class="primary-btn" id="addMemberEntry">＋ Mitgliedereintrag erstellen</button>':'')+editor+
+    '<section class="panel"><div class="panel-header"><h2>Mitgliedereinträge</h2><span class="status gray">'+serviceBookMemberNotes.length+' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>DIENST</th><th>EINTRAG</th><th>BEWERTUNG</th>'+(canEdit?'<th>AKTION</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>';
+}
+function tablePanel(title, headers, rows, empty = "Keine Datensätze vorhanden.") {
+  return '<section class="panel"><div class="panel-header"><h2>' + escapeHtml(title) + '</h2><span class="status gray">JUViS · Live</span></div><div class="table-wrap"><table><thead><tr>' + headers.map(h => h === "__CLOTHING_SELECT_ALL__" ? '<th><input type="checkbox" id="clothingSelectAll" aria-label="Alle Bekleidungsstücke auswählen" title="Alle auswählen"></th>' : '<th>' + escapeHtml(h) + '</th>').join("") + '</tr></thead><tbody>' +
+    (rows.length ? rows.map(row => '<tr>' + row.map(cell => '<td>' + cell + '</td>').join("") + '</tr>').join("") : '<tr><td colspan="' + headers.length + '">' + escapeHtml(empty) + '</td></tr>') +
+    '</tbody></table></div></section>';
+}
+function awardsView() {
+  const canManage = ['admin','jf_wart','jf_stellvertreter'].includes(currentProfile?.role);
+  const rows = awards.map(a => {
+    const name = [a.members?.first_name, a.members?.last_name].filter(Boolean).join(" ") || "—";
+    return [escapeHtml(name), escapeHtml(a.title), formatDate(a.awarded_on), escapeHtml(a.notes || "—"), ...(canManage ? ['<button class="secondary-btn" data-edit-award="' + a.id + '">Bearbeiten</button>'] : [])];
+  });
+  const options = members.map(m => '<option value="' + m.id + '">' + escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" ")) + '</option>').join("");
+  return heading("STAMMDATEN", "Auszeichnungen", "Ehrungen und Auszeichnungen der Mitglieder verwalten.", canManage ? '<button class="primary-btn" id="addAward">＋ Auszeichnung vergeben</button>' : '') +
+    (canManage ? '<section class="panel event-create-panel" id="awardEditor" hidden><div class="panel-header"><h2 id="awardEditorTitle">Auszeichnung vergeben</h2><button class="secondary-btn" type="button" id="cancelAwardEdit">Schließen</button></div><form id="awardForm" class="event-form"><input type="hidden" name="id"><label>Mitglied<select name="member_id" required>' + options + '</select></label><label>Auszeichnung<input name="title" required maxlength="180"></label><label>Datum<input name="awarded_on" type="date"></label><label class="event-form-wide">Bemerkung<textarea name="notes" rows="3" maxlength="2000"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit">Speichern</button> <span id="awardFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
+    tablePanel("Vergebene Auszeichnungen", ["MITGLIED", "AUSZEICHNUNG", "DATUM", "BEMERKUNG", ...(canManage ? ["AKTION"] : [])], rows);
+}
+function groupsView() {
+  const canManage = ['admin','leader','jf_wart','jf_stellvertreter','betreuer'].includes(currentProfile?.role);
+  const rows = serviceGroups.map(g => {
+    const linked = serviceGroupMembers.filter(x => x.group_id === g.id);
+    return [escapeHtml(g.name), escapeHtml(g.description || "—"), escapeHtml(linked.map(x => [x.members?.first_name,x.members?.last_name].filter(Boolean).join(" ")).filter(Boolean).join(", ") || "—"), badge(g.is_active ? "Aktiv" : "Inaktiv", g.is_active ? "green" : "gray"), ...(canManage ? ['<button class="secondary-btn" data-edit-group="' + g.id + '">Bearbeiten</button>'] : [])];
+  });
+  const memberOptions = members.map(m => '<option value="' + m.id + '">' + escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" ")) + '</option>').join("");
+  return heading("STAMMDATEN", "Dienstgruppen", "Dienstgruppen anlegen, bearbeiten und Mitglieder zuordnen.", canManage ? '<button class="primary-btn" id="addGroup">＋ Dienstgruppe erstellen</button>' : '') +
+    (canManage ? '<section class="panel event-create-panel" id="groupEditor" hidden><div class="panel-header"><h2 id="groupEditorTitle">Dienstgruppe erstellen</h2><button class="secondary-btn" type="button" id="cancelGroupEdit">Schließen</button></div><form id="groupForm" class="event-form"><input type="hidden" name="id"><label>Gruppenname<input name="name" required maxlength="120"></label><label>Status<select name="is_active"><option value="true">Aktiv</option><option value="false">Inaktiv</option></select></label><label class="event-form-wide">Beschreibung<textarea name="description" rows="2" maxlength="1500"></textarea></label><label class="event-form-wide">Mitglieder zuordnen<select name="member_ids" multiple size="7" style="min-height:150px">' + memberOptions + '</select><small>Mehrfachauswahl mit Strg (Windows) bzw. Cmd (Mac).</small></label><div class="event-form-wide"><button class="primary-btn" type="submit">Dienstgruppe speichern</button> <span id="groupFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
+    tablePanel("Dienstgruppen", ["GRUPPE", "BESCHREIBUNG", "MITGLIEDER", "STATUS", ...(canManage ? ["AKTION"] : [])], rows);
+}
+function lockersView() {
+  const canManage = ['admin','leader','jf_wart','jugendsprecher','betreuer'].includes(currentProfile?.role);
+  const rows = lockers.map(l => {
+    const assigned = members.filter(m => m.locker_number === l.locker_number).map(m => [m.first_name,m.last_name].filter(Boolean).join(" ")).join(", ");
+    const items = clothingItems.filter(x => x.locker_number === l.locker_number).map(x => x.item).join(", ");
+    return [escapeHtml(l.locker_number), escapeHtml(assigned || "Nicht zugeordnet"), escapeHtml(items || "—"), badge(l.is_active ? "Aktiv" : "Inaktiv", l.is_active ? "green" : "gray"), escapeHtml(l.notes || "—"), ...(canManage ? ['<button class="secondary-btn" data-edit-locker="' + l.id + '">Bearbeiten</button>'] : [])];
+  });
+  const findings = lockerFindings.map(x => [escapeHtml(x.locker_number || "—"), escapeHtml(x.finding_type || "—"), escapeHtml(x.description || "—"), escapeHtml(x.status || "—"), formatDate(x.created_at)]);
+  const inspections = lockerInspections.map(x => [formatDate(x.inspected_at), escapeHtml(x.status || "—"), formatDate(x.completed_at), escapeHtml(x.notes || "—")]);
+  return heading("STAMMDATEN", "Spindverwaltung", "Spinde, Mitgliedszuordnungen und Belegungen verwalten.", canManage ? '<button class="primary-btn" id="addLocker">＋ Spind anlegen</button>' : '') +
+    (canManage ? '<section class="panel event-create-panel" id="lockerEditor" hidden><div class="panel-header"><h2 id="lockerEditorTitle">Spind anlegen</h2><button class="secondary-btn" type="button" id="cancelLockerEdit">Schließen</button></div><form id="lockerForm" class="event-form"><input type="hidden" name="id"><label>Spindnummer<input name="locker_number" required maxlength="40"></label><label>Status<select name="is_active"><option value="true">Aktiv</option><option value="false">Inaktiv</option></select></label><label class="event-form-wide">Hinweise<textarea name="notes" rows="2" maxlength="1500"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit">Spind speichern</button> <span id="lockerFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
+    tablePanel("Spindbestand", ["SPIND", "MITGLIED", "AUSRÜSTUNG", "STATUS", "HINWEIS", ...(canManage ? ["AKTION"] : [])], rows) +
+    tablePanel("Prüffeststellungen", ["SPIND", "ART", "BESCHREIBUNG", "STATUS", "ERFASST"], findings) +
+    tablePanel("Spindprüfungen", ["PRÜFDATUM", "STATUS", "ABGESCHLOSSEN", "HINWEISE"], inspections);
+}
+function masterServicesView() {
+  const canManage = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
+  const rows = [...allEvents].sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), e.cancelled_at ? badge('Abgesagt','amber') : badge(new Date(e.starts_at) < new Date() ? 'Durchgeführt' : 'Geplant', new Date(e.starts_at) < new Date() ? 'gray' : 'green'), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
+  return heading("STAMMDATEN", "Dienste", "Alle gespeicherten Dienste und Termine aus der gemeinsamen JUViS-Terminverwaltung.", canManage ? '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>' : '') +
+    tablePanel("Alle Dienste", ["DATUM","DIENST","ZEIT","ORT","STATUS",...(canManage?["AKTION"]:[])], rows, "Noch keine Dienste vorhanden.") +
+    '<div class="stat-note">Hier werden sämtliche gespeicherten Dienste angezeigt – vergangene, zukünftige und abgesagte Termine.</div>';
+}
+function serviceListView() {
+  const canManage = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
+  const futureEvents = allEvents.filter(e => new Date(e.starts_at) >= new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+  const rows = futureEvents.map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at) + (e.ends_at ? "–" + formatTime(e.ends_at) : "")), escapeHtml(e.location || "—"), e.cancelled_at ? badge("Abgesagt", "amber") : badge("Geplant", "green"), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
+  const bookRows = serviceBookEntries.map(x => [formatDate(x.created_at), escapeHtml(x.events?.title || "—"), escapeHtml(x.entry || "—")]);
+  return heading("DIENSTVERWALTUNG", "Dienste", "Alle zukünftigen Dienste und Termine verwalten; Dienstjahre werden im eigenen Untermenü gepflegt.", canManage ? '<button class="primary-btn" data-open-planning>＋ Dienst anlegen</button>' : "") +
+    tablePanel("Zukünftige Dienste", ["DATUM", "BEZEICHNUNG", "ZEIT", "ORT", "STATUS", ...(canManage ? ["AKTION"] : [])], rows, "Keine zukünftigen Dienste vorhanden.") +
+    tablePanel("Dienstbuch-Einträge", ["ERFASST", "TERMIN", "DOKUMENTATION"], bookRows);
+}
+function serviceYearsView() {
+  const canManage = ["admin", "jf_wart", "jf_stellvertreter"].includes(currentProfile?.role);
+  const rows = serviceYears.map(x => [
+    escapeHtml(x.title || String(x.year)),
+    escapeHtml(String(x.year)),
+    badge(x.is_archived ? "Archiviert" : "Aktiv", x.is_archived ? "gray" : "green"),
+    ...(canManage ? ['<button class="secondary-btn" data-edit-service-year="' + escapeHtml(x.id) + '">Bearbeiten</button>'] : [])
+  ]);
+  return heading("DIENSTVERWALTUNG", "Dienstjahre", "Dienstjahre anlegen, Bezeichnungen ändern und abgeschlossene Jahre archivieren.",
+    canManage ? '<button class="primary-btn" id="addServiceYear">＋ Dienstjahr anlegen</button>' : "") +
+    (canManage ? '<section class="panel event-create-panel" id="serviceYearEditor" hidden><div class="panel-header"><h2 id="serviceYearEditorTitle">Dienstjahr anlegen</h2><button class="secondary-btn" type="button" id="cancelServiceYearEdit">Schließen</button></div><form id="serviceYearForm" class="event-form"><input type="hidden" name="id"><label>Jahr<input name="year" type="number" min="2000" max="2100" required></label><label>Bezeichnung<input name="title" maxlength="120" placeholder="z. B. Dienstjahr 2026"></label><label class="event-form-wide">Status<select name="is_archived"><option value="false">Aktiv</option><option value="true">Archiviert</option></select></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveServiceYearButton">Dienstjahr speichern</button> <span id="serviceYearFormMessage" class="stat-note" role="status"></span></div></form></section>' : "") +
+    tablePanel("Vorhandene Dienstjahre", ["BEZEICHNUNG", "JAHR", "STATUS", ...(canManage ? ["AKTION"] : [])], rows, "Noch keine Dienstjahre angelegt.");
+}
+function equipmentView() {
+  const rows = clothingItems.map(x => [escapeHtml(x.item), escapeHtml(x.size || "—"), escapeHtml(x.locker_number || "—"), escapeHtml(x.members ? [x.members.first_name,x.members.last_name].filter(Boolean).join(" ") : "—"), escapeHtml(x.status || "—"), escapeHtml(x.qr_code || "—")]);
+  const movementRows = clothingMovements.map(x => [formatDate(x.created_at), escapeHtml(x.clothing_item || "—"), escapeHtml(x.action || "—"), escapeHtml(x.previous_locker_number || "—"), escapeHtml(x.new_locker_number || "—"), escapeHtml(x.performed_by_label || "—")]);
+  return heading("ORGANISATION", "Material & Ausrüstung", "Ausrüstungsbestand und Bewegungsverlauf aus den bestehenden JUViS-Tabellen.") +
+    tablePanel("Ausrüstungsbestand", ["GEGENSTAND", "GRÖSSE", "SPIND", "MITGLIED", "STATUS", "QR-CODE"], rows) +
+    tablePanel("Materialbewegungen", ["DATUM", "GEGENSTAND", "VORGANG", "VORHERIGER SPIND", "NEUER SPIND", "ERFASST VON"], movementRows);
+}
+
+function clothingStatusLabel(status) {
+  return ({available:"Lager",issued:"Ausgegeben",cleaning:"Reinigung",defective:"Defekt",disposed:"Ausgemustert",not_at_fire_station:"Nicht im Feuerwehrhaus"})[String(status||"").toLowerCase()] || "Unbekannt";
+}
+function clothingStatusTone(status) {
+  return ({available:"green",issued:"blue",cleaning:"orange",defective:"red",disposed:"gray",not_at_fire_station:"gray"})[String(status||"").toLowerCase()] || "gray";
+}
+function clothingView() {
+  const canManage=["admin","leader","jf_wart","jf_stellvertreter","betreuer","jugendsprecher"].includes(currentProfile?.role);
+  const rows=clothingItems.map(x=>{const member=x.members?[x.members.first_name,x.members.last_name].filter(Boolean).join(" "):"—";return [canManage?'<input type="checkbox" class="clothing-select" value="'+escapeHtml(x.id)+'">':"",escapeHtml(String(x.id)),escapeHtml(x.item),escapeHtml(x.size||"—"),escapeHtml(member),escapeHtml(x.locker_number||"—"),badge(clothingStatusLabel(x.status),clothingStatusTone(x.status)),x.qr_code?'<button class="secondary-btn" data-show-clothing-code="'+escapeHtml(x.id)+'">Code anzeigen</button>':"Kein Code",...(canManage?['<button class="secondary-btn" data-edit-clothing="'+escapeHtml(x.id)+'">Bearbeiten</button>']:[])]});
+  const filters='<section class="panel"><div class="panel-header"><h2>Bestand durchsuchen und sortieren</h2><span class="status gray">'+clothingItems.length+' Einträge</span></div><div class="toolbar"><input class="search-input" id="clothingSearch" placeholder="Suche nach Name, ID, Barcode, Mitglied oder Spind …" aria-label="Bekleidung durchsuchen"><select class="filter-select" id="clothingStatusFilter"><option value="">Alle Status</option><option value="available">Lager</option><option value="issued">Ausgegeben</option><option value="cleaning">Reinigung</option><option value="defective">Defekt</option><option value="disposed">Ausgemustert</option><option value="not_at_fire_station">Nicht im Feuerwehrhaus</option></select><select class="filter-select" id="clothingSort"><option value="item">Sortieren: Name</option><option value="id">Sortieren: ID</option><option value="status">Sortieren: Status</option><option value="member">Sortieren: Mitglied</option><option value="size">Sortieren: Größe</option><option value="locker">Sortieren: Spind</option><option value="qr">Sortieren: Barcode</option></select><select class="filter-select" id="clothingSortDirection"><option value="asc">Aufsteigend (A–Z / 0–9)</option><option value="desc">Absteigend (Z–A / 9–0)</option></select></div><p class="stat-note" id="clothingResultCount">'+clothingItems.length+' Kleidungsstücke angezeigt</p></section>';
+  return heading("MODULE","Bekleidung","Bekleidungsbestand verwalten, durchsuchen, filtern und in frei wählbarer Reihenfolge sortieren.",canManage?'<button class="primary-btn" id="addClothing">＋ Bekleidung hinzufügen</button>':"")+
+  filters+
+  (canManage?'<section class="panel"><div class="panel-header"><h2>Ausgewählte Bekleidung ändern</h2><span id="clothingSelectionCount">0 ausgewählt</span></div><div class="toolbar"><label>Status für Auswahl<select id="bulkClothingStatus"><option value="">Aktion wählen …</option><option value="available">Lager</option><option value="issued">Ausgegeben</option><option value="cleaning">Reinigung</option><option value="defective">Defekt</option><option value="disposed">Ausgemustert</option><option value="not_at_fire_station">Nicht im Feuerwehrhaus</option></select></label><button class="primary-btn" id="applyClothingStatus" type="button" disabled>Status übernehmen</button></div><p id="bulkClothingMessage" class="stat-note" role="status">Wähle mindestens ein Kleidungsstück aus.</p></section>':"")+
+  (canManage?'<section class="panel event-create-panel" id="clothingEditor" hidden><div class="panel-header"><h2 id="clothingEditorTitle">Bekleidung hinzufügen</h2><button class="secondary-btn" type="button" id="cancelClothingEdit">Schließen</button></div><form id="clothingForm" class="event-form"><input type="hidden" name="id"><label>Bekleidungsstück<input name="item" required maxlength="160"></label><label>Größe<input name="size" maxlength="40"></label><label>Mitglied<select name="member_id"><option value="">Nicht zugeordnet</option>'+members.filter(m=>!m.leave_date).map(m=>'<option value="'+m.id+'">'+escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" "))+'</option>').join("")+'</select></label><label>Spindnummer<input name="locker_number" maxlength="40"></label><label>Status<select name="status"><option value="available">Lager</option><option value="issued">Ausgegeben</option><option value="cleaning">Reinigung</option><option value="defective">Defekt</option><option value="disposed">Ausgemustert</option><option value="not_at_fire_station">Nicht im Feuerwehrhaus</option></select></label><label>Code / Barcode-Wert<input name="qr_code" maxlength="255"></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveClothingButton">Bekleidung speichern</button><span id="clothingFormMessage" class="stat-note"></span></div></form></section>':"")+
+  tablePanel("Bekleidungsbestand",["__CLOTHING_SELECT_ALL__","ID","BEKLEIDUNG","GRÖSSE","MITGLIED","SPIND","STATUS","BARCODE",...(canManage?["AKTION"]:[])],rows,"Noch keine Bekleidungsstücke erfasst.").replace("<tbody>","<tbody id=\"clothingTableBody\">")+
+  '<div class="ticket-modal-backdrop" id="clothingCodePanel" hidden><section class="ticket-modal clothing-code-modal" role="dialog" aria-modal="true" aria-labelledby="clothingCodeTitle"><div class="ticket-modal-header"><div><div class="eyebrow">BEKLEIDUNG · CODE</div><h2 id="clothingCodeTitle">Bekleidungs-Barcode</h2></div><button class="secondary-btn" id="closeClothingCode" type="button">Schließen</button></div><div class="ticket-modal-content"><div class="barcode-preview"><svg id="clothingBarcode"></svg><p id="clothingCodeValue" class="stat-note"></p></div></div><div class="ticket-modal-footer"><button class="secondary-btn" type="button" id="printClothingBarcode">Barcode drucken</button><button class="primary-btn" type="button" id="closeClothingCodeBottom">Schließen</button></div></section></div>';
+}
+
+function clothingReportsView() {
   const canManage=["admin","jf_wart","jf_stellvertreter","betreuer"].includes(currentProfile?.role);
   return heading("MODULE","Bekleidungsanfragen","Eingegangene Meldungen zu Größe, Verlust und Beschädigung prüfen und bearbeiten.")+
-  "  '<section class=\"panel\"><div class=\"panel-header\"><div><h2>Bekleidungsmeldungen</h2><p class=\"stat-note\">Meldungen aus JF Digital zentral prüfen und bearbeiten.</p></div><span class=\"status gray\">'+clothingReports.filter(r=>r.status!==\"completed\").length+' offen</span></div><div class=\"table-wrap\"><table><thead><tr><th>GEMELDET</th><th>MITGLIED</th><th>KLEIDUNG</th><th>MELDUNG</th><th>STATUS</th><th>BEARBEITUNG</th></tr></thead><tbody>'+ (clothingReports.length?clothingReports.map(r=>{const name=[r.members?.first_name,r.members?.last_name].filter(Boolean).join(\" \")||\"—\";const reason=({too_small:\"Zu klein\",too_large:\"Zu groß\",lost:\"Verloren gegangen\",damaged:\"Beschädigt\"}[r.reason]||r.reason);const status=({new:\"Neu\",in_progress:\"In Bearbeitung\",completed:\"Erledigt\"}[r.status]||r.status);return '<tr><td>'+formatDate(r.created_at)+'</td><td>'+escapeHtml(name)+'</td><td>'+escapeHtml(r.clothing?.item||\"—\")+(r.clothing?.size?' · '+escapeHtml(r.clothing.size):\"\")+'</td><td><strong>'+escapeHtml(reason)+'</strong>'+(r.description?'<small style=\"display:block;color:var(--muted)\">'+escapeHtml(r.description)+'</small>':\"\")+'</td><td>'+badge(status,r.status===\"completed\"?\"green\":r.status===\"in_progress\"?\"blue\":\"amber\")+'</td><td>'+([\"admin\",\"jf_wart\",\"jf_stellvertreter\",\"betreuer\"].includes(currentProfile?.role)?'<button class=\"secondary-btn\" type=\"button\" data-edit-clothing-report=\"'+escapeHtml(r.id)+'\">Meldung bearbeiten</button>':\"Nur lesbar\")+'</td></tr>';}).join(\"\"):'<tr><td colspan=\"6\">Noch keine Bekleidungsmeldungen vorhanden.</td></tr>')+'</tbody></table></div></section>'+\n  '<div class=\"ticket-modal-backdrop\" id=\"clothingReportModal\" hidden><section class=\"ticket-modal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"clothingReportTitle\"><div class=\"ticket-modal-header\"><div><div class=\"eyebrow\">BEKLEIDUNG · MELDUNG</div><h2 id=\"clothingReportTitle\">Meldung bearbeiten</h2></div><button class=\"secondary-btn\" type=\"button\" id=\"closeClothingReport\">Schließen</button></div><form id=\"clothingReportForm\"><div class=\"ticket-modal-content\"><p id=\"clothingReportSummary\" class=\"stat-note\"></p><label>Status<select name=\"status\" required><option value=\"new\">Neu</option><option value=\"in_progress\">In Bearbeitung</option><option value=\"completed\">Erledigt</option></select></label><label style=\"display:block;margin-top:14px\">Bearbeitungsvermerk<textarea name=\"resolution_note\" rows=\"4\" maxlength=\"4000\" placeholder=\"z. B. Ersatz bestellt, neue Größe ausgegeben …\"></textarea></label><p id=\"clothingReportMessage\" class=\"stat-note\" role=\"status\"></p></div><div class=\"ticket-modal-footer\"><button class=\"secondary-btn\" type=\"button\" id=\"cancelClothingReport\">Abbrechen</button><button class=\"primary-btn\" type=\"submit\" id=\"saveClothingReport\">Änderungen speichern</button></div></form></section></div>'+\n"+
-  "";
+  "  '<section class=\"panel\"><div class=\"panel-header\"><div><h2>Bekleidungsmeldungen</h2><p class=\"stat-note\">Meldungen aus JF Digital zentral prüfen und bearbeiten.</p></div><span class=\"status gray\">'+clothingReports.filter(r=>r.status!==\"completed\").length+' offen</span></div><div class=\"table-wrap\"><table><thead><tr><th>GEMELDET</th><th>MITGLIED</th><th>KLEIDUNG</th><th>MELDUNG</th><th>STATUS</th><th>BEARBEITUNG</th></tr></thead><tbody>'+ (clothingReports.length?clothingReports.map(r=>{const name=[r.members?.first_name,r.members?.last_name].filter(Boolean).join(\" \")||\"—\";const reason=({too_small:\"Zu klein\",too_large:\"Zu groß\",lost:\"Verloren gegangen\",damaged:\"Beschädigt\"}[r.reason]||r.reason);const status=({new:\"Neu\",in_progress:\"In Bearbeitung\",completed:\"Erledigt\"}[r.status]||r.status);return '<tr><td>'+formatDate(r.created_at)+'</td><td>'+escapeHtml(name)+'</td><td>'+escapeHtml(r.clothing?.item||\"—\")+(r.clothing?.size?' · '+escapeHtml(r.clothing.size):\"\")+'</td><td><strong>'+escapeHtml(reason)+'</strong>'+(r.description?'<small style=\"display:block;color:var(--muted)\">'+escapeHtml(r.description)+'</small>':\"\")+'</td><td>'+badge(status,r.status===\"completed\"?\"green\":r.status===\"in_progress\"?\"blue\":\"amber\")+'</td><td>'+([\"admin\",\"jf_wart\",\"jf_stellvertreter\",\"betreuer\"].includes(currentProfile?.role)?'<button class=\"secondary-btn\" type=\"button\" data-edit-clothing-report=\"'+escapeHtml(r.id)+'\">Meldung bearbeiten</button>':\"Nur lesbar\")+'</td></tr>';}).join(\"\"):'<tr><td colspan=\"6\">Noch keine Bekleidungsmeldungen vorhanden.</td></tr>')+'</tbody></table></div></section>'+\n  '<div class=\"ticket-modal-backdrop\" id=\"clothingReportModal\" hidden><section class=\"ticket-modal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"clothingReportTitle\"><div class=\"ticket-modal-header\"><div><div class=\"eyebrow\">BEKLEIDUNG · MELDUNG</div><h2 id=\"clothingReportTitle\">Meldung bearbeiten</h2></div><button class=\"secondary-btn\" type=\"button\" id=\"closeClothingReport\">Schließen</button></div><form id=\"clothingReportForm\"><div class=\"ticket-modal-content\"><p id=\"clothingReportSummary\" class=\"stat-note\"></p><label>Status<select name=\"status\" required><option value=\"new\">Neu</option><option value=\"in_progress\">In Bearbeitung</option><option value=\"completed\">Erledigt</option></select></label><label style=\"display:block;margin-top:14px\">Bearbeitungsvermerk<textarea name=\"resolution_note\" rows=\"4\" maxlength=\"4000\" placeholder=\"z. B. Ersatz bestellt, neue Größe ausgegeben …\"></textarea></label><p id=\"clothingReportMessage\" class=\"stat-note\" role=\"status\"></p></div><div class=\"ticket-modal-footer\"><button class=\"secondary-btn\" type=\"button\" id=\"cancelClothingReport\">Abbrechen</button><button class=\"primary-btn\" type=\"submit\" id=\"saveClothingReport\">Änderungen speichern</button></div></form></section></div>'+\n"+;
 }
 
 function wireClothingReports() {
