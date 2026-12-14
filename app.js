@@ -529,6 +529,7 @@ function wireClothingReports() {
   document.getElementById("addClothingReport")?.addEventListener("click",()=>{
     if(!createForm||!createModal)return;
     createForm.reset();
+    if(clothingSelect){clothingSelect.innerHTML='<option value="">Zuerst Mitglied auswählen …</option>';clothingSelect.disabled=true;}
     document.getElementById("createClothingReportMessage").textContent="";
     createModal.hidden=false;
   });
