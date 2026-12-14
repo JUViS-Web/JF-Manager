@@ -144,7 +144,7 @@ let pinAssignments = [];
 const managerRoles = ["admin","leader","jf_wart","jf_stellvertreter","betreuer","jugendsprecher","stv_jugendsprecher"];
 const managerPermissionDefs = [
   ["dashboard","Startseite"],["members","Stammdaten"],["planning","Dienstverwaltung"],["attendance","Anwesenheit"],["serviceBook","Dienstbuch"],
-  ["equipment","Material & Ausrüstung"],["reports","Auswertungen"],["support","Support"],["chat","Chat"],
+  ["equipment","Material & Ausrüstung"],["reports","Auswertungen"],["support","Support"],["chat","Kommunikation"],
   ["admin.roles","Rechte & Rollen"],["admin.maintenance","Wartungsmodus"],["admin.accounts","Accounts"]
 ];
 const juvisAccountRoles = [
