@@ -1225,8 +1225,10 @@ async function wireMaintenancePeriods() {
       await wireMaintenancePeriods();
     }));
   }
-  if(cancel)cancel.addEventListener("click",resetEditor);
-  if(form)form.addEventListener("submit",async e=>{
+  if(form&&!form.dataset.maintenanceBound){
+    form.dataset.maintenanceBound="yes";
+    if(cancel)cancel.addEventListener("click",resetEditor);
+    form.addEventListener("submit",async e=>{
     e.preventDefault();
     const f=new FormData(form);
     const starts_at=new Date(f.get("starts_at")).toISOString(),ends_at=new Date(f.get("ends_at")).toISOString();
@@ -1240,7 +1242,8 @@ async function wireMaintenancePeriods() {
     if(result.error){if(msg)msg.textContent=(editId?"Änderungen":"Speichern")+" fehlgeschlagen: "+result.error.message;}
     else{resetEditor();if(msg)msg.textContent=editId?"Wartungszeitraum wurde aktualisiert.":"Wartungszeitraum wurde angelegt.";await wireMaintenancePeriods();}
     if(submit)submit.disabled=false;
-  });
+    });
+  }
 }
 
 function setFormValues(form, record) {
