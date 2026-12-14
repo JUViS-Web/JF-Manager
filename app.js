@@ -233,23 +233,23 @@ function heading(kicker, title, description, action = "") {
 
 function dashboard() {
   const active = members.filter(member => !member.leave_date).length;
-  return heading("ÜBERSICHT", "Dashboard", "Aktuelle Daten aus der gemeinsamen JUViS-Datenbank.") +
+  return heading("ÜBERSICHT", "Dashboard", "Aktuelle Daten aus der gemeinsamen JF Digital-Datenbank.") +
     '<div class="stats-grid">' +
-    stat("Mitglieder gesamt", members.length, "Datensätze aus JUViS", "♙") +
+    stat("Mitglieder gesamt", members.length, "Datensätze aus JF Digital", "♙") +
     stat("Aktive Mitglieder", active, "Ohne Austrittsdatum", "✓") +
     stat("Anstehende Dienste", upcomingCount, "Nicht abgesagte Termine", "▤") +
     stat("Anwesenheitseinträge", attendanceCount, "Gespeicherte Teilnahmen", "◷") +
     '</div><div class="dashboard-grid"><div><section class="panel"><div class="panel-header"><h2>Mitgliederübersicht</h2><button class="subtle-link" data-go="members">Alle Mitglieder →</button></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>FUNKTION</th><th>ALTER</th><th>STATUS</th><th>SEIT</th></tr></thead><tbody>' +
     memberRows(members.slice(0, 5)) +
     '</tbody></table></div></section><section class="panel"><div class="panel-header"><h2>Direktzugriff</h2></div><div class="quick-grid"><button class="quick-action" data-go="attendance"><b>Anwesenheit ansehen</b><small>Gespeicherte Teilnahmen aufrufen</small></button><button class="quick-action" data-go="planning"><b>Dienstplanung öffnen</b><small>Bestehende Termine anzeigen</small></button><button class="quick-action" data-go="members"><b>Mitglieder verwalten</b><small>Gemeinsame Stammdaten aufrufen</small></button><button class="quick-action" data-go="reports"><b>Auswertungen ansehen</b><small>Auswertungsbereich öffnen</small></button></div></section></div>' +
-    '<div><section class="panel"><div class="panel-header"><h2>Anstehende Termine</h2><button class="subtle-link" data-go="planning">Alle Termine →</button></div><div class="event-list">' + eventCards(events.slice(0, 5)) + '</div></section><section class="panel"><div class="panel-header"><h2>Datenverbindung</h2></div><div class="notice notice-success">Verbunden mit dem bestehenden JUViS-Projekt. JF Manager liest dieselben Mitglieds- und Termindatensätze; es werden keine Kopien angelegt.</div></section></div></div>';
+    '<div><section class="panel"><div class="panel-header"><h2>Anstehende Termine</h2><button class="subtle-link" data-go="planning">Alle Termine →</button></div><div class="event-list">' + eventCards(events.slice(0, 5)) + '</div></section><section class="panel"><div class="panel-header"><h2>Datenverbindung</h2></div><div class="notice notice-success">Verbunden mit dem bestehenden JF Digital-Projekt. JF Manager liest dieselben Mitglieds- und Termindatensätze; es werden keine Kopien angelegt.</div></section></div></div>';
 }
 function membersView() {
   const role = currentProfile?.role;
   const canCreate = ['admin','jf_wart','jf_stellvertreter'].includes(role);
   const canEdit = ['admin','leader','jf_wart','jf_stellvertreter','betreuer'].includes(role);
   const action = canCreate ? '<button class="primary-btn" id="addMember">＋ Mitglied hinzufügen</button>' : '';
-  return heading("STAMMDATEN", "Mitglieder", "Mitgliederstammdaten direkt aus JUViS. Änderungen werden in den gemeinsamen Datensätzen gespeichert.", action) +
+  return heading("STAMMDATEN", "Mitglieder", "Mitgliederstammdaten direkt aus JF Digital. Änderungen werden in den gemeinsamen Datensätzen gespeichert.", action) +
     (canEdit ? '<section class="panel event-create-panel" id="memberEditor" hidden><div class="panel-header"><h2 id="memberEditorTitle">Mitglied anlegen</h2><button class="secondary-btn" type="button" id="cancelMemberEdit">Schließen</button></div><form id="memberForm" class="event-form"><input type="hidden" name="id">' +
     '<label>Vorname<input name="first_name" required maxlength="100"></label><label>Nachname<input name="last_name" required maxlength="100"></label>' +
     '<label>E-Mail<input name="email" type="email" maxlength="255"></label><label>Telefon<input name="phone" type="tel" maxlength="60"></label>' +
@@ -260,7 +260,7 @@ function membersView() {
     '<section class="panel"><div class="toolbar"><input class="search-input" id="memberSearch" placeholder="Mitglied suchen …" aria-label="Mitglied suchen"><select class="filter-select" id="positionFilter"><option value="">Alle Funktionen</option>' +
     [...new Set(members.map(m => m.known_position).filter(Boolean))].sort().map(position => '<option value="' + escapeHtml(position) + '">' + escapeHtml(position) + '</option>').join("") +
     '</select><select class="filter-select" id="statusFilter"><option value="">Alle Status</option><option value="active">Aktiv</option><option value="left">Ausgeschieden</option></select></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>FUNKTION</th><th>ALTER</th><th>STATUS</th><th>BEITRITT</th>' + (canEdit ? '<th>AKTION</th>' : '') + '</tr></thead><tbody id="memberTable">' +
-    memberRows(members, canEdit) + '</tbody></table></div><div class="stat-note" style="margin:10px">Live-Daten aus public.members · Bearbeitung gemäß JUViS-Rollenrechten</div></section>';
+    memberRows(members, canEdit) + '</tbody></table></div><div class="stat-note" style="margin:10px">Live-Daten aus public.members · Bearbeitung gemäß JF Digital-Rollenrechten</div></section>';
 }
 function planningView() {
   const d = calendarDate;
@@ -279,7 +279,7 @@ function planningView() {
       '</div>';
   }).join('');
   const canCreate = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
-  return heading("DIENSTVERWALTUNG", "Grafischer Dienstplan", "Monatsübersicht aller geplanten Dienste aus der gemeinsamen JUViS-Terminverwaltung.",
+  return heading("DIENSTVERWALTUNG", "Grafischer Dienstplan", "Monatsübersicht aller geplanten Dienste aus der gemeinsamen JF Digital-Terminverwaltung.",
     (canCreate ? '<button class="primary-btn" id="toggleEventForm">＋ Dienst anlegen</button>' : '')) +
     '<section class="panel calendar-panel"><div class="calendar-toolbar"><button class="secondary-btn" id="calendarPrev">‹</button><strong>' +
     new Intl.DateTimeFormat("de-DE",{month:"long",year:"numeric"}).format(d) +
@@ -309,7 +309,7 @@ function attendanceRowsMarkup(list = attendanceRows) {
   }).join("") : '<tr><td colspan="4">Keine Anwesenheitseinträge verfügbar.</td></tr>';
 }
 function attendanceView() {
-  return heading("DIENSTDOKUMENTATION", "Anwesenheit", "Zuletzt gespeicherte Anwesenheitseinträge aus JUViS.") +
+  return heading("DIENSTDOKUMENTATION", "Anwesenheit", "Zuletzt gespeicherte Anwesenheitseinträge aus JF Digital.") +
     '<section class="panel"><div class="panel-header"><h2>Letzte Einträge</h2><span class="status gray">Nur Anzeige</span></div><div class="table-wrap"><table><thead><tr><th>ERFASST</th><th>DIENST</th><th>MITGLIED</th><th>STATUS</th></tr></thead><tbody>' + attendanceRowsMarkup() + '</tbody></table></div></section>';
 }
 function canManageServiceBook() {
@@ -385,7 +385,7 @@ function serviceBookMemberEntriesView() {
     '<section class="panel"><div class="panel-header"><h2>Mitgliedereinträge</h2><span class="status gray">'+serviceBookMemberNotes.length+' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>DIENST</th><th>EINTRAG</th><th>BEWERTUNG</th>'+(canEdit?'<th>AKTION</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>';
 }
 function tablePanel(title, headers, rows, empty = "Keine Datensätze vorhanden.") {
-  return '<section class="panel"><div class="panel-header"><h2>' + escapeHtml(title) + '</h2><span class="status gray">JUViS · Live</span></div><div class="table-wrap"><table><thead><tr>' + headers.map(h => h === "__CLOTHING_SELECT_ALL__" ? '<th><input type="checkbox" id="clothingSelectAll" aria-label="Alle Bekleidungsstücke auswählen" title="Alle auswählen"></th>' : '<th>' + escapeHtml(h) + '</th>').join("") + '</tr></thead><tbody>' +
+  return '<section class="panel"><div class="panel-header"><h2>' + escapeHtml(title) + '</h2><span class="status gray">JF Digital · Live</span></div><div class="table-wrap"><table><thead><tr>' + headers.map(h => h === "__CLOTHING_SELECT_ALL__" ? '<th><input type="checkbox" id="clothingSelectAll" aria-label="Alle Bekleidungsstücke auswählen" title="Alle auswählen"></th>' : '<th>' + escapeHtml(h) + '</th>').join("") + '</tr></thead><tbody>' +
     (rows.length ? rows.map(row => '<tr>' + row.map(cell => '<td>' + cell + '</td>').join("") + '</tr>').join("") : '<tr><td colspan="' + headers.length + '">' + escapeHtml(empty) + '</td></tr>') +
     '</tbody></table></div></section>';
 }
@@ -429,7 +429,7 @@ function lockersView() {
 function masterServicesView() {
   const canManage = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
   const rows = [...allEvents].sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), e.cancelled_at ? badge('Abgesagt','amber') : badge(new Date(e.starts_at) < new Date() ? 'Durchgeführt' : 'Geplant', new Date(e.starts_at) < new Date() ? 'gray' : 'green'), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
-  return heading("STAMMDATEN", "Dienste", "Alle gespeicherten Dienste und Termine aus der gemeinsamen JUViS-Terminverwaltung.", canManage ? '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>' : '') +
+  return heading("STAMMDATEN", "Dienste", "Alle gespeicherten Dienste und Termine aus der gemeinsamen JF Digital-Terminverwaltung.", canManage ? '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>' : '') +
     tablePanel("Alle Dienste", ["DATUM","DIENST","ZEIT","ORT","STATUS",...(canManage?["AKTION"]:[])], rows, "Noch keine Dienste vorhanden.") +
     '<div class="stat-note">Hier werden sämtliche gespeicherten Dienste angezeigt – vergangene, zukünftige und abgesagte Termine.</div>';
 }
@@ -458,7 +458,7 @@ function serviceYearsView() {
 function equipmentView() {
   const rows = clothingItems.map(x => [escapeHtml(x.item), escapeHtml(x.size || "—"), escapeHtml(x.locker_number || "—"), escapeHtml(x.members ? [x.members.first_name,x.members.last_name].filter(Boolean).join(" ") : "—"), escapeHtml(x.status || "—"), escapeHtml(x.qr_code || "—")]);
   const movementRows = clothingMovements.map(x => [formatDate(x.created_at), escapeHtml(x.clothing_item || "—"), escapeHtml(x.action || "—"), escapeHtml(x.previous_locker_number || "—"), escapeHtml(x.new_locker_number || "—"), escapeHtml(x.performed_by_label || "—")]);
-  return heading("ORGANISATION", "Material & Ausrüstung", "Ausrüstungsbestand und Bewegungsverlauf aus den bestehenden JUViS-Tabellen.") +
+  return heading("ORGANISATION", "Material & Ausrüstung", "Ausrüstungsbestand und Bewegungsverlauf aus den bestehenden JF Digital-Tabellen.") +
     tablePanel("Ausrüstungsbestand", ["GEGENSTAND", "GRÖSSE", "SPIND", "MITGLIED", "STATUS", "QR-CODE"], rows) +
     tablePanel("Materialbewegungen", ["DATUM", "GEGENSTAND", "VORGANG", "VORHERIGER SPIND", "NEUER SPIND", "ERFASST VON"], movementRows);
 }
@@ -601,12 +601,12 @@ function documentsView() {
     const url = safeExternalUrl(d.url);
     return [escapeHtml(d.title), escapeHtml(d.description || "—"), escapeHtml(d.audience || "—"), formatDate(d.created_at), url ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">Öffnen</a>' : "—"];
   });
-  return heading("ORGANISATION", "Dokumente", "Dokumente aus public.documents. Die Sichtbarkeit richtet sich nach der in JUViS hinterlegten Zielgruppe.") +
+  return heading("ORGANISATION", "Dokumente", "Dokumente aus public.documents. Die Sichtbarkeit richtet sich nach der in JF Digital hinterlegten Zielgruppe.") +
     tablePanel("Dokumentenablage", ["TITEL", "BESCHREIBUNG", "ZIELGRUPPE", "ERSTELLT", "LINK"], rows);
 }
 function reportsView() {
   return heading("AUSWERTUNGEN", "Auswertungen", "Statistiken zu Mitgliedern, Diensten und Anwesenheit aus bis zu 1.000 zuletzt geladenen Anwesenheitseinträgen erstellen und als PDF ausgeben.") +
-    '<section class="panel"><div class="panel-header"><h2>Auswertung konfigurieren</h2><span class="status gray">Live-Daten aus JUViS</span></div><div class="event-form">' +
+    '<section class="panel"><div class="panel-header"><h2>Auswertung konfigurieren</h2><span class="status gray">Live-Daten aus JF Digital</span></div><div class="event-form">' +
     '<label>Thema<select id="reportType"><option value="overview">Gesamtübersicht</option><option value="attendance">Anwesenheit und Fehlzeiten</option><option value="members">Mitgliederentwicklung</option><option value="services">Dienste und Dienststunden</option><option value="participation">Beteiligung je Mitglied</option><option value="awards">Auszeichnungen</option></select></label>' +
     '<label>Von<input id="reportFrom" type="date"></label><label>Bis<input id="reportTo" type="date"></label>' +
     '<label>Mitglied<select id="reportMember"><option value="">Alle Mitglieder</option>' + members.map(m=>'<option value="' + escapeHtml(m.id) + '">' + escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" ")) + '</option>').join("") + '</select></label>' +
@@ -700,14 +700,14 @@ function accountsView() {
   const roleOptions = '<option value="" selected disabled>Rolle auswählen …</option>' + juvisAccountRoles.filter(([key])=>key!=="leader").map(([key,label])=>'<option value="' + key + '">' + label + '</option>').join("");
   const eligible = profiles.filter(p => managerRoles.includes(p.role) && p.is_active !== false);
   const pinOptions = eligible.map(p => '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.display_name || p.username || p.id) + ' · ' + escapeHtml(p.role) + '</option>').join("");
-  return heading("ADMINISTRATION","Accounts & Zugänge","JUViS-Benutzerkonten erstellen, aktivieren, deaktivieren und löschen. Ein JF-Manager-Zugang wird nur mit ausdrücklicher Freigabe und persönlichem PIN eingerichtet.") +
-    '<section class="panel"><div class="panel-header"><h2>Neues JF-Digital-Konto erstellen</h2><span class="status gray">JUViS-Konto</span></div>' +
+  return heading("ADMINISTRATION","Accounts & Zugänge","JF Digital-Benutzerkonten erstellen, aktivieren, deaktivieren und löschen. Ein JF-Manager-Zugang wird nur mit ausdrücklicher Freigabe und persönlichem PIN eingerichtet.") +
+    '<section class="panel"><div class="panel-header"><h2>Neues JF-Digital-Konto erstellen</h2><span class="status gray">JF Digital-Konto</span></div>' +
     '<form id="accountCreateForm" class="event-form">' +
     '<label>Anzeigename<input name="display_name" required minlength="2" maxlength="100" placeholder="Vorname Nachname"></label>' +
     '<label>Benutzername<input name="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]+" placeholder="benutzername"></label>' +
     '<label>E-Mail-Adresse<input name="email" type="email" required maxlength="254"></label>' +
     '<label>Startpasswort<input name="password" type="password" required minlength="10" maxlength="256" autocomplete="new-password"></label>' +
-    '<label>JUViS-Rolle<select name="role" id="accountRole" required>' + roleOptions + '</select></label>' +
+    '<label>JF Digital-Rolle<select name="role" id="accountRole" required>' + roleOptions + '</select></label>' +
     '<label id="accountMemberField">Mitglied zuordnen<select name="member_id" id="accountMember"><option value="">Mitglied auswählen …</option>' + memberOptions + '</select></label>' +
     '<label id="accountChildrenField" class="event-form-wide" hidden>Zu betreuende Mitglieder (Mehrfachauswahl)<select name="child_member_ids" id="accountChildren" multiple size="5">' + memberOptions + '</select></label>' +
     '<div class="event-form-wide notice">JF Manager ist standardmäßig nicht freigeschaltet. Für einen zusätzlichen Zugang muss die Freigabe ausdrücklich aktiviert und ein persönlicher PIN vergeben werden.</div>' +
@@ -813,15 +813,15 @@ function wireAccountsManagement() {
     if(roleValue==="erziehungsberechtigte"&&!childIds.length){message.textContent="Bitte mindestens ein Kind zuordnen.";return;}
     if(managerEnabled&&!/^[\p{L}\p{N}]{4,12}$/u.test(managerPin)){message.textContent="Für die JF-Manager-Freigabe ist ein PIN mit 4–12 Buchstaben oder Zahlen erforderlich.";return;}
     const payload={email:String(f.get("email")||"").trim(),username:String(f.get("username")||"").trim(),display_name:String(f.get("display_name")||"").trim(),password:String(f.get("password")||""),role:roleValue,member_id:memberId||null,child_member_ids:childIds};
-    button.disabled=true;message.textContent="JUViS-Benutzerkonto wird erstellt …";
+    button.disabled=true;message.textContent="JF Digital-Benutzerkonto wird erstellt …";
     try{
       const {data,error}=await supabase.functions.invoke("juvis-admin-create-user",{body:payload});
       if(error||!data?.success)throw new Error(data?.error||error?.message||"Konto konnte nicht erstellt werden.");
       if(managerEnabled){
         const {data:pinData,error:pinError}=await supabase.functions.invoke("jf-manager-pin-auth",{body:{action:"set_pin",user_id:data.user_id,pin:managerPin}});
-        if(pinError||!pinData?.success)throw new Error("JUViS-Konto wurde erstellt, aber der JF-Manager-PIN konnte nicht eingerichtet werden: "+(pinData?.error||pinError?.message||"Unbekannter Fehler"));
+        if(pinError||!pinData?.success)throw new Error("JF Digital-Konto wurde erstellt, aber der JF-Manager-PIN konnte nicht eingerichtet werden: "+(pinData?.error||pinError?.message||"Unbekannter Fehler"));
       }
-      form.reset();updateFields();message.textContent=managerEnabled?"Konto erstellt und JF Manager ausdrücklich freigeschaltet.":"JUViS-Konto erstellt. JF Manager bleibt gesperrt, bis Freigabe und PIN eingerichtet werden.";
+      form.reset();updateFields();message.textContent=managerEnabled?"Konto erstellt und JF Manager ausdrücklich freigeschaltet.":"JF Digital-Konto erstellt. JF Manager bleibt gesperrt, bis Freigabe und PIN eingerichtet werden.";
       await loadData();await refreshAccountList();await refreshPinAssignments();
     }catch(error){message.textContent="Fehler: "+error.message;await refreshAccountList();}
     finally{button.disabled=false;}
@@ -892,13 +892,13 @@ function rolesView() {
       const checked = role === "admin" || row?.enabled === true;
       return '<td><label class="role-permission-cell" title="' + escapeHtml(label) + '"><input type="checkbox" data-role-permission="' + escapeHtml(role + ":" + key) + '" ' + (checked ? "checked" : "") + (role === "admin" || key.startsWith("admin.") ? " disabled" : "") + ' aria-label="' + escapeHtml(labels[role] || role) + ' – ' + escapeHtml(label) + '"></label></td>';
     }).join("") + '</tr>').join("");
-  return heading("ADMINISTRATION","Rechte & Rollen","Lege fest, welche Bereiche des JF Managers für die einzelnen JUViS-Rollen sichtbar und aufrufbar sind.") +
-    '<section class="panel"><div class="panel-header"><h2>Modulberechtigungen</h2><span class="status gray">JUViS-Rolle · JF Manager</span></div><p class="stat-note">Die JUViS-Rolle bleibt unverändert. Diese Matrix steuert zusätzlich den Modulzugriff im JF Manager. Administratoren behalten immer Vollzugriff.</p><form id="rolePermissionsForm"><div class="table-wrap"><table class="permissions-table"><thead><tr><th>ROLLE</th>' +
+  return heading("ADMINISTRATION","Rechte & Rollen","Lege fest, welche Bereiche des JF Managers für die einzelnen JF Digital-Rollen sichtbar und aufrufbar sind.") +
+    '<section class="panel"><div class="panel-header"><h2>Modulberechtigungen</h2><span class="status gray">JF Digital-Rolle · JF Manager</span></div><p class="stat-note">Die JF Digital-Rolle bleibt unverändert. Diese Matrix steuert zusätzlich den Modulzugriff im JF Manager. Administratoren behalten immer Vollzugriff.</p><form id="rolePermissionsForm"><div class="table-wrap"><table class="permissions-table"><thead><tr><th>ROLLE</th>' +
     managerPermissionDefs.map(([,label])=>'<th>' + escapeHtml(label) + '</th>').join("") +
     '</tr></thead><tbody>' + rows + '</tbody></table></div><div class="toolbar" style="justify-content:flex-end;margin-top:14px"><span id="rolePermissionsMessage" class="stat-note" role="status"></span><button class="primary-btn" type="submit">Rechte speichern</button></div></form></section>';
 }
 function chatView() {
-  return heading("KOMMUNIKATION", "Chat", "Einzel- und Gruppenunterhaltungen aus JF Digital. Nachrichten werden gemeinsam in JUViS gespeichert und in Echtzeit synchronisiert.") +
+  return heading("KOMMUNIKATION", "Chat", "Einzel- und Gruppenunterhaltungen aus JF Digital. Nachrichten werden gemeinsam in JF Digital gespeichert und in Echtzeit synchronisiert.") +
     '<div class="messenger-layout" id="messengerLayout">' +
       '<aside class="panel messenger-sidebar">' +
         '<div class="messenger-section-heading"><h2>Unterhaltungen</h2><button type="button" class="secondary-btn" id="refreshMessenger" aria-label="Chat aktualisieren">↻</button></div>' +
@@ -993,7 +993,7 @@ function simpleView(view) {
     settings: ["KONFIGURATION", "Einstellungen", "Einstellungen für den JF Manager."]
   };
   const data = defaults[view] || ["BEREICH", titles[view] || view, "Dieser Bereich wird schrittweise an die gemeinsame Datenbasis angeschlossen."];
-  return heading(data[0], data[1], data[2]) + '<section class="panel"><div class="empty-note">Das Modul ist vorbereitet. Die Datenanbindung erfolgt auf Basis der bereits vorhandenen JUViS-Tabellen – ohne parallele Datenspeicherung.</div></section>';
+  return heading(data[0], data[1], data[2]) + '<section class="panel"><div class="empty-note">Das Modul ist vorbereitet. Die Datenanbindung erfolgt auf Basis der bereits vorhandenen JF Digital-Tabellen – ohne parallele Datenspeicherung.</div></section>';
 }
 function organisationView() {
   return heading("ORGANISATION", "Organisation", "Material, Auswertungen und organisatorische Ressourcen.") +
@@ -1017,7 +1017,7 @@ function moduleView(view) {
   };
   const title = moduleNames[view] || titles[view] || view;
   return heading("JF MANAGER · " + (titles[currentSection] || "BEREICH").toUpperCase(), title, descriptions[view] || "Dieser Bereich wird vorbereitet.") +
-    '<section class="panel"><div class="panel-header"><h2>' + escapeHtml(title) + '</h2><span class="status gray">Modul vorbereitet</span></div><div class="empty-note">Die Datenstruktur wird vor der Aktivierung mit den bestehenden JUViS-Tabellen und Berechtigungen abgeglichen.</div></section>';
+    '<section class="panel"><div class="panel-header"><h2>' + escapeHtml(title) + '</h2><span class="status gray">Modul vorbereitet</span></div><div class="empty-note">Die Datenstruktur wird vor der Aktivierung mit den bestehenden JF Digital-Tabellen und Berechtigungen abgeglichen.</div></section>';
 }
 const sectionMenuIcons = {
   members: '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 9h16M4 13h16M4 17h16M8 5v14M12 5v14M16 5v14"/>',
@@ -1676,7 +1676,7 @@ async function initializeSession(session) {
     const { data: profile, error } = await supabase.from("profiles").select("display_name,role,username,is_active").eq("id", session.user.id).maybeSingle();
     if (error) throw error;
     if (!profile || profile.is_active === false) {
-      await supabase.auth.signOut(); activeUserId = null; showAuth("Dieses JUViS-Benutzerkonto ist deaktiviert."); return;
+      await supabase.auth.signOut(); activeUserId = null; showAuth("Dieses JF Digital-Benutzerkonto ist deaktiviert."); return;
     }
     if (!allowedRoles.includes(profile.role)) {
       await supabase.auth.signOut();
