@@ -488,9 +488,13 @@ function clothingReportsView() {
     const status=({new:"Neu",in_progress:"In Bearbeitung",completed:"Erledigt"}[r.status]||r.status);
     return '<tr><td>'+formatDate(r.created_at)+'</td><td>'+escapeHtml(name)+'</td><td>'+escapeHtml(r.clothing?.item||"—")+(r.clothing?.size?' · '+escapeHtml(r.clothing.size):"")+'</td><td><strong>'+escapeHtml(reason)+'</strong>'+(r.description?'<small style="display:block;color:var(--muted)">'+escapeHtml(r.description)+'</small>':"")+'</td><td>'+badge(status,r.status==="completed"?"green":r.status==="in_progress"?"blue":"amber")+'</td><td>'+(canManage?'<button class="secondary-btn" type="button" data-edit-clothing-report="'+escapeHtml(r.id)+'">Meldung bearbeiten</button>':"Nur lesbar")+'</td></tr>';
   }).join("");
-  return heading("MODULE","Bekleidungsanfragen","Eingegangene Meldungen zu Größe, Verlust und Beschädigung prüfen und bearbeiten.")+
-    '<section class="panel"><div class="panel-header"><div><h2>Eingegangene Anfragen</h2><p class="stat-note">Alle Meldungen aus JF Digital zentral prüfen und bearbeiten.</p></div><span class="status gray">'+clothingReports.filter(r=>r.status!=="completed").length+' offen</span></div><div class="table-wrap"><table><thead><tr><th>GEMELDET</th><th>MITGLIED</th><th>KLEIDUNG</th><th>MELDUNG</th><th>STATUS</th><th>BEARBEITUNG</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">Noch keine Bekleidungsanfragen vorhanden.</td></tr>')+'</tbody></table></div></section>'+
-    (canManage?'<div class="ticket-modal-backdrop" id="clothingReportModal" hidden><section class="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="clothingReportTitle"><div class="ticket-modal-header"><div><div class="eyebrow">BEKLEIDUNGSANFRAGE</div><h2 id="clothingReportTitle">Anfrage bearbeiten</h2></div><button class="secondary-btn" type="button" id="closeClothingReport">Schließen</button></div><form id="clothingReportForm"><div class="ticket-modal-content"><p id="clothingReportSummary" class="stat-note"></p><label>Status<select name="status" required><option value="new">Neu</option><option value="in_progress">In Bearbeitung</option><option value="completed">Erledigt</option></select></label><label style="display:block;margin-top:14px">Bearbeitungsvermerk<textarea name="resolution_note" rows="4" maxlength="4000" placeholder="z. B. Ersatz bestellt, neue Größe ausgegeben …"></textarea></label><p id="clothingReportMessage" class="stat-note" role="status"></p></div><div class="ticket-modal-footer"><button class="secondary-btn" type="button" id="cancelClothingReport">Abbrechen</button><button class="primary-btn" type="submit" id="saveClothingReport">Änderungen speichern</button></div></form></section></div>':"");
+  const createAction=canManage?'<button class="primary-btn" type="button" id="addClothingReport">＋ Anfrage erstellen</button>':"";
+  const memberOptions=members.filter(m=>!m.leave_date).map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" "))+'</option>').join("");
+  const clothingOptions=clothingItems.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.item)+(c.size?' · '+escapeHtml(c.size):"")+'</option>').join("");
+  return heading("MODULE","Bekleidungsanfragen","Eingegangene Meldungen zu Größe, Verlust und Beschädigung prüfen und bearbeiten.",createAction)+
+    '<section class="panel clothing-reports-panel"><div class="panel-header clothing-reports-header"><div><h2>Eingegangene Anfragen</h2><p>Alle Meldungen aus JF Digital zentral prüfen und bearbeiten.</p></div><span class="status gray">'+clothingReports.filter(r=>r.status!=="completed").length+' offen</span></div><div class="table-wrap"><table><thead><tr><th>GEMELDET</th><th>MITGLIED</th><th>KLEIDUNG</th><th>MELDUNG</th><th>STATUS</th><th>BEARBEITUNG</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">Noch keine Bekleidungsanfragen vorhanden.</td></tr>')+'</tbody></table></div></section>'+
+    (canManage?'<div class="ticket-modal-backdrop" id="clothingReportModal" hidden><section class="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="clothingReportTitle"><div class="ticket-modal-header"><div><div class="eyebrow">BEKLEIDUNGSANFRAGE</div><h2 id="clothingReportTitle">Anfrage bearbeiten</h2></div><button class="secondary-btn" type="button" id="closeClothingReport">Schließen</button></div><form id="clothingReportForm"><div class="ticket-modal-content"><p id="clothingReportSummary" class="stat-note"></p><label>Status<select name="status" required><option value="new">Neu</option><option value="in_progress">In Bearbeitung</option><option value="completed">Erledigt</option></select></label><label style="display:block;margin-top:14px">Bearbeitungsvermerk<textarea name="resolution_note" rows="4" maxlength="4000" placeholder="z. B. Ersatz bestellt, neue Größe ausgegeben …"></textarea></label><p id="clothingReportMessage" class="stat-note" role="status"></p></div><div class="ticket-modal-footer"><button class="secondary-btn" type="button" id="cancelClothingReport">Abbrechen</button><button class="primary-btn" type="submit" id="saveClothingReport">Änderungen speichern</button></div></form></section></div>'+
+    '<div class="ticket-modal-backdrop" id="createClothingReportModal" hidden><section class="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="createClothingReportTitle"><div class="ticket-modal-header"><div><div class="eyebrow">NEUE BEKLEIDUNGSANFRAGE</div><h2 id="createClothingReportTitle">Anfrage erstellen</h2></div><button class="secondary-btn" type="button" id="closeCreateClothingReport">Schließen</button></div><form id="createClothingReportForm"><div class="ticket-modal-content event-form"><label>Mitglied<select name="member_id" required><option value="">Mitglied auswählen …</option>'+memberOptions+'</select></label><label>Bekleidungsstück<select name="clothing_id" required><option value="">Bekleidung auswählen …</option>'+clothingOptions+'</select></label><label>Meldungsgrund<select name="reason" required><option value="">Grund auswählen …</option><option value="too_small">Zu klein</option><option value="too_large">Zu groß</option><option value="lost">Verloren gegangen</option><option value="damaged">Beschädigt</option></select></label><label class="event-form-wide">Beschreibung<textarea name="description" rows="4" maxlength="4000" placeholder="Weitere Angaben zur Anfrage …"></textarea></label><p class="event-form-wide stat-note" id="createClothingReportMessage" role="status"></p></div><div class="ticket-modal-footer"><button class="secondary-btn" type="button" id="cancelCreateClothingReport">Abbrechen</button><button class="primary-btn" type="submit" id="saveNewClothingReport">Anfrage speichern</button></div></form></section></div>':"");
 }
 
 function wireClothingReports() {
@@ -498,6 +502,35 @@ function wireClothingReports() {
   if(!canReview)return;
   const modal=document.getElementById("clothingReportModal");
   const form=document.getElementById("clothingReportForm");
+  const createModal=document.getElementById("createClothingReportModal");
+  const createForm=document.getElementById("createClothingReportForm");
+  const closeCreate=()=>{if(createModal)createModal.hidden=true;};
+  document.getElementById("addClothingReport")?.addEventListener("click",()=>{
+    if(!createForm||!createModal)return;
+    createForm.reset();
+    document.getElementById("createClothingReportMessage").textContent="";
+    createModal.hidden=false;
+  });
+  ["closeCreateClothingReport","cancelCreateClothingReport"].forEach(id=>document.getElementById(id)?.addEventListener("click",closeCreate));
+  if(createModal)createModal.addEventListener("click",event=>{if(event.target===createModal)closeCreate();});
+  if(createForm)createForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=document.getElementById("saveNewClothingReport");
+    const message=document.getElementById("createClothingReportMessage");
+    const values=new FormData(createForm);
+    button.disabled=true;message.textContent="Anfrage wird gespeichert …";
+    const {error}=await supabase.from("clothing_reports").insert({
+      member_id:String(values.get("member_id")||""),
+      clothing_id:String(values.get("clothing_id")||""),
+      reason:String(values.get("reason")||""),
+      description:String(values.get("description")||"").trim()||null,
+      status:"new",
+      created_by:activeUserId
+    });
+    if(error){message.textContent="Erstellen fehlgeschlagen: "+error.message;button.disabled=false;return;}
+    await loadData();
+    renderModule("clothingReports");
+  });
   const close=()=>{if(modal)modal.hidden=true;};
   ["closeClothingReport","cancelClothingReport"].forEach(id=>document.getElementById(id)?.addEventListener("click",close));
   if(modal)modal.addEventListener("click",event=>{if(event.target===modal)close();});
@@ -530,7 +563,7 @@ function wireClothingReports() {
     }).eq("id",id);
     if(error){message.textContent="Speichern fehlgeschlagen: "+error.message;button.disabled=false;return;}
     await loadData();
-    renderModule("clothing");
+    renderModule("clothingReports");
   });
 }
 function documentsView() {
