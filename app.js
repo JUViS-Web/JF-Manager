@@ -490,7 +490,7 @@ function clothingReportsView() {
   }).join("");
   const createAction=canManage?'<button class="primary-btn" type="button" id="addClothingReport">＋ Anfrage erstellen</button>':"";
   const memberOptions=members.filter(m=>!m.leave_date).map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" "))+'</option>').join("");
-  const clothingOptions=clothingItems.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.item)+(c.size?' · '+escapeHtml(c.size):"")+'</option>').join("");
+  const clothingOptions='';
   return heading("MODULE","Bekleidungsanfragen","Eingegangene Meldungen zu Größe, Verlust und Beschädigung prüfen und bearbeiten.",createAction)+
     '<section class="panel clothing-reports-panel"><div class="panel-header clothing-reports-header"><div><h2>Eingegangene Anfragen</h2><p>Alle Meldungen aus JF Digital zentral prüfen und bearbeiten.</p></div><span class="status gray">'+clothingReports.filter(r=>r.status!=="completed").length+' offen</span></div><div class="table-wrap"><table><thead><tr><th>GEMELDET</th><th>MITGLIED</th><th>KLEIDUNG</th><th>MELDUNG</th><th>STATUS</th><th>BEARBEITUNG</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">Noch keine Bekleidungsanfragen vorhanden.</td></tr>')+'</tbody></table></div></section>'+
     (canManage?'<div class="ticket-modal-backdrop" id="clothingReportModal" hidden><section class="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="clothingReportTitle"><div class="ticket-modal-header"><div><div class="eyebrow">BEKLEIDUNGSANFRAGE</div><h2 id="clothingReportTitle">Anfrage bearbeiten</h2></div><button class="secondary-btn" type="button" id="closeClothingReport">Schließen</button></div><form id="clothingReportForm"><div class="ticket-modal-content"><p id="clothingReportSummary" class="stat-note"></p><label>Status<select name="status" required><option value="new">Neu</option><option value="in_progress">In Bearbeitung</option><option value="completed">Erledigt</option></select></label><label style="display:block;margin-top:14px">Bearbeitungsvermerk<textarea name="resolution_note" rows="4" maxlength="4000" placeholder="z. B. Ersatz bestellt, neue Größe ausgegeben …"></textarea></label><p id="clothingReportMessage" class="stat-note" role="status"></p></div><div class="ticket-modal-footer"><button class="secondary-btn" type="button" id="cancelClothingReport">Abbrechen</button><button class="primary-btn" type="submit" id="saveClothingReport">Änderungen speichern</button></div></form></section></div>'+
@@ -504,6 +504,27 @@ function wireClothingReports() {
   const form=document.getElementById("clothingReportForm");
   const createModal=document.getElementById("createClothingReportModal");
   const createForm=document.getElementById("createClothingReportForm");
+  const memberSelect=createForm?.elements.member_id;
+  const clothingSelect=createForm?.elements.clothing_id;
+  if(memberSelect&&clothingSelect){
+    memberSelect.addEventListener("change",()=>{
+      const memberId=String(memberSelect.value||"");
+      clothingSelect.innerHTML='<option value="">'+(memberId?"Bekleidung auswählen …":"Zuerst Mitglied auswählen …")+'</option>';
+      clothingSelect.disabled=!memberId;
+      if(!memberId)return;
+      const assignedItems=clothingItems.filter(item=>String(item.member_id)===memberId);
+      assignedItems.forEach(item=>{
+        const option=document.createElement("option");
+        option.value=String(item.id);
+        option.textContent=item.item+(item.size?" · "+item.size:"");
+        clothingSelect.appendChild(option);
+      });
+      if(!assignedItems.length){
+        clothingSelect.innerHTML='<option value="">Diesem Mitglied ist keine Bekleidung zugeordnet</option>';
+      }
+    });
+    clothingSelect.disabled=true;
+  }
   const closeCreate=()=>{if(createModal)createModal.hidden=true;};
   document.getElementById("addClothingReport")?.addEventListener("click",()=>{
     if(!createForm||!createModal)return;
@@ -518,6 +539,13 @@ function wireClothingReports() {
     const button=document.getElementById("saveNewClothingReport");
     const message=document.getElementById("createClothingReportMessage");
     const values=new FormData(createForm);
+    const selectedMemberId=String(values.get("member_id")||"");
+    const selectedClothingId=String(values.get("clothing_id")||"");
+    const selectedClothing=clothingItems.find(item=>String(item.id)===selectedClothingId&&String(item.member_id)===selectedMemberId);
+    if(!selectedMemberId||!selectedClothing){
+      message.textContent="Bitte wähle ein Mitglied und ausschließlich ein diesem Mitglied zugeordnetes Kleidungsstück aus.";
+      return;
+    }
     button.disabled=true;message.textContent="Anfrage wird gespeichert …";
     const {error}=await supabase.from("clothing_reports").insert({
       member_id:String(values.get("member_id")||""),
