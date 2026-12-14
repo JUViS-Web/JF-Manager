@@ -128,6 +128,7 @@ let serviceBookMemberNotes = [];
 let selectedAttendanceEventId = "";
 let clothingItems = [];
 let clothingMovements = [];
+let clothingReports = [];
 let documents = [];
 let lockerInspections = [];
 let lockerFindings = [];
@@ -476,7 +477,49 @@ function clothingView() {
   (canManage?'<section class="panel"><div class="panel-header"><h2>Ausgewählte Bekleidung ändern</h2><span id="clothingSelectionCount">0 ausgewählt</span></div><div class="toolbar"><label>Status für Auswahl<select id="bulkClothingStatus"><option value="">Aktion wählen …</option><option value="available">Lager</option><option value="issued">Ausgegeben</option><option value="cleaning">Reinigung</option><option value="defective">Defekt</option><option value="disposed">Ausgemustert</option><option value="not_at_fire_station">Nicht im Feuerwehrhaus</option></select></label><button class="primary-btn" id="applyClothingStatus" type="button" disabled>Status übernehmen</button></div><p id="bulkClothingMessage" class="stat-note" role="status">Wähle mindestens ein Kleidungsstück aus.</p></section>':"")+
   (canManage?'<section class="panel event-create-panel" id="clothingEditor" hidden><div class="panel-header"><h2 id="clothingEditorTitle">Bekleidung hinzufügen</h2><button class="secondary-btn" type="button" id="cancelClothingEdit">Schließen</button></div><form id="clothingForm" class="event-form"><input type="hidden" name="id"><label>Bekleidungsstück<input name="item" required maxlength="160"></label><label>Größe<input name="size" maxlength="40"></label><label>Mitglied<select name="member_id"><option value="">Nicht zugeordnet</option>'+members.filter(m=>!m.leave_date).map(m=>'<option value="'+m.id+'">'+escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" "))+'</option>').join("")+'</select></label><label>Spindnummer<input name="locker_number" maxlength="40"></label><label>Status<select name="status"><option value="available">Lager</option><option value="issued">Ausgegeben</option><option value="cleaning">Reinigung</option><option value="defective">Defekt</option><option value="disposed">Ausgemustert</option><option value="not_at_fire_station">Nicht im Feuerwehrhaus</option></select></label><label>Code / Barcode-Wert<input name="qr_code" maxlength="255"></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveClothingButton">Bekleidung speichern</button><span id="clothingFormMessage" class="stat-note"></span></div></form></section>':"")+
   tablePanel("Bekleidungsbestand",["__CLOTHING_SELECT_ALL__","ID","BEKLEIDUNG","GRÖSSE","MITGLIED","SPIND","STATUS","BARCODE",...(canManage?["AKTION"]:[])],rows,"Noch keine Bekleidungsstücke erfasst.").replace("<tbody>","<tbody id=\"clothingTableBody\">")+
+  '<section class="panel"><div class="panel-header"><div><h2>Bekleidungsmeldungen</h2><p class="stat-note">Meldungen aus JF Digital zentral prüfen und bearbeiten.</p></div><span class="status gray">'+clothingReports.filter(r=>r.status!=="completed").length+' offen</span></div><div class="table-wrap"><table><thead><tr><th>GEMELDET</th><th>MITGLIED</th><th>KLEIDUNG</th><th>MELDUNG</th><th>STATUS</th><th>BEARBEITUNG</th></tr></thead><tbody>'+ (clothingReports.length?clothingReports.map(r=>{const name=[r.members?.first_name,r.members?.last_name].filter(Boolean).join(" ")||"—";const reason=({too_small:"Zu klein",too_large:"Zu groß",lost:"Verloren gegangen",damaged:"Beschädigt"}[r.reason]||r.reason);const status=({new:"Neu",in_progress:"In Bearbeitung",completed:"Erledigt"}[r.status]||r.status);return '<tr><td>'+formatDate(r.created_at)+'</td><td>'+escapeHtml(name)+'</td><td>'+escapeHtml(r.clothing?.item||"—")+(r.clothing?.size?' · '+escapeHtml(r.clothing.size):"")+'</td><td><strong>'+escapeHtml(reason)+'</strong>'+(r.description?'<small style="display:block;color:var(--muted)">'+escapeHtml(r.description)+'</small>':"")+'</td><td>'+badge(status,r.status==="completed"?"green":r.status==="in_progress"?"blue":"amber")+'</td><td><button class="secondary-btn" type="button" data-edit-clothing-report="'+escapeHtml(r.id)+'">Meldung bearbeiten</button></td></tr>';}).join(""):'<tr><td colspan="6">Noch keine Bekleidungsmeldungen vorhanden.</td></tr>')+'</tbody></table></div></section>'+
+  '<div class="ticket-modal-backdrop" id="clothingReportModal" hidden><section class="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="clothingReportTitle"><div class="ticket-modal-header"><div><div class="eyebrow">BEKLEIDUNG · MELDUNG</div><h2 id="clothingReportTitle">Meldung bearbeiten</h2></div><button class="secondary-btn" type="button" id="closeClothingReport">Schließen</button></div><form id="clothingReportForm"><div class="ticket-modal-content"><p id="clothingReportSummary" class="stat-note"></p><label>Status<select name="status" required><option value="new">Neu</option><option value="in_progress">In Bearbeitung</option><option value="completed">Erledigt</option></select></label><label style="display:block;margin-top:14px">Bearbeitungsvermerk<textarea name="resolution_note" rows="4" maxlength="4000" placeholder="z. B. Ersatz bestellt, neue Größe ausgegeben …"></textarea></label><p id="clothingReportMessage" class="stat-note" role="status"></p></div><div class="ticket-modal-footer"><button class="secondary-btn" type="button" id="cancelClothingReport">Abbrechen</button><button class="primary-btn" type="submit" id="saveClothingReport">Änderungen speichern</button></div></form></section></div>'+
   '<div class="ticket-modal-backdrop" id="clothingCodePanel" hidden><section class="ticket-modal clothing-code-modal" role="dialog" aria-modal="true" aria-labelledby="clothingCodeTitle"><div class="ticket-modal-header"><div><div class="eyebrow">BEKLEIDUNG · CODE</div><h2 id="clothingCodeTitle">Bekleidungs-Barcode</h2></div><button class="secondary-btn" id="closeClothingCode" type="button">Schließen</button></div><div class="ticket-modal-content"><div class="barcode-preview"><svg id="clothingBarcode"></svg><p id="clothingCodeValue" class="stat-note"></p></div></div><div class="ticket-modal-footer"><button class="secondary-btn" type="button" id="printClothingBarcode">Barcode drucken</button><button class="primary-btn" type="button" id="closeClothingCodeBottom">Schließen</button></div></section></div>';
+}
+function wireClothingReports() {
+  const canReview=["admin","jf_wart","jf_stellvertreter","betreuer"].includes(currentProfile?.role);
+  if(!canReview)return;
+  const modal=document.getElementById("clothingReportModal");
+  const form=document.getElementById("clothingReportForm");
+  const close=()=>{if(modal)modal.hidden=true;};
+  ["closeClothingReport","cancelClothingReport"].forEach(id=>document.getElementById(id)?.addEventListener("click",close));
+  if(modal)modal.addEventListener("click",event=>{if(event.target===modal)close();});
+  content.querySelectorAll("[data-edit-clothing-report]").forEach(button=>button.addEventListener("click",()=>{
+    const report=clothingReports.find(row=>row.id===button.dataset.editClothingReport);
+    if(!report||!form||!modal)return;
+    const member=[report.members?.first_name,report.members?.last_name].filter(Boolean).join(" ")||"Unbekanntes Mitglied";
+    const reason=({too_small:"Zu klein",too_large:"Zu groß",lost:"Verloren gegangen",damaged:"Beschädigt"}[report.reason]||report.reason);
+    document.getElementById("clothingReportTitle").textContent="Meldung bearbeiten";
+    document.getElementById("clothingReportSummary").textContent=member+" · "+(report.clothing?.item||"Bekleidung")+" · "+reason+(report.description?" · "+report.description:"");
+    form.elements.status.value=report.status||"new";
+    form.elements.resolution_note.value=report.resolution_note||"";
+    form.dataset.reportId=report.id;
+    document.getElementById("clothingReportMessage").textContent="";
+    modal.hidden=false;
+  }));
+  if(form)form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const id=form.dataset.reportId;
+    if(!id)return;
+    const button=document.getElementById("saveClothingReport");
+    const message=document.getElementById("clothingReportMessage");
+    button.disabled=true;message.textContent="Änderungen werden gespeichert …";
+    const {error}=await supabase.from("clothing_reports").update({
+      status:form.elements.status.value,
+      resolution_note:String(form.elements.resolution_note.value||"").trim()||null,
+      reviewed_by:activeUserId,
+      reviewed_at:new Date().toISOString(),
+      updated_at:new Date().toISOString()
+    }).eq("id",id);
+    if(error){message.textContent="Speichern fehlgeschlagen: "+error.message;button.disabled=false;return;}
+    await loadData();
+    renderModule("clothing");
+  });
 }
 function documentsView() {
   const rows = documents.map(d => {
@@ -990,6 +1033,7 @@ function renderModule(view) {
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "lockerInspection") window.JF_LOCKER_INSPECTION.init({ supabase, user: currentUser, role: currentProfile?.role });
+  if (view === "clothing") wireClothingReports();
   if (view === "reports") wireReports();
   if (view === "accounts") { wirePinManagement(); wireAccountsManagement(); }
   if (view === "roles") wireRolePermissions();
@@ -1417,6 +1461,7 @@ async function loadData() {
     supabase.from("service_book_member_notes").select("id,event_id,member_id,note,sentiment,created_by,updated_by,created_at,updated_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(500),
     supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
     supabase.from("clothing_movements").select("id,clothing_item,action,previous_locker_number,new_locker_number,performed_by_label,created_at").order("created_at", { ascending: false }).limit(100),
+    supabase.from("clothing_reports").select("id,member_id,clothing_id,reason,description,status,resolution_note,created_by,reviewed_by,reviewed_at,created_at,updated_at,members(first_name,last_name),clothing(item,size,qr_code)").order("created_at", { ascending: false }).limit(300),
     supabase.from("documents").select("id,title,url,description,audience,created_at").order("created_at", { ascending: false }),
     supabase.from("locker_inspections").select("id,status,inspected_at,completed_at,notes").order("inspected_at", { ascending: false }).limit(50),
     supabase.from("locker_findings").select("id,locker_number,finding_type,description,status,created_at").order("created_at", { ascending: false }).limit(100),
@@ -1425,7 +1470,7 @@ async function loadData() {
     supabase.from("profiles").select("id,display_name,username,role,phone,is_active").order("display_name"),
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false })
   ]);
-  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,dr,lir,lfr,syr,sr,pr,chr] = results;
+  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,crr,dr,lir,lfr,syr,sr,pr,chr] = results;
   for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
   members = mr.data || []; events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
   attendanceRows = ar.error ? [] : (ar.data || []);
@@ -1439,6 +1484,7 @@ async function loadData() {
   serviceBookMemberNotes = sbenr.error ? [] : (sbenr.data || []);
   clothingItems = cr.error ? [] : (cr.data || []);
   clothingMovements = cmr.error ? [] : (cmr.data || []);
+  clothingReports = crr.error ? [] : (crr.data || []);
   documents = dr.error ? [] : (dr.data || []);
   lockerInspections = lir.error ? [] : (lir.data || []);
   lockerFindings = lfr.error ? [] : (lfr.data || []);
