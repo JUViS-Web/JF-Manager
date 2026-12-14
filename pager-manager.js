@@ -16,7 +16,7 @@ function personName(profile) {
   return profile?.display_name || profile?.username || "Unbekanntes Konto";
 }
 function pagerHeading() {
-  return '<div class="page-heading"><div><div class="eyebrow">MODULE · ALARMIERUNG</div><h1>Pager</h1><p>Pager-Mitteilungen an ausgewählte JUViS-Konten senden und Rückmeldungen verfolgen.</p></div><button class="secondary-btn" id="pagerRefresh" type="button">Aktualisieren</button></div>';
+  return '<div class="page-heading"><div><div class="eyebrow">MODULE · ALARMIERUNG</div><h1>Pager</h1><p>Pager-Mitteilungen an ausgewählte JF Digital-Konten senden und Rückmeldungen verfolgen.</p></div><button class="secondary-btn" id="pagerRefresh" type="button">Aktualisieren</button></div>';
 }
 function view() {
   const canSend = ["admin", "jf_wart", "jf_stellvertreter"].includes(activeRole);
@@ -25,7 +25,7 @@ function view() {
     '<label class="pager-recipient-option"><input type="checkbox" name="pagerRecipient" value="' + esc(p.id) + '"><span><strong>' + esc(personName(p)) + '</strong><small>' + esc(ROLE_LABELS[p.role] || p.role || "Ohne Rolle") + '</small></span></label>'
   ).join("");
   return pagerHeading() +
-    (canSend ? '<section class="panel pager-compose"><div class="panel-header"><div><h2>Neue Pager-Mitteilung</h2><p class="stat-note">Der Versand erfolgt über die vorhandene JUViS-Pager-Funktion.</p></div><span class="status green">Versand freigegeben</span></div>' +
+    (canSend ? '<section class="panel pager-compose"><div class="panel-header"><div><h2>Neue Pager-Mitteilung</h2><p class="stat-note">Der Versand erfolgt über die vorhandene JF Digital-Pager-Funktion.</p></div><span class="status green">Versand freigegeben</span></div>' +
       '<form id="pagerSendForm" class="event-form">' +
       '<label class="event-form-wide">Alarmstichwort / Titel<input name="title" maxlength="100" required placeholder="z. B. Einsatzübung"></label>' +
       '<label class="event-form-wide">Meldung<textarea name="message" rows="4" maxlength="1000" required placeholder="Meldungstext eingeben …"></textarea><small class="stat-note">Maximal 1.000 Zeichen.</small></label>' +
