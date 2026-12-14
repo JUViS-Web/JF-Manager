@@ -685,13 +685,13 @@ function maintenanceView() {
     '<section class="panel"><div class="panel-header"><h2>Systemstatus</h2></div><div class="notice">' +
     ((s.maintenance_mode || activeMaintenancePeriod) ? "Wartungsmodus ist aktiv. Normale Konten werden bei der Anmeldung blockiert; Administratoren behalten Zugriff." : "Wartungsmodus ist derzeit nicht aktiv.") +
     '<br>' + escapeHtml(activeMaintenancePeriod?.message || s.maintenance_message || "Keine Wartungsmeldung hinterlegt.") + '</div></section>' +
-    (isAdmin ? '<section class="panel"><div class="panel-header"><h2>Wartungszeitraum erstellen</h2></div><form id="maintenancePeriodForm" class="event-form">' +
+    (isAdmin ? '<section class="panel"><div class="panel-header"><h2 id="maintenancePeriodFormTitle">Wartungszeitraum erstellen</h2></div><form id="maintenancePeriodForm" class="event-form">' +
       '<label>Bezeichnung<input name="title" required maxlength="120" placeholder="z. B. Systemupdate"></label>' +
       '<label>Beginn<input name="starts_at" type="datetime-local" required></label>' +
       '<label>Ende<input name="ends_at" type="datetime-local" required></label>' +
       '<label class="event-form-wide">Hinweis<input name="message" maxlength="500" placeholder="Währenddessen ist die Anmeldung für reguläre Konten gesperrt."></label>' +
-      '<div class="event-form-wide"><button class="primary-btn" type="submit">Zeitraum speichern</button> <span id="maintenancePeriodMessage" class="stat-note" role="status"></span></div></form></section>' +
-      '<section class="panel"><div class="panel-header"><h2>Geplante Wartungszeiträume</h2></div><div class="table-wrap"><table><thead><tr><th>ZEITRAUM</th><th>BEGINN</th><th>ENDE</th><th>HINWEIS</th></tr></thead><tbody id="maintenancePeriodsTable"><tr><td colspan="4">Wartungszeiträume werden geladen …</td></tr></tbody></table></div></section>' : '');
+      '<div class="event-form-wide"><button class="primary-btn" id="maintenancePeriodSubmit" type="submit">Zeitraum speichern</button> <button class="secondary-btn" id="maintenancePeriodCancel" type="button" hidden>Bearbeitung abbrechen</button> <span id="maintenancePeriodMessage" class="stat-note" role="status"></span></div></form></section>' +
+      '<section class="panel"><div class="panel-header"><h2>Geplante Wartungszeiträume</h2></div><div class="table-wrap"><table><thead><tr><th>ZEITRAUM</th><th>BEGINN</th><th>ENDE</th><th>HINWEIS</th><th>AKTIONEN</th></tr></thead><tbody id="maintenancePeriodsTable"><tr><td colspan="5">Wartungszeiträume werden geladen …</td></tr></tbody></table></div></section>' : '');
 }
 function accountsView() {
   if (currentProfile?.role !== "admin") return heading("ADMINISTRATION","Accounts","Die Kontoverwaltung ist Administratoren vorbehalten.") + '<section class="panel"><div class="notice">Keine Berechtigung.</div></section>';
@@ -1176,17 +1176,70 @@ function wireCalendar() {
 }
 async function wireMaintenancePeriods() {
   const table=document.querySelector("#maintenancePeriodsTable"),form=document.querySelector("#maintenancePeriodForm");
+  const msg=document.querySelector("#maintenancePeriodMessage");
+  const submit=document.querySelector("#maintenancePeriodSubmit");
+  const cancel=document.querySelector("#maintenancePeriodCancel");
+  const formTitle=document.querySelector("#maintenancePeriodFormTitle");
+  const toLocalInput=value=>{
+    if(!value)return "";
+    const d=new Date(value);
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  };
+  const resetEditor=()=>{
+    if(!form)return;
+    form.reset();delete form.dataset.editId;
+    if(formTitle)formTitle.textContent="Wartungszeitraum erstellen";
+    if(submit)submit.textContent="Zeitraum speichern";
+    if(cancel)cancel.hidden=true;
+    if(msg)msg.textContent="";
+  };
   if(table){
     const {data,error}=await supabase.from("jf_manager_maintenance_periods").select("id,title,starts_at,ends_at,message").order("starts_at",{ascending:false});
-    table.innerHTML=error?'<tr><td colspan="4">Zeiträume konnten nicht geladen werden: '+escapeHtml(error.message)+'</td></tr>':
-      (data||[]).map(p=>'<tr><td>'+escapeHtml(p.title)+'</td><td>'+formatDate(p.starts_at,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+'</td><td>'+formatDate(p.ends_at,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+'</td><td>'+escapeHtml(p.message||"—")+'</td></tr>').join("")||'<tr><td colspan="4">Noch keine Wartungszeiträume geplant.</td></tr>';
+    table.innerHTML=error?'<tr><td colspan="5">Zeiträume konnten nicht geladen werden: '+escapeHtml(error.message)+'</td></tr>':
+      (data||[]).map(p=>'<tr><td>'+escapeHtml(p.title)+'</td><td>'+formatDate(p.starts_at,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+'</td><td>'+formatDate(p.ends_at,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+'</td><td>'+escapeHtml(p.message||"—")+'</td><td><button type="button" class="small-btn" data-edit-maintenance="'+escapeHtml(p.id)+'">Bearbeiten</button> <button type="button" class="small-btn danger-btn" data-delete-maintenance="'+escapeHtml(p.id)+'">Löschen</button></td></tr>').join("")||'<tr><td colspan="5">Noch keine Wartungszeiträume geplant.</td></tr>';
+    table.querySelectorAll("[data-edit-maintenance]").forEach(button=>button.addEventListener("click",()=>{
+      const record=(data||[]).find(p=>String(p.id)===button.dataset.editMaintenance);
+      if(!record||!form)return;
+      form.reset();form.dataset.editId=record.id;
+      form.elements.title.value=record.title||"";
+      form.elements.starts_at.value=toLocalInput(record.starts_at);
+      form.elements.ends_at.value=toLocalInput(record.ends_at);
+      form.elements.message.value=record.message||"";
+      if(formTitle)formTitle.textContent="Wartungszeitraum bearbeiten";
+      if(submit)submit.textContent="Änderungen speichern";
+      if(cancel)cancel.hidden=false;
+      if(msg)msg.textContent="";
+      form.scrollIntoView({behavior:"smooth",block:"center"});
+    }));
+    table.querySelectorAll("[data-delete-maintenance]").forEach(button=>button.addEventListener("click",async()=>{
+      if(button.dataset.confirmDelete!=="yes"){
+        button.dataset.confirmDelete="yes";
+        button.textContent="Wirklich löschen?";
+        return;
+      }
+      button.disabled=true;
+      const {error:deleteError}=await supabase.from("jf_manager_maintenance_periods").delete().eq("id",button.dataset.deleteMaintenance);
+      if(deleteError){button.disabled=false;button.dataset.confirmDelete="";button.textContent="Löschen";if(msg)msg.textContent="Löschen fehlgeschlagen: "+deleteError.message;return;}
+      if(form?.dataset.editId===button.dataset.deleteMaintenance)resetEditor();
+      if(msg)msg.textContent="Wartungszeitraum wurde gelöscht.";
+      await wireMaintenancePeriods();
+    }));
   }
+  if(cancel)cancel.addEventListener("click",resetEditor);
   if(form)form.addEventListener("submit",async e=>{
-    e.preventDefault();const f=new FormData(form),msg=document.querySelector("#maintenancePeriodMessage");
+    e.preventDefault();
+    const f=new FormData(form);
     const starts_at=new Date(f.get("starts_at")).toISOString(),ends_at=new Date(f.get("ends_at")).toISOString();
-    if(new Date(ends_at)<=new Date(starts_at)){msg.textContent="Das Ende muss nach dem Beginn liegen.";return;}
-    const {error}=await supabase.from("jf_manager_maintenance_periods").insert({title:String(f.get("title")).trim(),starts_at,ends_at,message:String(f.get("message")||"").trim()||null,created_by:activeUserId});
-    if(error)msg.textContent="Speichern fehlgeschlagen: "+error.message;else{form.reset();await wireMaintenancePeriods();}
+    if(new Date(ends_at)<=new Date(starts_at)){if(msg)msg.textContent="Das Ende muss nach dem Beginn liegen.";return;}
+    if(submit)submit.disabled=true;
+    const payload={title:String(f.get("title")).trim(),starts_at,ends_at,message:String(f.get("message")||"").trim()||null};
+    const editId=form.dataset.editId;
+    const result=editId
+      ? await supabase.from("jf_manager_maintenance_periods").update(payload).eq("id",editId)
+      : await supabase.from("jf_manager_maintenance_periods").insert({...payload,created_by:activeUserId});
+    if(result.error){if(msg)msg.textContent=(editId?"Änderungen":"Speichern")+" fehlgeschlagen: "+result.error.message;}
+    else{resetEditor();if(msg)msg.textContent=editId?"Wartungszeitraum wurde aktualisiert.":"Wartungszeitraum wurde angelegt.";await wireMaintenancePeriods();}
+    if(submit)submit.disabled=false;
   });
 }
 
