@@ -1,6 +1,8 @@
 import "./messenger-ui.js";
 import "./locker-inspection.js";
 import "./pager-manager.js";
+import * as JF_COMMUNICATION from "./communication-manager.js";
+window.JF_COMMUNICATION = JF_COMMUNICATION;
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
 
 const SUPABASE_URL = "https://qtoggqoxggzcxvkocoap.supabase.co";
@@ -85,7 +87,7 @@ const titles = {
   dashboard: "Start", members: "Stammdaten", planning: "Dienstplanung", attendance: "Anwesenheit", serviceBook: "Dienstbuch",
   equipment: "Material & Ausrüstung", reports: "Auswertungen", settings: "Einstellungen",
   dienstverwaltung: "Dienstverwaltung", organisation: "Organisation", support: "Support",
-  admin: "Admin", modules: "Module", chat: "Chat"
+  admin: "Admin", modules: "Module", chat: "Kommunikation"
 };
 const sectionMenus = {
   dashboard: [],
@@ -97,7 +99,7 @@ const sectionMenus = {
   admin: [["roles", "Rechte & Rollen"], ["maintenance", "Wartungsmodus"], ["accounts", "Accounts"]],
   settings: [["settings", "Einstellungen"]],
   modules: [["modulesHome", "Modulübersicht"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
-  chat: [["chatHome", "Chat"]]
+  chat: [["polls", "Umfragen"], ["messages", "Mitteilung versenden"], ["chatHome", "Chat"]]
 };
 const moduleNames = {
   members: "Mitglieder", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
@@ -105,7 +107,7 @@ const moduleNames = {
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
   serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten", serviceBookMemberEntries: "Mitglieder-Einträge",
-  accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat"
+  accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden"
 };
 
 let currentSection = "dashboard";
@@ -1058,7 +1060,7 @@ function managerModulePermission(view) {
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
     roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",settings:"dashboard",
-    modulesHome:"dashboard",clothing:"dashboard",clothingReports:"dashboard",lockerInspection:"dashboard",pager:"dashboard",chatHome:"chat"
+    modulesHome:"dashboard",clothing:"dashboard",clothingReports:"dashboard",lockerInspection:"dashboard",pager:"dashboard",chatHome:"chat",polls:"chat",messages:"chat"
   })[view] || "dashboard";
 }
 function canOpenManagerSection(section) {
@@ -1104,7 +1106,7 @@ function renderModule(view) {
   }
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView };
+  const views = { pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls"), messages: () => JF_COMMUNICATION.view("messages") };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "pager") window.JF_PAGER_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, profiles });
@@ -1114,6 +1116,7 @@ function renderModule(view) {
   if (view === "accounts") { wirePinManagement(); wireAccountsManagement(); }
   if (view === "roles") wireRolePermissions();
   wireCrudForms();
+  if (view === "polls" || view === "messages") JF_COMMUNICATION.init({ supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager", type: view });
   if (view === "tickets") loadSupportTickets();
   if (view === "maintenance") wireMaintenancePeriods();
   if (view === "chatHome") { window.JUVIS_MESSENGER_UI?.init({ getSupabase: () => supabase, getUser: () => ({ id: activeUserId }), getRole: () => currentProfile?.role }); window.JUVIS_MESSENGER_UI?.load(); }
