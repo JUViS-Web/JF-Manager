@@ -37,7 +37,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
     return '<section class="panel fegedienst-panel"><div class="panel-header"><h2>'+title+'</h2></div>'+body+'</section>';
   }
   function heading(title, desc, action = "") {
-    return '<div class="page-heading"><div><div class="eyebrow">MODULE · FEGeDIENST</div><h1>'+title+'</h1><p>'+desc+'</p></div>'+action+'</div>';
+    return '<div class="page-heading"><div><div class="eyebrow">MODULE · FEGEDIENST</div><h1>'+title+'</h1><p>'+desc+'</p></div>'+action+'</div>';
   }
   async function load() {
     if (loading) return;
@@ -161,10 +161,11 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
       panel("Detailübersicht",'<div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>ANZAHL</th><th>ANTEIL</th></tr></thead><tbody>'+rows+'</tbody></table></div>');
     document.getElementById("fegedienstStatsFrom")?.addEventListener("change",renderStats);
     document.getElementById("fegedienstStatsTo")?.addEventListener("change",renderStats);
-    document.getElementById("resetFegedienstStats")?.addEventListener("click",()=>{show("fegedienstStats",true);});
+    document.getElementById("resetFegedienstStats")?.addEventListener("click",()=>{const f=document.getElementById("fegedienstStatsFrom"),t=document.getElementById("fegedienstStatsTo");if(f)f.value="";if(t)t.value="";renderStats();});
   }
   async function show(view, reset=false) {
     activeView=view;syncNav();
+    const crumb=document.getElementById("breadcrumbCurrent");if(crumb)crumb.textContent="Module › "+(view==="fegedienstStats"?"Fegedienst Statistik":"Fegedienst");
     try { if(reset||!members.length) await load(); }
     catch(error){content.innerHTML='<section class="panel"><div class="notice">'+esc(error.message)+'</div></section>';return;}
     if(view==="fegedienst")renderDuty();else renderStats();
