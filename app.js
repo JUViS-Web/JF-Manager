@@ -99,7 +99,8 @@ const sectionMenus = {
   support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
   admin: [["adminHome", "Übersicht"], ["roles", "Rechte & Rollen"], ["accounts", "Accounts"], ["maintenance", "Wartungsmodus"], ["jfInfo", "JF-Informationen"], ["requiredFields", "Pflichtfelder"]],
   settings: [["settings", "Einstellungen"]],
-  eventManagement: [["eventManagement", "Veranstaltungsmanagement"]],\n  modules: [["modulesHome", "Modulübersicht"], ["inventory", "Material- und Inventarverwaltung"], ["training", "Ausbildungsverwaltung"], ["maintenanceChecks", "Prüf- und Wartungsverwaltung"], ["achievements", "Abzeichen und Leistungsnachweise"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
+  eventManagement: [["eventManagement", "Veranstaltungsmanagement"]],
+  modules: [["modulesHome", "Modulübersicht"], ["inventory", "Material- und Inventarverwaltung"], ["training", "Ausbildungsverwaltung"], ["maintenanceChecks", "Prüf- und Wartungsverwaltung"], ["achievements", "Abzeichen und Leistungsnachweise"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
   chat: [["polls", "Umfragen"], ["messages", "Mitteilung versenden"], ["chatHome", "Chat"]],
   system: [["systemOverview", "Systemübersicht"], ["systemOrganizations", "Jugendfeuerwehren"], ["systemRequests", "Anfragen"], ["systemReleases", "Release Notes verwalten"], ["systemStatus", "Systemstatus"]]
 };
@@ -1134,7 +1135,8 @@ function eventManagementView() {
     '</tbody></table></div></section>' +
     '<section class="panel"><div class="panel-header"><h2>Organisationshinweis</h2></div><p class="stat-note">Die vorhandenen Anmeldungen und Teilnehmerzuordnungen bleiben in den bestehenden Tabellen event_participants und event_registrations. Es werden keine parallelen Veranstaltungsdaten angelegt.</p></section>';
 }
-\nfunction moduleView(view) {
+
+function moduleView(view) {
   const descriptions = {
     awards: "Auszeichnungen und Ehrungen der Mitglieder dokumentieren.",
     masterServices: "Dienstarten und wiederverwendbare Dienstvorlagen pflegen.",
@@ -1572,7 +1574,8 @@ function renderModule(view) {
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "jfInfo" || view === "requiredFields") wireAdminSettings(view);
-  if (["inventory","training","maintenanceChecks","achievements"].includes(view)) window.JF_NEW_MODULES.init(view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });\n  if (view === "pager") window.JF_PAGER_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, profiles });
+  if (["inventory","training","maintenanceChecks","achievements"].includes(view)) window.JF_NEW_MODULES.init(view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
+  if (view === "pager") window.JF_PAGER_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, profiles });
   if (view === "lockerInspection") window.JF_LOCKER_INSPECTION.init({ supabase, user: currentUser, role: currentProfile?.role });
   if (view === "clothingReports") wireClothingReports();
   if (view === "reports") wireReports();
