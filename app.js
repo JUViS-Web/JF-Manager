@@ -1164,7 +1164,12 @@ const sectionMenuIcons = {
   serviceBookEntries: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
   serviceBookAttendance: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
   serviceBookAbsences: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
-  serviceBookMemberEntries: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1H3Z"/><path d="M17 8h4M17 12h4M17 16h4"/>'
+  serviceBookMemberEntries: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1H3Z"/><path d="M17 8h4M17 12h4M17 16h4"/>',
+  systemOverview: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 15v-3M12 15V7M17 15v-5"/>',
+  systemOrganizations: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 16a4.5 4.5 0 0 1 6.5 4"/>',
+  systemRequests: '<path d="M3 5h18v14H3z"/><path d="m3 7 9 6 9-6"/>',
+  systemReleases: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  systemStatus: '<path d="M3 12h4l3-7 4 14 3-7h4"/>'
 };
 function hasManagerPermission(role, key) {
   if (role === "admin") return true;
@@ -1419,7 +1424,7 @@ async function renderSystemRequests() {
     '</tbody></table></div></section>';
   content.querySelectorAll("[data-approve-request]").forEach(button=>button.addEventListener("click",async()=>{
     const req=systemRequestsCache.find(item=>item.id===button.dataset.approveRequest);if(!req)return;
-    const base=organizationSlug(req.requested_slug||req.organization_name)||"jugendfeuerwehr";
+    const base=(organizationSlug(req.requested_slug||req.organization_name)||"jugendfeuerwehr").slice(0,55);
     let slug=base,attempt=1;
     while(true){const check=await supabase.from("jf_platform_organizations").select("id").eq("slug",slug).maybeSingle();if(check.error)throw check.error;if(!check.data)break;attempt++;slug=base+"-"+attempt;}
     button.disabled=true;
