@@ -1903,6 +1903,8 @@ async function loadData() {
   serviceYears = syr.error ? [] : (syr.data || []);
   appSettings = sr.error ? null : (sr.data || [])[0] || null;
   requiredMemberFields = Array.isArray(appSettings?.required_member_fields) ? appSettings.required_member_fields : ["first_name","last_name"];
+  applyOrgIdentity();
+  requiredMemberFields = Array.isArray(appSettings?.required_member_fields) ? appSettings.required_member_fields : ["first_name","last_name"];
   profiles = pr.error ? [] : (pr.data || []);
   const permissionResult = await supabase.from("jf_manager_role_permissions").select("role,permission_key,enabled");
   rolePermissions = permissionResult.error ? [] : (permissionResult.data || []);
