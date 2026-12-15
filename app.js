@@ -1093,7 +1093,7 @@ function wireAdminSettings(kind) {
     if (error) message.textContent = "Speichern fehlgeschlagen: " + error.message;
     else {
       await loadData();
-      requiredMemberFields = Array.isArray(appSettings?.required_member_fields) ? appSettings.required_member_fields : ["first_name","last_name"];\n  applyOrgIdentity();
+      requiredMemberFields = Array.isArray(appSettings?.required_member_fields) ? appSettings.required_member_fields : ["first_name","last_name"];
       message.textContent = "Änderungen wurden zentral gespeichert.";
     }
     button.disabled = false;
