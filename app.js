@@ -99,7 +99,7 @@ const sectionMenus = {
   support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
   admin: [["adminHome", "Übersicht"], ["roles", "Rechte & Rollen"], ["accounts", "Accounts"], ["maintenance", "Wartungsmodus"], ["jfInfo", "JF-Informationen"], ["requiredFields", "Pflichtfelder"]],
   settings: [["settings", "Einstellungen"]],
-  modules: [["modulesHome", "Modulübersicht"], ["inventory", "Material- und Inventarverwaltung"], ["training", "Ausbildungsverwaltung"], ["maintenanceChecks", "Prüf- und Wartungsverwaltung"], ["achievements", "Abzeichen und Leistungsnachweise"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
+  eventManagement: [["eventManagement", "Veranstaltungsmanagement"]],\n  modules: [["modulesHome", "Modulübersicht"], ["inventory", "Material- und Inventarverwaltung"], ["training", "Ausbildungsverwaltung"], ["maintenanceChecks", "Prüf- und Wartungsverwaltung"], ["achievements", "Abzeichen und Leistungsnachweise"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
   chat: [["polls", "Umfragen"], ["messages", "Mitteilung versenden"], ["chatHome", "Chat"]],
   system: [["systemOverview", "Systemübersicht"], ["systemOrganizations", "Jugendfeuerwehren"], ["systemRequests", "Anfragen"], ["systemReleases", "Release Notes verwalten"], ["systemStatus", "Systemstatus"]]
 };
