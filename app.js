@@ -1361,10 +1361,11 @@ function render(view = "dashboard") {
   const selected = view === "serviceBook" ? "serviceBookEntries" : view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
     view === "equipment" || view === "documents" || view === "reports" ? view : view === "settings" ? "settings" :
     view === "chat" ? "chatHome" : view === "support" ? "tickets" :
-    view === "admin" ? "adminHome" : view === "modules" ? "modulesHome" : null;
+    view === "admin" ? "adminHome" : view === "modules" ? "modulesHome" : view === "system" ? "systemOverview" : null;
   navButtons.forEach(button => { button.hidden = !canOpenManagerSection(button.dataset.view); });
   renderSectionNav(view, selected);
   if (!canOpenManagerSection(view)) { content.innerHTML = heading("ZUGRIFF GESPERRT",titles[view] || view,"Deine Rolle ist für diesen Bereich nicht freigeschaltet."); return; }
+  if (view === "system") { renderModule("systemOverview"); return; }
   if (view === "serviceBook") { renderModule("serviceBookEntries"); return; }
   content.innerHTML = view === "dashboard" ? dashboard() : view === "members" ? membersView() :
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
