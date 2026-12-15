@@ -26,7 +26,7 @@ JF Manager ist mit dem bestehenden JF Digital-Supabase-Projekt verbunden:
 - Die Support-Tickets liegen im geschützten Schema `support_private` und werden nicht direkt aus dem Browser angesprochen. Dafür ist eine sichere Serverfunktion erforderlich.
 - Die zentrale Plattformverwaltung nutzt eigene Tabellen für Jugendfeuerwehr-Metadaten, Registrierungsanfragen, Organisations-Routen und Release Notes. Mitglieder- und Betriebsdaten werden dort nicht abgefragt.
 - Veröffentlichte Release Notes sind für alle angemeldeten Konten lesbar; Entwürfe und Verwaltungsfunktionen bleiben dem Systeminhaber vorbehalten.
-- Neue Organisationszugänge bleiben gesperrt, bis die mandantengetrennte Datenhaltung und die jeweiligen Administrator-Konten vollständig eingerichtet sind.
+- Neue Jugendfeuerwehren bleiben zunächst in Vorbereitung. Erst nach Einrichtung eines eigenen Administrators, einer eigenen Einstellungszeile und der organisationsbezogenen Berechtigungen wird der Organisationszugang aktiviert. Der erste Administrator erhält einen einmalig angezeigten Zugangscode.
 
 Die Supabase-JavaScript-Bibliothek ist versionsgebunden in app.js eingebunden.
 
@@ -56,6 +56,21 @@ Die Dateien über einen lokalen Webserver bereitstellen oder über GitHub Pages 
 
 Der Systembereich ist ausschließlich für den Systeminhaber freigeschaltet. Er verwaltet Organisations-Stammdaten, Registrierungsanfragen, Release Notes und technische Verbindungsprüfungen. Die Plattformverwaltung liest keine Mitglieder-, Anwesenheits-, Dienstbuch- oder sonstigen Betriebsdatensätze anderer Jugendfeuerwehren.
 
-Die Tabellen `jf_platform_organizations`, `jf_platform_organization_routes`, `jf_platform_registration_requests` und `jf_platform_release_notes` sind durch Row Level Security geschützt. Öffentliche Registrierungsanfragen dürfen nur als offene Anfrage eingereicht werden. Release Notes sind für angemeldete Konten sichtbar, sobald sie veröffentlicht wurden.
+Die Tabellen `jf_platform_organizations`, `jf_platform_organization_routes`, `jf_platform_registration_requests`, `jf_platform_release_notes` und `jf_platform_memberships` sind durch Row Level Security geschützt. Die 49 mandantenfähigen Betriebstabellen besitzen eine `organization_id`, einen restriktiven Tenant-Guard und einen organisationsbezogenen Fremdschlüssel. Neue Einträge erhalten die Organisations-ID serverseitig aus der aktiven Mitgliedschaft. Öffentliche Registrierungsanfragen dürfen nur als offene Anfrage eingereicht werden. Release Notes sind für angemeldete Konten sichtbar, sobald sie veröffentlicht wurden.
 
 **Wichtig:** Das Organisationsregister und die URL-Routen sind vorbereitet. Weitere Jugendfeuerwehren dürfen noch nicht produktiv freigeschaltet werden: Vorher müssen die 53 bestehenden Datenbanktabellen und ihre Zugriffsrichtlinien mandantenfähig gemacht und Admin-Konten eindeutig einer Organisation zugeordnet werden. Bis dahin blockiert die Anwendung Zugriffe über Organisations-Links, die nicht zur aktuell eingerichteten Jugendfeuerwehr gehören.
+
+
+### Mandantentrennung – technische Umsetzung
+
+- Bestehende Datensätze wurden der Bestandsorganisation Ocholt-Howiek zugeordnet.
+- Alle 49 betrieblichen Tabellen besitzen `organization_id`; die Spalte ist überall NOT NULL außer auf `profiles`, weil der Auth-Trigger ein Profil vor der gesicherten Organisationszuordnung erzeugt.
+- Eine restriktive RLS-Policy begrenzt SELECT, INSERT, UPDATE und DELETE auf die aktive Mitgliedschaft.
+- Die Zuordnung wird aus `jf_platform_memberships` und dem aktiven Profil ermittelt; URL-Parameter sind keine Berechtigungsquelle.
+- Die App prüft beim Login, ob Organisations-Slug und Mitgliedschaft zusammenpassen.
+- PIN-Anmeldung, Benutzerverwaltung, Kalender, Push-Versand, Dienstplanimport, Umfrage-Link-Erstellung und Support-Mitgliederauswahl wurden auf Organisations-IDs begrenzt.
+- Spindkontroll-Fotos werden künftig unter `<organization_id>/<inspection_id>/<finding_id>/...` gespeichert. Alte Dateien bleiben ausschließlich der bisherigen Standardorganisation zugänglich.
+- Die bisherigen globalen Eindeutigkeitsregeln für Spinde, QR-Codes, Dienstjahre, Dienstgruppen, Berechtigungen und Anwesenheit wurden organisationsbezogen umgestellt.
+- Der Systeminhaber verwaltet Organisations-Metadaten zentral, besitzt aber keine Mitgliedschaft in anderen Jugendfeuerwehren und erhält dadurch keinen Zugriff auf deren Betriebsdaten.
+
+Die Freischaltung weiterer Jugendfeuerwehren erfolgt über die Einrichtung eines ersten Administrators. Dieser erhält eine eigene Mitgliedschaft, einen eigenen PIN-Zugang, eigene Einstellungen und kopierte Standardberechtigungen. Die Organisation wird erst danach auf aktiv gesetzt.
