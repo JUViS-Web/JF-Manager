@@ -1675,7 +1675,8 @@ function wireSettings() {
     }
   };
   const apply = () => {
-    document.body.classList.toggle("jf-theme-dark", preferences.theme === "dark");
+    const systemDark = preferences.theme === "system" && Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+    document.body.classList.toggle("jf-theme-dark", preferences.theme === "dark" || systemDark);
     document.body.classList.toggle("jf-density-compact", preferences.density === "compact");
     document.documentElement.dataset.jfTheme = preferences.theme;
   };
