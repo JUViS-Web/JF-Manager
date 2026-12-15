@@ -1748,9 +1748,8 @@ function applyOrgIdentity() {
   const logo = safeExternalUrl(appSettings?.logo_url);
   const brand = document.querySelector(".brand-logo");
   if (brand) {
-    if (logo) brand.src = logo;
-    else if (brand.dataset.defaultSrc) brand.src = brand.dataset.defaultSrc;
-    else brand.dataset.defaultSrc = brand.getAttribute("src") || "";
+    if (!brand.dataset.defaultSrc) brand.dataset.defaultSrc = brand.getAttribute("src") || "";
+    brand.src = logo || brand.dataset.defaultSrc;
     brand.alt = name ? name + " – JF Manager" : "JF Manager";
   }
   document.title = name ? "JF Manager · " + name : "JF Manager";
