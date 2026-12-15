@@ -1077,8 +1077,11 @@ const sectionMenuIcons = {
 function hasManagerPermission(role, key) {
   if (role === "admin") return true;
   if (String(key).startsWith("admin.")) return false;
-  return rolePermissions.some(p => p.role === role && p.enabled === true &&
-    (p.permission_key === "jf_manager." + key + ".sehen" || p.permission_key === key));
+  const configured = rolePermissions.some(p => p.role === role &&
+    p.permission_key.startsWith("jf_manager." + key + "."));
+  if (configured) return rolePermissions.some(p => p.role === role &&
+    p.permission_key === "jf_manager." + key + ".sehen" && p.enabled === true);
+  return rolePermissions.some(p => p.role === role && p.permission_key === key && p.enabled === true);
 }
 function hasManagerActionPermission(role, moduleKey, action) {
   if (role === "admin") return true;
