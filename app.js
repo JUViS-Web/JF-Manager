@@ -1440,7 +1440,8 @@ function wireCrudForms() {
     const start_date=String(f.get("start_date")||""),end_date=String(f.get("end_date")||"");
     if(!start_date||!end_date||start_date>end_date){msg.textContent="Bitte einen gültigen Zeitraum mit Startdatum vor oder am Enddatum festlegen.";return;}
     const overlap=serviceYears.find(x=>x.id!==id&&!x.is_archived&&start_date<=x.end_date&&end_date>=x.start_date);
-    if(f.get("is_archived")!=="true"&&overlap){msg.textContent="Der Zeitraum überschneidet sich mit "+(overlap.title||overlap.year)+".";return;}\n    const payload={year,title:String(f.get("title")||"").trim()||null,start_date,end_date,is_archived:f.get("is_archived")==="true",archived_at:f.get("is_archived")==="true"?(serviceYears.find(x=>x.id===id)?.archived_at||new Date().toISOString()):null};
+    if(f.get("is_archived")!=="true"&&overlap){msg.textContent="Der Zeitraum überschneidet sich mit "+(overlap.title||overlap.year)+".";return;}
+    const payload={year,title:String(f.get("title")||"").trim()||null,start_date,end_date,is_archived:f.get("is_archived")==="true",archived_at:f.get("is_archived")==="true"?(serviceYears.find(x=>x.id===id)?.archived_at||new Date().toISOString()):null};
     btn.disabled=true;msg.textContent="Speichern …";
     try{
       const result=id?await supabase.from("service_years").update(payload).eq("id",id):await supabase.from("service_years").insert(payload);
