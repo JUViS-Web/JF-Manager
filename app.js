@@ -88,7 +88,7 @@ const titles = {
   dashboard: "Start", members: "Stammdaten", planning: "Dienstplanung", attendance: "Anwesenheit", serviceBook: "Dienstbuch",
   equipment: "Material & Ausrüstung", reports: "Auswertungen", settings: "Einstellungen",
   dienstverwaltung: "Dienstverwaltung", organisation: "Organisation", support: "Support",
-  admin: "Admin", modules: "Module", chat: "Kommunikation", system: "System"
+  admin: "Admin", modules: "Module", chat: "Kommunikation", system: "System", releaseNotes: "Release Notes"
 };
 const sectionMenus = {
   dashboard: [],
@@ -100,7 +100,8 @@ const sectionMenus = {
   admin: [["adminHome", "Übersicht"], ["roles", "Rechte & Rollen"], ["accounts", "Accounts"], ["maintenance", "Wartungsmodus"], ["jfInfo", "JF-Informationen"], ["requiredFields", "Pflichtfelder"]],
   settings: [["settings", "Einstellungen"]],
   modules: [["modulesHome", "Modulübersicht"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
-  chat: [["polls", "Umfragen"], ["messages", "Mitteilung versenden"], ["chatHome", "Chat"]]
+  chat: [["polls", "Umfragen"], ["messages", "Mitteilung versenden"], ["chatHome", "Chat"]],
+  system: [["systemOverview", "Systemübersicht"], ["systemOrganizations", "Jugendfeuerwehren"], ["systemRequests", "Anfragen"], ["systemReleases", "Release Notes verwalten"], ["systemStatus", "Systemstatus"]]
 };
 const moduleNames = {
   members: "Mitglieder", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
@@ -108,7 +109,7 @@ const moduleNames = {
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
   serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten", serviceBookMemberEntries: "Mitglieder-Einträge",
-  accounts: "Accounts", adminHome: "Administration", jfInfo: "JF-Informationen", requiredFields: "Pflichtfelder", settings: "Einstellungen", modulesHome: "Modulübersicht", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden"
+  accounts: "Accounts", adminHome: "Administration", jfInfo: "JF-Informationen", requiredFields: "Pflichtfelder", settings: "Einstellungen", modulesHome: "Modulübersicht", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden", systemOrganizations: "Jugendfeuerwehren", systemRequests: "Anfragen", systemReleases: "Release Notes verwalten", systemStatus: "Systemstatus", releaseNotes: "Release Notes"
 };
 
 let currentSection = "dashboard";
@@ -1195,6 +1196,7 @@ function managerModulePermission(view) {
 }
 function canOpenManagerSection(section) {
   if(section === "system") return isSystemOwner();
+  if(section === "releaseNotes") return true;
   if(currentProfile?.role==="admin") return true;
   if(section==="admin") return ["admin.roles","admin.maintenance","admin.accounts"].some(key=>hasManagerPermission(currentProfile?.role,key));
   const key=({dashboard:"dashboard",members:"members",planning:"planning",dienstverwaltung:"planning",attendance:"attendance",serviceBook:"serviceBook",organisation:"equipment",equipment:"equipment",support:"support",chat:"chat",settings:"dashboard",modules:"dashboard"})[section] || "dashboard";
@@ -1296,12 +1298,7 @@ function isSystemOwner() {
 }
 function renderSectionNav(section, selected) {
   const host = document.querySelector("#sectionNav");
-  if (section === "system") {
-    const allowed = isSystemOwner();
-    host.innerHTML = allowed ? '<button class="subnav-item ' + (selected === "systemOverview" ? "active" : "") + '" data-module="systemOverview" aria-current="' + (selected === "systemOverview" ? "page" : "false") + '"><svg class="subnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M8 8h8v8H8z"/></svg><span>Systemübersicht</span></button>' : "";
-    host.querySelectorAll("[data-module]").forEach(button => button.addEventListener("click", () => renderModule(button.dataset.module)));
-    return;
-  }
+  if (section === "system" && !isSystemOwner()) { host.innerHTML = ""; return; }
   const items = (sectionMenus[section] || []).filter(([key]) => hasManagerPermission(currentProfile?.role, managerModulePermission(key)));
   host.innerHTML = items.length ? items.map(([key, label]) => {
     const icon = sectionMenuIcons[key] || '<circle cx="12" cy="12" r="8"/>';
@@ -1313,11 +1310,26 @@ function renderSectionNav(section, selected) {
 }
 function renderModule(view) {
   currentModule = view;
-  if (view === "systemOverview") {
-    if (!isSystemOwner()) { content.innerHTML = heading("ZUGRIFF GESPERRT","Systemübersicht","Dieser Bereich ist ausschließlich dem festgelegten Systeminhaber vorbehalten."); return; }
+  const systemViews = ["systemOverview","systemOrganizations","systemRequests","systemReleases","systemStatus"];
+  if (systemViews.includes(view)) {
+    if (!isSystemOwner()) { content.innerHTML = heading("ZUGRIFF GESPERRT","Systemverwaltung","Dieser Bereich ist ausschließlich dem Systeminhaber vorbehalten."); return; }
     renderSectionNav("system", view);
-    breadcrumb.textContent = "System › Systemübersicht";
-    content.innerHTML = heading("SYSTEM","Systemübersicht","Zentrale Übersicht für technische und administrative Systemfunktionen.") + '<section class="panel"><div class="panel-header"><h2>Systembereich</h2><span class="status green">Zugriff autorisiert</span></div><p>Die Systemübersicht ist eingerichtet. Weitere Systemfunktionen werden schrittweise als Untermenüpunkte ergänzt.</p></section>';
+    breadcrumb.textContent = "System › " + (moduleNames[view] || view);
+    const pages = {
+      systemOverview: ["SYSTEM","Systemübersicht","Zentrale Steuerung von JF Manager und JF Digital.",'<div class="stats-grid"><article class="stat-card"><div class="stat-top">Organisationsverwaltung</div><div class="stat-value">—</div><div class="stat-note">Jugendfeuerwehren zentral verwalten</div></article><article class="stat-card"><div class="stat-top">Offene Anfragen</div><div class="stat-value">—</div><div class="stat-note">Anfragen prüfen und bearbeiten</div></article><article class="stat-card"><div class="stat-top">Release Notes</div><div class="stat-value">JF Manager</div><div class="stat-note">Änderungen veröffentlichen</div></article><article class="stat-card"><div class="stat-top">Systemstatus</div><div class="stat-value">Prüfung ausstehend</div><div class="stat-note">Verbindungen überwachen</div></article></div>'],
+      systemOrganizations: ["SYSTEMVERWALTUNG","Jugendfeuerwehren","Organisationen, eigene JF-Manager-Zugänge und die spätere Auffindbarkeit in JF Digital verwalten.",'<div class="notice">Die Verwaltungsoberfläche ist vorbereitet. Für das tatsächliche Anlegen, Ändern und Löschen wird als nächster Schritt eine zentrale Organisationsdatenbank mit eindeutigen Organisations-IDs, URL-Slug und Berechtigungsregeln benötigt.</div>'],
+      systemRequests: ["SYSTEMVERWALTUNG","Anfragen","Eingehende Registrierungs-, Änderungs- und Supportanfragen zentral bearbeiten.",'<div class="empty-note">Noch keine Anfragequelle angebunden. Die Anfragen werden nach Festlegung der Anfragearten und Datenstruktur hier angezeigt.</div>'],
+      systemReleases: ["SYSTEMVERWALTUNG","Release Notes verwalten","Versionshinweise für JF Manager erstellen, bearbeiten und veröffentlichen.",'<div class="notice">Der Verwaltungsbereich ist vorbereitet. Veröffentlichung und Versionshistorie benötigen eine gemeinsame Release-Notes-Tabelle. JF Digital ist ausdrücklich nicht Teil dieses ersten Release-Notes-Umfangs.</div>'],
+      systemStatus: ["SYSTEMMONITORING","Systemstatus","Verbindungen und technische Komponenten überwachen.",'<div class="notice">Die Statusseite ist vorbereitet. Aktuell werden noch keine Verbindungen aktiv geprüft. Geplant sind getrennte Prüfungen für Supabase, Authentifizierung, Datenbankzugriff, JF-Manager-Anwendung und externe Schnittstellen.</div>']
+    };
+    const page = pages[view];
+    content.innerHTML = heading(page[0],page[1],page[2]) + page[3];
+    return;
+  }
+  if (view === "releaseNotes") {
+    renderSectionNav("releaseNotes", view);
+    breadcrumb.textContent = "Release Notes";
+    content.innerHTML = heading("JF MANAGER","Release Notes","Veröffentlichte Neuerungen, Verbesserungen und Fehlerbehebungen im JF Manager.") + '<section class="panel"><div class="empty-note">Es wurden noch keine Release Notes veröffentlicht.</div></section>';
     return;
   }
   if (!hasManagerPermission(currentProfile?.role, managerModulePermission(view))) {
@@ -1360,7 +1372,7 @@ function render(view = "dashboard") {
   navButtons.forEach(button => button.classList.toggle("active", button.dataset.view === view));
   const selected = view === "serviceBook" ? "serviceBookEntries" : view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
     view === "equipment" || view === "documents" || view === "reports" ? view : view === "settings" ? "settings" :
-    view === "chat" ? "chatHome" : view === "support" ? "tickets" :
+    view === "chat" ? "chatHome" : view === "releaseNotes" ? "releaseNotes" : view === "support" ? "tickets" :
     view === "admin" ? "adminHome" : view === "modules" ? "modulesHome" : view === "system" ? "systemOverview" : null;
   navButtons.forEach(button => { button.hidden = !canOpenManagerSection(button.dataset.view); });
   renderSectionNav(view, selected);
@@ -1371,7 +1383,7 @@ function render(view = "dashboard") {
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
     view === "organisation" ? organisationView() : view === "admin" ? adminHomeView() :
     view === "support" ? supportView() : view === "settings" ? settingsView() :
-    view === "modules" ? moduleView("modulesHome") : view === "chat" ? chatView() : simpleView(view);
+    view === "modules" ? moduleView("modulesHome") : view === "chat" ? chatView() : view === "releaseNotes" ? (heading("JF MANAGER","Release Notes","Veröffentlichte Neuerungen, Verbesserungen und Fehlerbehebungen im JF Manager.") + '<section class="panel"><div class="empty-note">Es wurden noch keine Release Notes veröffentlicht.</div></section>') : simpleView(view);
   wireView();
   wireCrudForms();
   wireCalendar();
