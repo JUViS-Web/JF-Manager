@@ -24,8 +24,9 @@ JF Manager ist mit dem bestehenden JF Digital-Supabase-Projekt verbunden:
 - Der Chat nutzt dieselben JF Digital-Tabellen und RPCs wie JF Digital für Einzel- und Gruppenunterhaltungen. Nachrichten, Lesestatus und Live-Aktualisierungen werden gemeinsam genutzt; sichtbar sind nur Unterhaltungen, an denen das angemeldete Konto beteiligt ist.
 - Der Browser verwendet ausschließlich den öffentlichen Supabase Publishable Key. Der Zugriff auf Datensätze wird durch bestehende Row-Level-Security-Policies begrenzt.
 - Die Support-Tickets liegen im geschützten Schema `support_private` und werden nicht direkt aus dem Browser angesprochen. Dafür ist eine sichere Serverfunktion erforderlich.
-- Es werden keine neuen Datenbanktabellen angelegt und keine Bestandsdaten kopiert.
-- Es werden keine neuen Datenbanktabellen angelegt und keine Bestandsdaten kopiert.
+- Die zentrale Plattformverwaltung nutzt eigene Tabellen für Jugendfeuerwehr-Metadaten, Registrierungsanfragen, Organisations-Routen und Release Notes. Mitglieder- und Betriebsdaten werden dort nicht abgefragt.
+- Veröffentlichte Release Notes sind für alle angemeldeten Konten lesbar; Entwürfe und Verwaltungsfunktionen bleiben dem Systeminhaber vorbehalten.
+- Neue Organisationszugänge bleiben gesperrt, bis die mandantengetrennte Datenhaltung und die jeweiligen Administrator-Konten vollständig eingerichtet sind.
 
 Die Supabase-JavaScript-Bibliothek ist versionsgebunden in app.js eingebunden.
 
@@ -49,3 +50,12 @@ Die Dateien über einen lokalen Webserver bereitstellen oder über GitHub Pages 
 3. Schreibfunktionen für die jeweils vorhandenen JF Digital-Rollen gezielt ergänzen.
 4. Für Support-Tickets eine abgesicherte Serverfunktion verwenden.
 5. GitHub-Pages-Veröffentlichung und PWA-Installation testen.
+
+
+## Zentrale Plattformverwaltung
+
+Der Systembereich ist ausschließlich für den Systeminhaber freigeschaltet. Er verwaltet Organisations-Stammdaten, Registrierungsanfragen, Release Notes und technische Verbindungsprüfungen. Die Plattformverwaltung liest keine Mitglieder-, Anwesenheits-, Dienstbuch- oder sonstigen Betriebsdatensätze anderer Jugendfeuerwehren.
+
+Die Tabellen `jf_platform_organizations`, `jf_platform_organization_routes`, `jf_platform_registration_requests` und `jf_platform_release_notes` sind durch Row Level Security geschützt. Öffentliche Registrierungsanfragen dürfen nur als offene Anfrage eingereicht werden. Release Notes sind für angemeldete Konten sichtbar, sobald sie veröffentlicht wurden.
+
+**Wichtig:** Das Organisationsregister und die URL-Routen sind vorbereitet. Weitere Jugendfeuerwehren dürfen noch nicht produktiv freigeschaltet werden: Vorher müssen die 53 bestehenden Datenbanktabellen und ihre Zugriffsrichtlinien mandantenfähig gemacht und Admin-Konten eindeutig einer Organisation zugeordnet werden. Bis dahin blockiert die Anwendung Zugriffe über Organisations-Links, die nicht zur aktuell eingerichteten Jugendfeuerwehr gehören.
