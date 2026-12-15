@@ -1121,20 +1121,7 @@ function settingsView() {
     '</div>';
 }
 
-function eventManagementView() {
-  const rows = [...(allEvents || events || [])].sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
-  const upcoming = rows.filter(row=>new Date(row.starts_at)>=new Date());
-  const fmt = value => value ? new Date(value).toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"}) : "–";
-  return heading("JF MANAGER · VERANSTALTUNGEN","Veranstaltungsmanagement","Ausflüge, Zeltlager, Wettbewerbe und weitere Veranstaltungen zentral planen und organisieren.") +
-    '<div class="stats-grid">' + stat("Veranstaltungen",rows.length,"Gesamt in der Datenbasis","▦") +
-    stat("Anstehend",upcoming.length,"Kommende Termine","◷") +
-    stat("Anmeldungen","Über JF Digital","Bestehende Teilnehmer- und Rückmeldefunktionen","✓") + '</div>' +
-    '<section class="panel"><div class="panel-header"><div><h2>Veranstaltungen</h2><p class="stat-note">Die Veranstaltungen werden mit dem vorhandenen JF-Digital-Terminkalender synchron genutzt.</p></div><button class="primary-btn" id="openEventPlanning" type="button">Veranstaltung planen</button></div>' +
-    '<div class="table-wrap"><table><thead><tr><th>VERANSTALTUNG</th><th>BEGINN</th><th>ENDE</th><th>ORT</th><th>STATUS</th></tr></thead><tbody>' +
-    (rows.length ? rows.map(row=>'<tr><td><strong>'+escapeHtml(row.title)+'</strong><br><small>'+escapeHtml(row.description||"")+'</small></td><td>'+escapeHtml(fmt(row.starts_at))+'</td><td>'+escapeHtml(fmt(row.ends_at))+'</td><td>'+escapeHtml(row.location||"–")+'</td><td>'+(row.cancelled_at?'<span class="status amber">Abgesagt</span>':'<span class="status green">Geplant</span>')+'</td></tr>').join("") : '<tr><td colspan="5" class="empty-note">Noch keine Veranstaltungen vorhanden.</td></tr>') +
-    '</tbody></table></div></section>' +
-    '<section class="panel"><div class="panel-header"><h2>Organisationshinweis</h2></div><p class="stat-note">Die vorhandenen Anmeldungen und Teilnehmerzuordnungen bleiben in den bestehenden Tabellen event_participants und event_registrations. Es werden keine parallelen Veranstaltungsdaten angelegt.</p></section>';
-}
+function eventManagementView() { return window.JF_EVENT_MANAGER.view(); }
 
 function moduleView(view) {
   const descriptions = {
@@ -1575,6 +1562,7 @@ function renderModule(view) {
   wireView();
   if (view === "jfInfo" || view === "requiredFields") wireAdminSettings(view);
   if (["inventory","training","maintenanceChecks","achievements"].includes(view)) window.JF_NEW_MODULES.init(view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
+  if (view === "eventManagement") void window.JF_EVENT_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
   if (view === "pager") window.JF_PAGER_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, profiles });
   if (view === "lockerInspection") window.JF_LOCKER_INSPECTION.init({ supabase, user: currentUser, role: currentProfile?.role });
   if (view === "clothingReports") wireClothingReports();
@@ -1620,7 +1608,7 @@ function render(view = "dashboard") {
   wireView();
   wireCrudForms();
   wireCalendar();
-  if (view === "eventManagement") document.querySelector("#openEventPlanning")?.addEventListener("click", () => { render("dienstverwaltung"); document.querySelector("#toggleEventForm")?.click(); });
+  if (view === "eventManagement") void window.JF_EVENT_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
   if (view === "roles" || view === "admin") wireRolePermissions();
   if (view === "releaseNotes") void renderPublicReleaseNotes();
   if (view === "settings") wireSettings();
