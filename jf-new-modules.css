@@ -1,56 +1,69 @@
-.jf-new-module{display:grid;gap:14px}.jf-new-module h2{margin:0;color:var(--ink,#203b58)}.jf-new-module-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;border:1px solid var(--border,#dce4ec);border-radius:9px;background:var(--surface,#f8fafc)}.jf-new-module-form label{display:grid;gap:5px;font-size:12px;font-weight:650;color:var(--muted,#52657a)}.jf-new-module-form input,.jf-new-module-form select,.jf-new-module-form textarea{width:100%;min-width:0;padding:9px;border:1px solid var(--border,#c5d0dc);border-radius:7px;background:var(--panel,#fff);color:var(--ink,#263548);font:inherit}.jf-new-module-wide{grid-column:1/-1}.jf-new-module-list{display:grid;gap:8px}.jf-new-module-row{display:grid;gap:5px;padding:12px;border:1px solid var(--border,#dce4ec);border-radius:8px;background:var(--panel,#fff)}.jf-new-module-row strong{color:var(--ink,#263f5b)}.jf-new-module-row span,.jf-new-module-row small{color:var(--muted,#718096);font-size:12px}.jf-new-module [role=status]{margin-left:10px;font-size:12px;color:var(--muted,#718096)}@media(max-width:650px){.jf-new-module-form{grid-template-columns:1fr}.jf-new-module-wide{grid-column:auto}}
-
-/* Ausbildungsverwaltung – an das verbindliche JF-Manager-Oberflächendesign angepasst */
-.jf-training-module{gap:16px;padding:16px}
-.jf-training-intro{display:grid;gap:10px;padding:2px 2px 15px;border-bottom:1px solid var(--line,#b8c5d3)}
-.jf-training-intro .eyebrow{color:#71839a;font-size:11px;font-weight:700;letter-spacing:.08em}
-.jf-training-title-row{display:flex;align-items:center;gap:14px;min-width:0}
-.jf-training-main-icon{display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#2589ed,#1253a6);color:#fff;font-size:23px;box-shadow:0 3px 8px #153d702b}
-.jf-training-title-row h2{margin:0 0 5px;color:#203b60;font-size:clamp(20px,3vw,27px);line-height:1.2}
-.jf-training-title-row .stat-note{margin:0;max-width:850px;line-height:1.5;color:#718096}
-.jf-training-card,.jf-training-list-card{min-width:0;overflow:hidden;border:1px solid #c5d3e5;border-radius:9px;background:#fff;box-shadow:0 2px 7px #18385d0d}
-.jf-training-card-heading{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 15px;border-bottom:1px solid #d5dfed;background:linear-gradient(180deg,#f9fbfe,#eaf0f8);color:#173b70}
-.jf-training-card-heading>span{display:grid;place-items:center;width:25px;height:25px;color:#174b8d;font-size:21px;font-weight:700}
-.jf-training-card-heading h3{margin:0;color:#203b60;font-size:16px;font-weight:700}
-.jf-training-card .jf-new-module-form{padding:16px;gap:14px;border:0;border-radius:0;background:#fff;grid-template-columns:minmax(0,1fr) minmax(180px,.8fr)}
-.jf-training-card .jf-new-module-form label{gap:7px;color:#233e63;font-size:13px;font-weight:700}
-.jf-training-card .jf-new-module-form input,.jf-training-card .jf-new-module-form textarea{min-width:0;width:100%;padding:11px 12px;border:1px solid #b9c9df;border-radius:6px;background:#fff;color:#263548;font:inherit;font-weight:400;box-shadow:inset 0 1px 2px #17385d0a}
-.jf-training-card .jf-new-module-form input:focus,.jf-training-card .jf-new-module-form textarea:focus{outline:2px solid #8bb9f3;outline-offset:1px;border-color:#3979c4}
-.jf-training-card .jf-new-module-form input[type=date]{max-width:360px}
-.jf-training-card .jf-new-module-form textarea{resize:vertical;min-height:82px}
-.jf-training-submit{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.jf-training-submit .primary-btn{min-height:42px;padding:10px 17px;border:1px solid #163b70;border-radius:6px;background:linear-gradient(180deg,#315f9d,#173b70);color:#fff;font-weight:650;box-shadow:0 2px 4px #0e2d571f}
-.jf-training-submit .primary-btn:hover{background:linear-gradient(180deg,#3b73b9,#1c4a86)}
-.jf-training-submit .primary-btn:disabled{opacity:.65;cursor:wait}
-.jf-training-submit [role=status]{margin:0;color:#60758e;font-size:12px}
-.jf-training-list-card .jf-new-module-list{padding:12px;gap:8px}
-.jf-training-list-card .jf-new-module-row{gap:5px;padding:12px 14px;border:1px solid #d5dfeb;border-left:4px solid #2d83dc;border-radius:6px;background:#f8fafc}
-.jf-training-list-card .jf-new-module-row strong{color:#203b60;font-size:15px}
-.jf-training-list-card .jf-new-module-row span{color:#657b96;font-size:13px}
-.jf-training-list-card .jf-new-module-row small{color:#718096;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
-body.jf-theme-dark .jf-training-intro{border-color:#40536a}
-body.jf-theme-dark .jf-training-intro .eyebrow{color:#aab8ca}
-body.jf-theme-dark .jf-training-title-row h2,body.jf-theme-dark .jf-training-card-heading h3{color:#e5edf8}
-body.jf-theme-dark .jf-training-title-row .stat-note{color:#aab8ca}
-body.jf-theme-dark .jf-training-card,body.jf-theme-dark .jf-training-list-card{background:#202e40;border-color:#40536a}
-body.jf-theme-dark .jf-training-card-heading{background:linear-gradient(180deg,#293a50,#223247);border-color:#40536a}
-body.jf-theme-dark .jf-training-card-heading,body.jf-theme-dark .jf-training-card-heading>span{color:#c8dcf5}
-body.jf-theme-dark .jf-training-card .jf-new-module-form{background:#202e40}
-body.jf-theme-dark .jf-training-card .jf-new-module-form label{color:#dbe7f6}
-body.jf-theme-dark .jf-training-card .jf-new-module-form input,body.jf-theme-dark .jf-training-card .jf-new-module-form textarea{background:#172335;color:#e5edf8;border-color:#52657a}
-body.jf-theme-dark .jf-training-card .jf-new-module-form input::placeholder,body.jf-theme-dark .jf-training-card .jf-new-module-form textarea::placeholder{color:#8fa3bd}
-body.jf-theme-dark .jf-training-list-card .jf-new-module-row{background:#1b293a;border-color:#40536a;border-left-color:#4398f2}
-body.jf-theme-dark .jf-training-list-card .jf-new-module-row strong{color:#e5edf8}
-body.jf-theme-dark .jf-training-list-card .jf-new-module-row span,body.jf-theme-dark .jf-training-list-card .jf-new-module-row small{color:#aab8ca}
-@media(max-width:650px){
- .jf-training-module{padding:11px;gap:12px}
- .jf-training-title-row{align-items:flex-start;gap:10px}
- .jf-training-main-icon{flex-basis:42px;width:42px;height:42px;font-size:18px}
- .jf-training-title-row h2{font-size:21px}
- .jf-training-card .jf-new-module-form{grid-template-columns:minmax(0,1fr);padding:13px;gap:12px}
- .jf-training-card .jf-new-module-form .jf-new-module-wide{grid-column:auto}
- .jf-training-card .jf-new-module-form input[type=date]{max-width:100%}
- .jf-training-card-heading{padding:9px 12px}
- .jf-training-card-heading h3{font-size:14px}
- .jf-training-submit .primary-btn{width:100%;justify-content:center}
-}
+.jf-new-module{display:grid;gap:16px;min-width:0}
+.jf-module-header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:4px 2px 16px;border-bottom:1px solid var(--line,#c8d2df)}
+.jf-module-heading{display:flex;align-items:center;gap:14px;min-width:0}
+.jf-module-heading>div{min-width:0}
+.jf-module-heading h2{margin:3px 0 5px;color:var(--ink,#203b58);font-size:clamp(20px,2.4vw,27px)}
+.jf-module-heading .stat-note{margin:0;max-width:760px;line-height:1.45}
+.jf-module-icon{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border-radius:12px;background:linear-gradient(145deg,#347fc6,#174d88);color:#fff;font-size:26px;font-weight:700;box-shadow:0 3px 8px #153d702b}
+.jf-module-create{white-space:nowrap;min-height:38px}
+.jf-module-table-wrap{min-width:0;border:1px solid var(--line,#c5d0dc);border-radius:9px;overflow:hidden;background:var(--panel,#fff)}
+.jf-module-table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;border-bottom:1px solid var(--line,#c5d0dc);background:var(--surface,#f5f8fc);color:var(--ink,#243a53)}
+.jf-module-count{font-size:12px;color:var(--muted,#68798c)}
+.jf-module-table-host{overflow:auto;max-width:100%}
+.jf-data-table{width:100%;border-collapse:collapse;min-width:720px;color:var(--ink,#26384d);font-size:13px}
+.jf-data-table th{position:sticky;top:0;z-index:1;padding:10px 12px;background:#eaf0f7;color:#29486b;text-align:left;font-size:11px;font-weight:750;letter-spacing:.025em;white-space:nowrap;border-bottom:1px solid #cbd6e3}
+.jf-data-table td{padding:10px 12px;border-bottom:1px solid var(--line,#e0e6ed);vertical-align:middle;line-height:1.4}
+.jf-data-table tbody tr:nth-child(even){background:var(--surface,#f8fafc)}
+.jf-data-table tbody tr:hover{background:#edf4fc}
+.jf-data-table tbody tr:last-child td{border-bottom:0}
+.jf-id{color:#245b98;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jf-status{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid #cbd5e1;border-radius:99px;background:#f1f5f9;color:#334155;font-size:11px;font-weight:700;white-space:nowrap}
+.jf-status-good,.jf-status-completed,.jf-status-present{border-color:#b7dfc3;background:#edf9f0;color:#176534}
+.jf-status-defective,.jf-status-defect,.jf-status-absent{border-color:#f0c4c4;background:#fff0f0;color:#9b2626}
+.jf-status-planned,.jf-status-registered,.jf-status-excused{border-color:#c9d8ed;background:#eff5fc;color:#315d91}
+.jf-status-worn,.jf-status-retired{border-color:#e5d4ae;background:#fff8e9;color:#815b13}
+.jf-small-btn{padding:6px 10px;font-size:12px;white-space:nowrap}
+.jf-module-dialog{width:min(660px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:min(88vh,900px);padding:0;border:1px solid #b8c5d3;border-radius:12px;background:var(--panel,#fff);color:var(--ink,#26384d);box-shadow:0 22px 70px #0b1c3470;overflow:auto}
+.jf-module-dialog-wide{width:min(820px,calc(100vw - 28px))}
+.jf-module-dialog::backdrop{background:#101b2c9c;backdrop-filter:blur(2px)}
+.jf-module-dialog-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:16px 20px;border-bottom:1px solid var(--line,#d7e0e9);background:var(--surface,#f6f8fb)}
+.jf-module-dialog-head .eyebrow{font-size:10px;letter-spacing:.08em;color:var(--muted,#718096);font-weight:750}
+.jf-module-dialog-head h2{margin:4px 0 0;font-size:20px;color:var(--ink,#203b58)}
+.jf-module-dialog-head .icon-btn{width:34px;height:34px;border:1px solid var(--line,#cbd5e1);border-radius:7px;background:var(--panel,#fff);color:var(--ink,#26384d);font-size:22px;line-height:1}
+.jf-module-dialog-body{padding:18px 20px 20px}
+.jf-module-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.jf-module-form>label{display:grid;align-content:start;gap:6px;color:var(--muted,#52657a);font-size:12px;font-weight:700;min-width:0}
+.jf-module-form input:not([type=checkbox]),.jf-module-form select,.jf-module-form textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line,#c5d0dc);border-radius:7px;background:var(--panel,#fff);color:var(--ink,#26384d);font:inherit;font-weight:400}
+.jf-module-form input:focus,.jf-module-form select:focus,.jf-module-form textarea:focus{outline:2px solid #6ca4e5;outline-offset:1px}
+.jf-module-form textarea{resize:vertical}
+.jf-module-wide{grid-column:1/-1}
+.jf-module-note{margin:0;color:var(--muted,#718096);font-size:12px;line-height:1.5}
+.jf-module-actions{display:flex;justify-content:flex-end;align-items:center;gap:9px;padding-top:5px}
+.jf-module-actions button{min-height:36px}
+.jf-module-message{margin:0;color:#a52a2a;font-size:12px}
+.jf-participant-list,.jf-award-members{display:grid;gap:5px;max-height:340px;overflow:auto;padding:8px;border:1px solid var(--line,#d7e0e9);border-radius:8px;background:var(--surface,#f8fafc)}
+.jf-participant-row{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(135px,180px);align-items:center;gap:10px;padding:7px;border-bottom:1px solid var(--line,#e1e7ee);font-size:13px;color:var(--ink,#26384d)}
+.jf-participant-row:last-child{border-bottom:0}
+.jf-participant-row select{padding:6px 8px!important}
+.jf-award-members{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:7px}
+.jf-award-members label{display:flex;align-items:center;gap:8px;padding:5px;font-size:12px;color:var(--ink,#26384d);font-weight:500}
+.jf-award-members label[hidden]{display:none}
+.jf-award-members input,.jf-participant-row input{width:16px;height:16px;accent-color:#286bb2}
+@media(max-width:650px){.jf-module-header{align-items:flex-start}.jf-module-heading{align-items:flex-start}.jf-module-icon{width:42px;height:42px;flex-basis:42px;font-size:21px}.jf-module-create{width:100%}.jf-module-form{grid-template-columns:1fr}.jf-module-wide{grid-column:auto}.jf-module-dialog-body{padding:14px}.jf-module-dialog-head{padding:13px 14px}.jf-participant-row{grid-template-columns:18px minmax(0,1fr)}.jf-participant-row select{grid-column:2}.jf-award-members{grid-template-columns:1fr}}
+body.jf-theme-dark .jf-module-heading h2,body.jf-theme-dark .jf-module-dialog-head h2{color:#e6edf7}
+body.jf-theme-dark .jf-module-table-wrap,body.jf-theme-dark .jf-module-dialog{background:#202e40;border-color:#465a72;color:#e5edf7}
+body.jf-theme-dark .jf-module-table-toolbar,body.jf-theme-dark .jf-module-dialog-head{background:#26374c;border-color:#465a72;color:#e5edf7}
+body.jf-theme-dark .jf-data-table{color:#e5edf7}
+body.jf-theme-dark .jf-data-table th{background:#31445d;color:#e2ecf8;border-color:#4a607a}
+body.jf-theme-dark .jf-data-table td{border-color:#3c5068}
+body.jf-theme-dark .jf-data-table tbody tr:nth-child(even){background:#243449}
+body.jf-theme-dark .jf-data-table tbody tr:hover{background:#30465f}
+body.jf-theme-dark .jf-id{color:#8fc2ff}
+body.jf-theme-dark .jf-status{background:#33465d;border-color:#536b86;color:#e1eaf5}
+body.jf-theme-dark .jf-status-good,body.jf-theme-dark .jf-status-completed,body.jf-theme-dark .jf-status-present{background:#183c30;border-color:#286a4d;color:#a9edc3}
+body.jf-theme-dark .jf-status-defective,body.jf-theme-dark .jf-status-defect,body.jf-theme-dark .jf-status-absent{background:#4a272d;border-color:#80434b;color:#ffc1c7}
+body.jf-theme-dark .jf-status-planned,body.jf-theme-dark .jf-status-registered,body.jf-theme-dark .jf-status-excused{background:#263d5b;border-color:#42658f;color:#c5ddff}
+body.jf-theme-dark .jf-status-worn,body.jf-theme-dark .jf-status-retired{background:#493b25;border-color:#79603a;color:#f5d69c}
+body.jf-theme-dark .jf-module-form input:not([type=checkbox]),body.jf-theme-dark .jf-module-form select,body.jf-theme-dark .jf-module-form textarea,body.jf-theme-dark .jf-participant-row select,body.jf-theme-dark .jf-module-dialog-head .icon-btn{background:#172536;border-color:#526780;color:#e5edf7}
+body.jf-theme-dark .jf-participant-list,body.jf-theme-dark .jf-award-members{background:#19283a;border-color:#465a72}
+body.jf-theme-dark .jf-participant-row,body.jf-theme-dark .jf-award-members label{color:#e5edf7;border-color:#34485f}
