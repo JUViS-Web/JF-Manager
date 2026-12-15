@@ -44,6 +44,7 @@ function showAppDialog(message, options = {}) {
   text.textContent = String(message ?? "");
   cancel.hidden = !isConfirm;
   accept.textContent = isConfirm ? (options.confirmLabel || "Bestätigen") : "Schließen";
+  accept.classList.toggle("jf-dialog-danger", options.danger === true);
   backdrop.hidden = false;
   document.body.classList.add("jf-dialog-open");
   accept.focus();
