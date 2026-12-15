@@ -1,1 +1,56 @@
 .jf-new-module{display:grid;gap:14px}.jf-new-module h2{margin:0;color:var(--ink,#203b58)}.jf-new-module-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;border:1px solid var(--border,#dce4ec);border-radius:9px;background:var(--surface,#f8fafc)}.jf-new-module-form label{display:grid;gap:5px;font-size:12px;font-weight:650;color:var(--muted,#52657a)}.jf-new-module-form input,.jf-new-module-form select,.jf-new-module-form textarea{width:100%;min-width:0;padding:9px;border:1px solid var(--border,#c5d0dc);border-radius:7px;background:var(--panel,#fff);color:var(--ink,#263548);font:inherit}.jf-new-module-wide{grid-column:1/-1}.jf-new-module-list{display:grid;gap:8px}.jf-new-module-row{display:grid;gap:5px;padding:12px;border:1px solid var(--border,#dce4ec);border-radius:8px;background:var(--panel,#fff)}.jf-new-module-row strong{color:var(--ink,#263f5b)}.jf-new-module-row span,.jf-new-module-row small{color:var(--muted,#718096);font-size:12px}.jf-new-module [role=status]{margin-left:10px;font-size:12px;color:var(--muted,#718096)}@media(max-width:650px){.jf-new-module-form{grid-template-columns:1fr}.jf-new-module-wide{grid-column:auto}}
+
+/* Ausbildungsverwaltung – an das verbindliche JF-Manager-Oberflächendesign angepasst */
+.jf-training-module{gap:16px;padding:16px}
+.jf-training-intro{display:grid;gap:10px;padding:2px 2px 15px;border-bottom:1px solid var(--line,#b8c5d3)}
+.jf-training-intro .eyebrow{color:#71839a;font-size:11px;font-weight:700;letter-spacing:.08em}
+.jf-training-title-row{display:flex;align-items:center;gap:14px;min-width:0}
+.jf-training-main-icon{display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#2589ed,#1253a6);color:#fff;font-size:23px;box-shadow:0 3px 8px #153d702b}
+.jf-training-title-row h2{margin:0 0 5px;color:#203b60;font-size:clamp(20px,3vw,27px);line-height:1.2}
+.jf-training-title-row .stat-note{margin:0;max-width:850px;line-height:1.5;color:#718096}
+.jf-training-card,.jf-training-list-card{min-width:0;overflow:hidden;border:1px solid #c5d3e5;border-radius:9px;background:#fff;box-shadow:0 2px 7px #18385d0d}
+.jf-training-card-heading{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 15px;border-bottom:1px solid #d5dfed;background:linear-gradient(180deg,#f9fbfe,#eaf0f8);color:#173b70}
+.jf-training-card-heading>span{display:grid;place-items:center;width:25px;height:25px;color:#174b8d;font-size:21px;font-weight:700}
+.jf-training-card-heading h3{margin:0;color:#203b60;font-size:16px;font-weight:700}
+.jf-training-card .jf-new-module-form{padding:16px;gap:14px;border:0;border-radius:0;background:#fff;grid-template-columns:minmax(0,1fr) minmax(180px,.8fr)}
+.jf-training-card .jf-new-module-form label{gap:7px;color:#233e63;font-size:13px;font-weight:700}
+.jf-training-card .jf-new-module-form input,.jf-training-card .jf-new-module-form textarea{min-width:0;width:100%;padding:11px 12px;border:1px solid #b9c9df;border-radius:6px;background:#fff;color:#263548;font:inherit;font-weight:400;box-shadow:inset 0 1px 2px #17385d0a}
+.jf-training-card .jf-new-module-form input:focus,.jf-training-card .jf-new-module-form textarea:focus{outline:2px solid #8bb9f3;outline-offset:1px;border-color:#3979c4}
+.jf-training-card .jf-new-module-form input[type=date]{max-width:360px}
+.jf-training-card .jf-new-module-form textarea{resize:vertical;min-height:82px}
+.jf-training-submit{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.jf-training-submit .primary-btn{min-height:42px;padding:10px 17px;border:1px solid #163b70;border-radius:6px;background:linear-gradient(180deg,#315f9d,#173b70);color:#fff;font-weight:650;box-shadow:0 2px 4px #0e2d571f}
+.jf-training-submit .primary-btn:hover{background:linear-gradient(180deg,#3b73b9,#1c4a86)}
+.jf-training-submit .primary-btn:disabled{opacity:.65;cursor:wait}
+.jf-training-submit [role=status]{margin:0;color:#60758e;font-size:12px}
+.jf-training-list-card .jf-new-module-list{padding:12px;gap:8px}
+.jf-training-list-card .jf-new-module-row{gap:5px;padding:12px 14px;border:1px solid #d5dfeb;border-left:4px solid #2d83dc;border-radius:6px;background:#f8fafc}
+.jf-training-list-card .jf-new-module-row strong{color:#203b60;font-size:15px}
+.jf-training-list-card .jf-new-module-row span{color:#657b96;font-size:13px}
+.jf-training-list-card .jf-new-module-row small{color:#718096;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+body.jf-theme-dark .jf-training-intro{border-color:#40536a}
+body.jf-theme-dark .jf-training-intro .eyebrow{color:#aab8ca}
+body.jf-theme-dark .jf-training-title-row h2,body.jf-theme-dark .jf-training-card-heading h3{color:#e5edf8}
+body.jf-theme-dark .jf-training-title-row .stat-note{color:#aab8ca}
+body.jf-theme-dark .jf-training-card,body.jf-theme-dark .jf-training-list-card{background:#202e40;border-color:#40536a}
+body.jf-theme-dark .jf-training-card-heading{background:linear-gradient(180deg,#293a50,#223247);border-color:#40536a}
+body.jf-theme-dark .jf-training-card-heading,body.jf-theme-dark .jf-training-card-heading>span{color:#c8dcf5}
+body.jf-theme-dark .jf-training-card .jf-new-module-form{background:#202e40}
+body.jf-theme-dark .jf-training-card .jf-new-module-form label{color:#dbe7f6}
+body.jf-theme-dark .jf-training-card .jf-new-module-form input,body.jf-theme-dark .jf-training-card .jf-new-module-form textarea{background:#172335;color:#e5edf8;border-color:#52657a}
+body.jf-theme-dark .jf-training-card .jf-new-module-form input::placeholder,body.jf-theme-dark .jf-training-card .jf-new-module-form textarea::placeholder{color:#8fa3bd}
+body.jf-theme-dark .jf-training-list-card .jf-new-module-row{background:#1b293a;border-color:#40536a;border-left-color:#4398f2}
+body.jf-theme-dark .jf-training-list-card .jf-new-module-row strong{color:#e5edf8}
+body.jf-theme-dark .jf-training-list-card .jf-new-module-row span,body.jf-theme-dark .jf-training-list-card .jf-new-module-row small{color:#aab8ca}
+@media(max-width:650px){
+ .jf-training-module{padding:11px;gap:12px}
+ .jf-training-title-row{align-items:flex-start;gap:10px}
+ .jf-training-main-icon{flex-basis:42px;width:42px;height:42px;font-size:18px}
+ .jf-training-title-row h2{font-size:21px}
+ .jf-training-card .jf-new-module-form{grid-template-columns:minmax(0,1fr);padding:13px;gap:12px}
+ .jf-training-card .jf-new-module-form .jf-new-module-wide{grid-column:auto}
+ .jf-training-card .jf-new-module-form input[type=date]{max-width:100%}
+ .jf-training-card-heading{padding:9px 12px}
+ .jf-training-card-heading h3{font-size:14px}
+ .jf-training-submit .primary-btn{width:100%;justify-content:center}
+}
