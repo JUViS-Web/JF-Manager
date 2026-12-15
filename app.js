@@ -1617,6 +1617,7 @@ function render(view = "dashboard") {
   wireView();
   wireCrudForms();
   wireCalendar();
+  if (view === "eventManagement") document.querySelector("#openEventPlanning")?.addEventListener("click", () => { render("dienstverwaltung"); document.querySelector("#toggleEventForm")?.click(); });
   if (view === "roles" || view === "admin") wireRolePermissions();
   if (view === "releaseNotes") void renderPublicReleaseNotes();
   if (view === "settings") wireSettings();
