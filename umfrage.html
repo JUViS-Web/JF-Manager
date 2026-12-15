@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071a33"><title>Umfrage · JF Digital</title>
+<style>
+:root{color-scheme:light;--navy:#10294b;--blue:#3568a8;--line:#dce4ee;--muted:#68788e}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f1f4f8;color:#243247;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:28px 16px}
+main{width:min(640px,100%)}.brand{font-size:13px;font-weight:800;letter-spacing:.12em;color:#65758a;margin:0 0 16px}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 8px 30px rgba(16,41,75,.07)}h1{font-size:clamp(23px,5vw,30px);line-height:1.2;margin:0 0 10px;color:#1e2d42}.description{white-space:pre-wrap;color:#56667c;margin:0 0 22px}.option{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--line);border-radius:11px;margin:10px 0;cursor:pointer}.option:has(input:checked){border-color:var(--blue);background:#f1f6fc}.option input{margin:4px 0 0;accent-color:var(--blue);width:18px;height:18px;flex:none}.primary{width:100%;margin-top:18px;border:0;border-radius:10px;padding:14px 18px;background:var(--navy);color:white;font-weight:700;font-size:16px;cursor:pointer}.primary:disabled{opacity:.55;cursor:wait}.notice{padding:14px;border-radius:10px;background:#eef3f8;color:#40536d;margin-top:16px}.error{background:#fff0f0;color:#9e2525}.small{color:var(--muted);font-size:13px;margin-top:18px}.hidden{display:none!important}
+</style>
+</head>
+<body><main>
+<div class="brand">JF DIGITAL · UMFRAGE</div>
+<section class="card" id="card">
+<div id="loading" class="notice">Umfrage wird geladen …</div>
+<div id="content" class="hidden">
+<h1 id="question"></h1><p class="description" id="description"></p>
+<form id="voteForm"><div id="options"></div><button class="primary" id="submit" type="submit">Stimme abgeben</button></form>
+<p class="small" id="closing"></p><div id="status" class="notice hidden" role="status"></div>
+</div>
+</section>
+<p class="small">Die Teilnahme ist kostenlos und ohne JF-Manager-Konto möglich.</p>
+</main>
+<script>
+const API="https://qtoggqoxggzcxvkocoap.supabase.co/functions/v1/jf-manager-public-poll";
+const KEY="sb_publishable_fPiwo7_vH1pv1j6UJYuVdQ_Hqi-1IkG";
+const token=new URLSearchParams(location.search).get("token")||"";
+const $=id=>document.getElementById(id);
+let poll=null,deviceId="";
+function message(text,error=false){$("status").textContent=text;$("status").classList.remove("hidden","error");if(error)$("status").classList.add("error");}
+async function call(body){const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(data.error||"Die Anfrage ist fehlgeschlagen.");return data;}
+function closed(){return poll.is_closed||(poll.closes_at&&new Date(poll.closes_at)<=new Date());}
+async function start(){
+ if(!/^[a-f0-9]{64}$/.test(token))throw new Error("Der Umfragelink ist unvollständig oder ungültig.");
+ const data=await call({action:"get",token});poll=data.poll;
+ $("question").textContent=poll.question;$("description").textContent=poll.description||"";
+ $("description").classList.toggle("hidden",!poll.description);
+ $("closing").textContent=poll.closes_at?"Teilnahmeschluss: "+new Date(poll.closes_at).toLocaleString("de-DE"):"";
+ const multi=poll.selection_type==="multiple";
+ $("options").innerHTML=poll.poll_options.map((o,i)=>'<label class="option"><input type="'+(multi?"checkbox":"radio")+'" name="answer" value="'+o.id+'" '+(!multi&&i===0?"":"")+'><span></span></label>').join("");
+ [...$("options").querySelectorAll(".option")].forEach((label,i)=>label.querySelector("span").textContent=poll.poll_options[i].label);
+ $("content").classList.remove("hidden");$("loading").classList.add("hidden");
+ if(closed()){$("voteForm").classList.add("hidden");message("Diese Umfrage ist bereits beendet.");return;}
+ try{deviceId=localStorage.getItem("jf-poll-device:"+token)||"";if(!deviceId){deviceId=crypto.randomUUID();localStorage.setItem("jf-poll-device:"+token,deviceId);}}catch{deviceId=crypto.randomUUID();}
+ if(localStorage.getItem("jf-poll-voted:"+token)==="1"){$("voteForm").classList.add("hidden");message("Von diesem Browser wurde bereits eine Stimme abgegeben.");}
+}
+$("voteForm").addEventListener("submit",async e=>{
+ e.preventDefault();const ids=[...$("options").querySelectorAll("input:checked")].map(x=>x.value);
+ if(!ids.length){message("Bitte wähle mindestens eine Antwort aus.",true);return;}
+ $("submit").disabled=true;$("submit").textContent="Stimme wird übermittelt …";
+ try{await call({action:"vote",token,device_id:deviceId,option_ids:ids});try{localStorage.setItem("jf-poll-voted:"+token,"1");}catch{}$("voteForm").classList.add("hidden");message("Vielen Dank! Deine Stimme wurde erfolgreich gezählt.");}
+ catch(error){message(error.message,true);$("submit").disabled=false;$("submit").textContent="Stimme abgeben";}
+});
+start().catch(error=>{$("loading").textContent=error.message;$("loading").classList.add("error");});
+</script>
+</body></html>
