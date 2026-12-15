@@ -445,3 +445,16 @@ tbody tr:hover{background:#e9eef4}
 .clothing-reports-header p{margin:0;color:#718195;font-size:11px;line-height:1.45;white-space:normal}
 #createClothingReportModal .event-form{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:560px){#createClothingReportModal .event-form{grid-template-columns:1fr}}
+
+/* Rechteverwaltung: getrennte, lesbare Berechtigungsmatrizen */
+.permission-system-panel{margin-bottom:18px}
+.permission-system-panel .panel-header{align-items:flex-start}
+.permission-system-panel .panel-header h2{margin:0 0 5px}
+.permissions-matrix{min-width:860px}
+.permissions-matrix th:first-child{min-width:190px}
+.permissions-matrix th:nth-child(2){min-width:190px;text-align:left}
+.permissions-matrix .permission-module-name{text-align:left;font-weight:600;color:var(--text,#263548);white-space:nowrap}
+.permissions-matrix tbody tr:nth-child(5n){border-bottom:2px solid var(--border,#d8e0e8)}
+.permission-savebar{justify-content:flex-end;margin:12px 0 22px;gap:14px}
+.permission-savebar #rolePermissionsMessage{margin-right:auto}
+@media(max-width:760px){.permission-system-panel .panel-header{gap:10px;flex-wrap:wrap}.permission-savebar{align-items:flex-start;flex-direction:column}.permission-savebar button{width:100%}}
