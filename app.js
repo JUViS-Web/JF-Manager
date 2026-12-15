@@ -900,8 +900,9 @@ function buildPermissionMatrix(scope, roles, modules, labels) {
     const cells = permissionActions.map(([actionKey,actionLabel]) => {
       const key = scope + "." + moduleKey + "." + actionKey;
       const row = rolePermissions.find(p => p.role === role && p.permission_key === key);
+      const legacyKey = ({awards:"members",groups:"members",lockers:"equipment",modules:"dashboard",clothing:"dashboard",lockerInspection:"dashboard",pager:"dashboard"})[moduleKey] || moduleKey;
       const legacy = scope === "jf_manager" && actionKey === "sehen"
-        ? rolePermissions.find(p => p.role === role && p.permission_key === moduleKey && p.enabled === true)
+        ? rolePermissions.find(p => p.role === role && p.permission_key === legacyKey && p.enabled === true)
         : null;
       const checked = role === "admin" || row?.enabled === true || (!row && !!legacy && actionKey === "sehen");
       const disabled = role === "admin";
@@ -1082,7 +1083,8 @@ function hasManagerPermission(role, key) {
     p.permission_key.startsWith("jf_manager." + key + "."));
   if (configured) return rolePermissions.some(p => p.role === role &&
     p.permission_key === "jf_manager." + key + ".sehen" && p.enabled === true);
-  return rolePermissions.some(p => p.role === role && p.permission_key === key && p.enabled === true);
+  const legacyKey = ({awards:"members",groups:"members",lockers:"equipment",modules:"dashboard",clothing:"dashboard",lockerInspection:"dashboard",pager:"dashboard"})[key] || key;
+  return rolePermissions.some(p => p.role === role && p.permission_key === legacyKey && p.enabled === true);
 }
 function hasManagerActionPermission(role, moduleKey, action, fallbackRoles = []) {
   if (role === "admin") return true;
