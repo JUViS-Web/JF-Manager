@@ -9,7 +9,7 @@ const stateLabel=value=>({good:"Gut",worn:"Gebraucht",defective:"Defekt",retired
 const modal=(title,body,wide=false)=>{
  let old=$("jfModuleDialog");if(old)old.remove();
  const d=document.createElement("dialog");d.id="jfModuleDialog";d.className="jf-module-dialog"+(wide?" jf-module-dialog-wide":"");
- d.innerHTML='<form method="dialog" class="jf-module-dialog-head"><div><span class="eyebrow">JF MANAGER · VERWALTUNG</span><h2>'+esc(title)+'</h2></div><button class="icon-btn" value="cancel" aria-label="Schließen">×</button></form><div class="jf-module-dialog-body">'+body+'</div>';
+ d.innerHTML='<div class="jf-module-dialog-head"><div><span class="eyebrow">JF MANAGER · VERWALTUNG</span><h2>'+esc(title)+'</h2></div><button type="button" class="icon-btn" data-dialog-close aria-label="Schließen">×</button></div><div class="jf-module-dialog-body">'+body+'</div>'; d.querySelector("[data-dialog-close]").addEventListener("click",()=>d.close());
  document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close();});d.addEventListener("close",()=>d.remove());d.showModal();return d;
 };
 const shell=(key,title,desc,icon,action,table)=>'<section class="panel jf-new-module"><header class="jf-module-header"><div class="jf-module-heading"><span class="jf-module-icon" aria-hidden="true">'+icon+'</span><div><span class="eyebrow">MODULE · VERWALTUNG</span><h2>'+title+'</h2><p class="stat-note">'+desc+'</p></div></div>'+(staff()?'<button class="primary-btn jf-module-create" data-create="'+key+'">＋ Erstellen</button>':"")+'</header><section class="jf-module-table-wrap"><div class="jf-module-table-toolbar"><strong>'+table+'</strong><span class="jf-module-count" id="jfModuleCount">Wird geladen …</span></div><div id="jfModuleTableHost" class="jf-module-table-host"><div class="empty-note">Wird geladen …</div></div></section></section>';
@@ -26,6 +26,38 @@ function openInventoryForm(){
  const d=modal("Inventargegenstand erstellen",'<form id="jfInventoryForm" class="jf-module-form"><label>Bezeichnung *<input name="name" required maxlength="180" placeholder="z. B. Übungspuppe"></label><label>Marke<input name="brand" maxlength="120" placeholder="Hersteller / Marke"></label><label>Kategorie<input name="category" maxlength="120" placeholder="z. B. Ausbildungsmaterial"></label><label>Anzahl *<input name="quantity" type="number" min="0" step="1" value="1" required></label><label>Zustand<select name="condition"><option value="good">Gut</option><option value="worn">Gebraucht</option><option value="defective">Defekt</option><option value="retired">Ausgesondert</option></select></label><label>Lagerort<input name="storage_location" maxlength="180"></label><label>Nächste Prüfung<input name="next_inspection" type="date"></label><label class="jf-module-wide">Notizen<textarea name="notes" rows="3" maxlength="3000"></textarea></label><p class="jf-module-note jf-module-wide">Die Material-ID wird beim Speichern automatisch vergeben.</p><div class="jf-module-actions jf-module-wide"><button type="button" class="secondary-btn" data-close>Abbrechen</button><button type="submit" class="primary-btn">Inventar speichern</button></div><p id="jfModuleMessage" class="jf-module-message jf-module-wide" role="status"></p></form>');
  d.querySelector("[data-close]").addEventListener("click",()=>d.close());
  d.querySelector("#jfInventoryForm").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('[type=submit]');b.disabled=true;const x=Object.fromEntries(new FormData(f));x.quantity=Number(x.quantity);x.next_inspection=x.next_inspection||null;x.created_by=user.id;x.organization_id=orgId;delete x.inventory_number;try{const {error}=await db.from("jf_inventory_items").insert(x);if(error)throw error;d.close();await loadInventory();}catch(err){fail("Speichern fehlgeschlagen",err);}finally{b.disabled=false;}});
+}
+
+function actionButtons(id){return '<div class="jf-row-actions"><button type="button" class="jf-action-edit" data-edit-row="'+esc(id)+'">Bearbeiten</button><button type="button" class="jf-action-delete" data-delete-row="'+esc(id)+'">Löschen</button></div>';}
+const moduleTables={inventory:"jf_inventory_items",training:"exercises",maintenanceChecks:"jf_maintenance_records",achievements:"member_awards"};
+const moduleLoaders={inventory:loadInventory,training:loadTraining,maintenanceChecks:loadMaintenance,achievements:loadAchievements};
+async function wireRowActions(key){
+ const host=$("jfModuleTableHost");if(!host)return;
+ host.querySelectorAll("[data-edit-row]").forEach(b=>b.addEventListener("click",()=>editRow(key,b.dataset.editRow)));
+ host.querySelectorAll("[data-delete-row]").forEach(b=>b.addEventListener("click",()=>deleteRow(key,b.dataset.deleteRow)));
+}
+async function deleteRow(key,id){
+ if(!window.confirm("Möchtest du diesen Eintrag wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden."))return;
+ try{const {error}=await db.from(moduleTables[key]).delete().eq("id",id);if(error)throw error;await moduleLoaders[key]();}
+ catch(error){window.alert("Löschen fehlgeschlagen: "+(error.message||"Unbekannter Fehler"));}
+}
+async function editRow(key,id){
+ const fields={
+ inventory:[["name","Bezeichnung","text"],["brand","Marke","text"],["category","Kategorie","text"],["quantity","Anzahl","number"],["condition","Zustand","select:good|Gut,worn|Gebraucht,defective|Defekt,retired|Ausgesondert"],["storage_location","Lagerort","text"],["next_inspection","Nächste Prüfung","date"],["notes","Notizen","textarea"]],
+ training:[["title","Ausbildungsthema","text"],["planned_date","Geplantes Datum","date"],["notes","Inhalte / Lernziele","textarea"]],
+ maintenanceChecks:[["title","Prüfung / Wartung","text"],["inspection_date","Prüfdatum","date"],["due_date","Nächster Prüftermin","date"],["status","Status","select:planned|Geplant,completed|Durchgeführt,defect|Mangel festgestellt"],["performed_by","Durchgeführt von","text"],["notes","Prüfvermerk","textarea"]],
+ achievements:[["title","Abzeichen / Leistungsnachweis","text"],["awarded_on","Erworben am","date"],["notes","Anmerkungen","textarea"]]
+ }[key];
+ try{
+ const {data,error}=await db.from(moduleTables[key]).select("*").eq("id",id).single();if(error)throw error;
+ const inputs=fields.map(([name,label,type])=>{
+ let control=type==="textarea"?'<textarea name="'+name+'" rows="3">'+esc(data[name]||"")+'</textarea>':type.startsWith("select:")?'<select name="'+name+'">'+type.slice(7).split(",").map(o=>{const parts=o.split("|");return '<option value="'+parts[0]+'" '+(data[name]===parts[0]?"selected":"")+'>'+parts[1]+'</option>';}).join("")+'</select>':'<input name="'+name+'" type="'+type+'" value="'+esc(data[name]??"")+'" '+(name==="quantity"?'min="0" step="1"':"")+'>';
+ return '<label>'+label+control+'</label>';
+ }).join("");
+ const d=modal("Eintrag bearbeiten",'<form id="jfEditRowForm" class="jf-module-form">'+inputs+'<div class="jf-module-actions jf-module-wide"><button type="button" class="secondary-btn" data-close>Abbrechen</button><button type="submit" class="primary-btn">Änderungen speichern</button></div><p id="jfModuleMessage" class="jf-module-message jf-module-wide" role="status"></p></form>',true);
+ d.querySelector("[data-close]").addEventListener("click",()=>d.close());
+ d.querySelector("#jfEditRowForm").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('[type=submit]'),patch=Object.fromEntries(new FormData(f));if("quantity" in patch)patch.quantity=Number(patch.quantity);for(const k of Object.keys(patch))if(patch[k]==="")patch[k]=null;b.disabled=true;try{const {error}=await db.from(moduleTables[key]).update(patch).eq("id",id);if(error)throw error;d.close();await moduleLoaders[key]();}catch(err){fail("Änderungen konnten nicht gespeichert werden",err);}finally{b.disabled=false;}});
+ }catch(error){window.alert("Eintrag konnte nicht geladen werden: "+(error.message||"Unbekannter Fehler"));}
 }
 async function loadInventory(){
  const {data,error}=await db.from("jf_inventory_items").select("id,name,brand,category,inventory_number,quantity,condition,storage_location,next_inspection,notes").order("created_at",{ascending:false}).limit(500);if(error)throw error;
