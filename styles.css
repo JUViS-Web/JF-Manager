@@ -458,3 +458,33 @@ tbody tr:hover{background:#e9eef4}
 .permission-savebar{justify-content:flex-end;margin:12px 0 22px;gap:14px}
 .permission-savebar #rolePermissionsMessage{margin-right:auto}
 @media(max-width:760px){.permission-system-panel .panel-header{gap:10px;flex-wrap:wrap}.permission-savebar{align-items:flex-start;flex-direction:column}.permission-savebar button{width:100%}}
+
+/* Geführte Rollen- und Rechteverwaltung */
+.role-permissions-workspace{padding:22px}
+.role-wizard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}
+.role-wizard-top h2{margin:5px 0 6px;font-size:1.35rem}
+.role-wizard-top .stat-note{margin:0}
+.role-wizard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.role-choice-card,.role-module-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;width:100%;padding:18px;border:1px solid var(--border,#d9e0e8);border-radius:12px;background:var(--panel,#fff);color:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.role-choice-card:hover,.role-module-card:hover{border-color:var(--primary,#3478c8);background:var(--surface,#f7faff)}
+.role-choice-card strong{font-size:1rem}
+.role-choice-card span,.role-module-card strong{font-size:.86rem;color:var(--muted,#687586);font-weight:400}
+.role-choice-arrow,.role-module-card b{position:absolute;right:17px;top:50%;transform:translateY(-50%);font-size:1.5rem;color:var(--muted,#687586)}
+.role-module-group{margin:20px 0 24px}
+.role-module-group h3{font-size:1rem;margin:0 0 10px}
+.role-module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.role-module-card{padding:14px 42px 14px 15px}
+.role-module-card span{font-weight:650}
+.role-module-card strong{font-size:.8rem}
+.role-permission-detail{max-width:760px;border:1px solid var(--border,#d9e0e8);border-radius:12px;overflow:hidden}
+.role-permission-detail-heading{padding:18px 20px;border-bottom:1px solid var(--border,#d9e0e8)}
+.role-permission-detail-heading h3{margin:0 0 5px}
+.role-permission-detail-heading p{margin:0}
+.role-action-list{padding:0 20px}
+.role-action-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 0;border-bottom:1px solid var(--border,#e5e9ef);cursor:pointer}
+.role-action-row:last-child{border-bottom:0}
+.role-action-row>span{display:flex;flex-direction:column;gap:4px}
+.role-action-row small{color:var(--muted,#687586);font-size:.84rem;line-height:1.4}
+.role-action-row input{width:19px;height:19px;flex:0 0 auto;accent-color:var(--primary,#3478c8)}
+.role-permission-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px;background:var(--surface,#f7f8fa);border-top:1px solid var(--border,#d9e0e8)}
+@media(max-width:640px){.role-permissions-workspace{padding:15px}.role-wizard-top{flex-direction:column}.role-action-list{padding:0 14px}.role-action-row{gap:10px}.role-permission-footer{align-items:flex-start;flex-direction:column}.role-permission-footer button{width:100%}}
