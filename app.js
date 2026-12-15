@@ -1213,7 +1213,7 @@ function managerModulePermission(view) {
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
     roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",adminHome:"admin.roles",jfInfo:"admin.roles",requiredFields:"admin.roles",settings:"dashboard",
-    modulesHome:"modules",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
+    modulesHome:"modules",inventory:"inventory",training:"training",maintenanceChecks:"maintenanceChecks",achievements:"achievements",eventManagement:"eventManagement",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
   })[view] || "dashboard";
 }
 function canOpenManagerSection(section) {
@@ -1221,7 +1221,7 @@ function canOpenManagerSection(section) {
   if(section === "releaseNotes") return true;
   if(currentProfile?.role==="admin") return true;
   if(section==="admin") return ["admin.roles","admin.maintenance","admin.accounts"].some(key=>hasManagerPermission(currentProfile?.role,key));
-  const key=({dashboard:"dashboard",members:"members",planning:"planning",dienstverwaltung:"planning",attendance:"attendance",serviceBook:"serviceBook",organisation:"equipment",equipment:"equipment",support:"support",chat:"chat",settings:"dashboard",modules:"dashboard"})[section] || "dashboard";
+  const key=({dashboard:"dashboard",members:"members",planning:"planning",dienstverwaltung:"planning",attendance:"attendance",serviceBook:"serviceBook",organisation:"equipment",equipment:"equipment",support:"support",chat:"chat",settings:"dashboard",modules:"dashboard",eventManagement:"eventManagement"})[section] || "dashboard";
   return hasManagerPermission(currentProfile?.role,key);
 }
 function wireRolePermissions() {
