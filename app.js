@@ -919,14 +919,8 @@ function buildPermissionMatrix(scope, roles, modules, labels) {
 }
 function rolesView() {
   if (currentProfile?.role !== "admin") return heading("ADMINISTRATION","Rechte & Rollen","Nur Administratoren dürfen Rollenrechte konfigurieren.") + '<section class="panel"><div class="notice">Keine Berechtigung.</div></section>';
-  const labels = Object.fromEntries(juvisAccountRoles.map(([key,label])=>[key,label]));
-  return heading("ADMINISTRATION","Rechte & Rollen","Lege getrennt fest, welche Rollen in JF Manager und JF Digital welche Berechtigungen erhalten.") +
-    '<form id="rolePermissionsForm">' +
-    '<section class="panel permission-system-panel"><div class="panel-header"><div><h2>Rechte & Rollen – JF Manager</h2><p class="stat-note">Berechtigungen für die Verwaltungsoberfläche.</p></div><span class="status gray">JF Manager</span></div>' +
-    buildPermissionMatrix("jf_manager", managerRoles, managerPermissionDefs, labels) + '</section>' +
-    '<section class="panel permission-system-panel"><div class="panel-header"><div><h2>Rechte & Rollen – JF Digital</h2><p class="stat-note">Berechtigungen für Mitglieder- und Elternfunktionen. Die Rollen werden unabhängig vom JF Manager konfiguriert.</p></div><span class="status gray">JF Digital</span></div>' +
-    buildPermissionMatrix("jf_digital", ["admin","jf_wart","jf_stellvertreter","betreuer","jugendsprecher","stv_jugendsprecher","member","erziehungsberechtigte","sonstige_funktion"], digitalPermissionDefs, labels) + '</section>' +
-    '<div class="toolbar permission-savebar"><span id="rolePermissionsMessage" class="stat-note" role="status"></span><button class="primary-btn" type="submit">Alle Rechte speichern</button></div></form>';
+  return heading("ADMINISTRATION","Rechte & Rollen","Wähle zuerst eine Rolle und anschließend das System und den Bereich, dessen Berechtigungen du einstellen möchtest.") +
+    '<section class="panel role-permissions-workspace" id="rolePermissionsWorkspace"><div id="rolePermissionsWizard"></div></section>';
 }
 function chatView() {
   return heading("KOMMUNIKATION", "Chat", "Einzel- und Gruppenunterhaltungen aus JF Digital. Nachrichten werden gemeinsam in JF Digital gespeichert und in Echtzeit synchronisiert.") +
@@ -1114,28 +1108,95 @@ function canOpenManagerSection(section) {
   return hasManagerPermission(currentProfile?.role,key);
 }
 function wireRolePermissions() {
-  const form=document.querySelector("#rolePermissionsForm");
-  if(!form || currentProfile?.role!=="admin")return;
-  form.addEventListener("submit",async event=>{
-    event.preventDefault();
-    const message=document.querySelector("#rolePermissionsMessage"),button=form.querySelector('button[type="submit"]');
-    const rows=[];
-    form.querySelectorAll("[data-role-permission]").forEach(input=>{
-      const split=input.dataset.rolePermission.split(":");
-      const role=split.shift(),key=split.join(":");
-      if(role!=="admin")rows.push({role,permission_key:key,enabled:input.checked,updated_by:activeUserId,updated_at:new Date().toISOString()});
-    });
-    button.disabled=true;message.textContent="Berechtigungen werden gespeichert …";
-    try {
-      const {error}=await supabase.from("jf_manager_role_permissions").upsert(rows,{onConflict:"role,permission_key"});
-      if(error) throw error;
-      rolePermissions=rolePermissions.filter(p=>!rows.some(row=>row.role===p.role && row.permission_key===p.permission_key)).concat(rows);
-      message.textContent="Die Berechtigungen für JF Manager und JF Digital wurden gespeichert.";
-      renderSectionNav(currentSection,null);
-    } catch(error) {
-      message.textContent="Speichern fehlgeschlagen: "+(error.message||"Unbekannter Fehler");
-    } finally { button.disabled=false; }
+  const host=document.querySelector("#rolePermissionsWizard");
+  if(!host || currentProfile?.role!=="admin")return;
+  const labels=Object.fromEntries(juvisAccountRoles.map(([key,label])=>[key,label]));
+  const digitalRoles=["admin","jf_wart","jf_stellvertreter","betreuer","jugendsprecher","stv_jugendsprecher","member","erziehungsberechtigte","sonstige_funktion"];
+  const state={step:"roles",role:null,scope:null,module:null};
+  const groups={
+    jf_manager:[
+      {title:"Start & Organisation",items:[["dashboard","Startseite"],["members","Stammdaten"],["groups","Dienstgruppen"],["awards","Auszeichnungen"]]},
+      {title:"Dienstbetrieb",items:[["planning","Dienstverwaltung"],["attendance","Anwesenheit"],["serviceBook","Dienstbuch"]]},
+      {title:"Ausstattung & Auswertung",items:[["equipment","Material & Ausrüstung"],["clothing","Bekleidung"],["lockers","Spindverwaltung"],["lockerInspection","Spindkontrolle"],["reports","Auswertungen"]]},
+      {title:"Kommunikation & Module",items:[["chat","Kommunikation"],["pager","Pager"],["modules","Module"],["support","Support"]]},
+      {title:"Administration",items:[["admin.roles","Rechte & Rollen"],["admin.accounts","Accounts"],["admin.maintenance","Wartungsmodus"]]}
+    ],
+    jf_digital:[
+      {title:"Mitglieder & Profile",items:[["profile","Profil"],["members","Mitglieder"],["children","Kinderverwaltung"],["guardians","Erziehungsberechtigte"],["users","Benutzerkonten"]]},
+      {title:"Dienstbetrieb",items:[["services","Dienste"],["attendance","Anwesenheit"],["lockers","Spinde"]]},
+      {title:"Kommunikation & Inhalte",items:[["messages","Mitteilungen"],["polls","Umfragen"],["push","Push-Nachrichten"],["documents","Dokumente"],["events","Veranstaltungen"],["pager","Pager"]]},
+      {title:"Ausstattung & Auswertung",items:[["clothing","Bekleidung"],["equipment","Material & Ausrüstung"],["reports","Auswertungen"],["youth_rep","Jugendvertretung"]]},
+      {title:"Administration",items:[["system","Systemverwaltung"]]}
+    ]
+  };
+  const roles=()=>state.scope==="jf_digital"?digitalRoles:managerRoles;
+  const defs=()=>state.scope==="jf_digital"?digitalPermissionDefs:managerPermissionDefs;
+  const keyFor=(module,action)=>state.scope+"."+module+"."+action;
+  const isConfigured=(module)=>rolePermissions.some(p=>p.role===state.role && p.permission_key.startsWith(state.scope+"."+module+"."));
+  const oldManagerKey=module=>({awards:"members",groups:"members",lockers:"equipment",modules:"dashboard",clothing:"dashboard",lockerInspection:"dashboard",pager:"dashboard"})[module]||module;
+  const checked=(module,action)=>{
+    if(state.role==="admin")return true;
+    const key=keyFor(module,action);
+    const saved=rolePermissions.find(p=>p.role===state.role&&p.permission_key===key);
+    if(saved)return saved.enabled===true;
+    if(state.scope==="jf_manager"&&action==="sehen")return rolePermissions.some(p=>p.role===state.role&&p.permission_key===oldManagerKey(module)&&p.enabled===true);
+    return false;
+  };
+  const button=(label,action,extra="")=>'<button type="button" class="secondary-btn role-wizard-button" data-role-action="'+action+'" '+extra+'>'+label+'</button>';
+  function render(){
+    let html='<div class="role-wizard-top"><div><span class="eyebrow">BERECHTIGUNGEN</span><h2>';
+    if(state.step==="roles")html+='Rolle auswählen</h2><p class="stat-note">Für welche Benutzerrolle möchtest du die Rechte festlegen?</p></div></div><div class="role-wizard-grid">';
+    if(state.step==="roles"){
+      html+=juvisAccountRoles.filter(([r])=>r!=="leader").map(([r,label])=>'<button type="button" class="role-choice-card" data-role-pick="'+r+'"><strong>'+escapeHtml(label)+'</strong><span>Berechtigungen konfigurieren</span><span class="role-choice-arrow">›</span></button>').join("");
+      html+='</div>';
+    } else if(state.step==="systems"){
+      html+=escapeHtml(labels[state.role]||state.role)+'</h2><p class="stat-note">In welchem System sollen die Rechte dieser Rolle eingestellt werden?</p></div>'+button("‹ Alle Rollen","back-roles")+'</div><div class="role-wizard-grid"><button type="button" class="role-choice-card" data-scope-pick="jf_manager"><strong>JF Manager</strong><span>Verwaltungsoberfläche und Administration</span><span class="role-choice-arrow">›</span></button><button type="button" class="role-choice-card" data-scope-pick="jf_digital"><strong>JF Digital</strong><span>Mitglieder- und Elternbereich</span><span class="role-choice-arrow">›</span></button></div>';
+    } else if(state.step==="modules"){
+      html+=escapeHtml(labels[state.role]||state.role)+' · '+(state.scope==="jf_manager"?"JF Manager":"JF Digital")+'</h2><p class="stat-note">Wähle den Bereich aus, dessen Berechtigungen du bearbeiten möchtest.</p></div>'+button("‹ Zurück zur Systemauswahl","back-systems")+'</div>';
+      html+=groups[state.scope].map(group=>'<div class="role-module-group"><h3>'+escapeHtml(group.title)+'</h3><div class="role-module-grid">'+group.items.map(([key,label])=>'<button type="button" class="role-module-card" data-module-pick="'+key+'"><span>'+escapeHtml(label)+'</span><strong>Rechte einstellen</strong><b>›</b></button>').join("")+'</div></div>').join("");
+    } else {
+      const moduleLabel=defs().find(([key])=>key===state.module)?.[1]||state.module;
+      html+=escapeHtml(labels[state.role]||state.role)+' · '+(state.scope==="jf_manager"?"JF Manager":"JF Digital")+'</h2><p class="stat-note">Lege fest, welche Aktionen diese Rolle im Bereich „'+escapeHtml(moduleLabel)+'“ ausführen darf.</p></div>'+button("‹ Zurück zu den Bereichen","back-modules")+'</div>';
+      html+='<div class="role-permission-detail"><div class="role-permission-detail-heading"><div><h3>'+escapeHtml(moduleLabel)+'</h3><p class="stat-note">Jede Berechtigungsstufe kann einzeln freigegeben werden.</p></div></div><div class="role-action-list">';
+      html+=permissionActions.map(([action,label])=>'<label class="role-action-row"><span><strong>'+escapeHtml(label)+'</strong><small>'+({sehen:"Der Bereich wird im Menü angezeigt.",lesen:"Inhalte und Daten dürfen geöffnet und eingesehen werden.",bearbeiten:"Bestehende Inhalte und Daten dürfen geändert werden.",verwalten:"Einträge dürfen erstellt, zugeordnet und verwaltet werden.",administrieren:"Erweiterte Einstellungen und administrative Funktionen dürfen geändert werden."}[action])+'</small></span><input type="checkbox" data-action-permission="'+action+'" '+(checked(state.module,action)?"checked":"")+(state.role==="admin"?" disabled":"")+'></label>').join("");
+      html+='</div><div class="role-permission-footer"><span id="rolePermissionsMessage" class="stat-note" role="status"></span><button type="button" class="primary-btn" id="saveRoleModulePermissions" '+(state.role==="admin"?"disabled":"")+'>Berechtigungen speichern</button></div></div>';
+    }
+    host.innerHTML=html;
+  }
+  host.addEventListener("click",event=>{
+    const role=event.target.closest("[data-role-pick]");
+    const scope=event.target.closest("[data-scope-pick]");
+    const module=event.target.closest("[data-module-pick]");
+    const action=event.target.closest("[data-role-action]");
+    if(role){state.role=role.dataset.rolePick;state.step="systems";render();}
+    else if(scope){state.scope=scope.dataset.scopePick;state.step="modules";render();}
+    else if(module){state.module=module.dataset.modulePick;state.step="permissions";render();}
+    else if(action){
+      if(action.dataset.roleAction==="back-roles"){state.step="roles";state.role=null;state.scope=null;}
+      if(action.dataset.roleAction==="back-systems"){state.step="systems";state.scope=null;}
+      if(action.dataset.roleAction==="back-modules"){state.step="modules";state.module=null;}
+      render();
+    }
+    if(event.target.closest("#saveRoleModulePermissions"))saveCurrentModule();
   });
+  async function saveCurrentModule(){
+    const message=host.querySelector("#rolePermissionsMessage"),button=host.querySelector("#saveRoleModulePermissions");
+    if(!message||!button||!state.module||!state.role||!state.scope)return;
+    const rows=[...host.querySelectorAll("[data-action-permission]")].map(input=>({
+      role:state.role,permission_key:keyFor(state.module,input.dataset.actionPermission),enabled:input.checked,
+      updated_by:activeUserId,updated_at:new Date().toISOString()
+    }));
+    button.disabled=true;message.textContent="Berechtigungen werden gespeichert …";
+    try{
+      const {error}=await supabase.from("jf_manager_role_permissions").upsert(rows,{onConflict:"role,permission_key"});
+      if(error)throw error;
+      rolePermissions=rolePermissions.filter(p=>!rows.some(row=>row.role===p.role&&row.permission_key===p.permission_key)).concat(rows);
+      message.textContent="Berechtigungen gespeichert.";
+      renderSectionNav(currentSection,null);
+    }catch(error){message.textContent="Speichern fehlgeschlagen: "+(error.message||"Unbekannter Fehler");}
+    finally{button.disabled=false;}
+  }
+  render();
 }
 function renderSectionNav(section, selected) {
   const host = document.querySelector("#sectionNav");
