@@ -1293,6 +1293,206 @@ function wireRolePermissions() {
   }
   render();
 }
+
+let systemOrganizationsCache = [];
+let systemRequestsCache = [];
+let systemReleaseNotesCache = [];
+const requestedOrganizationSlug = new URLSearchParams(window.location.search).get("org")?.trim().toLowerCase() || "";
+
+function systemStatusPill(label, ok) {
+  return '<span class="status ' + (ok ? 'green' : 'amber') + '">' + escapeHtml(label) + '</span>';
+}
+function organizationSlug(value) {
+  return String(value || "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+    .toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss")
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
+}
+function organizationUrl(slug) {
+  const url = new URL(window.location.href);
+  let base = url.pathname;
+  if (!base.endsWith("/")) base = base.slice(0, base.lastIndexOf("/") + 1);
+  url.pathname = (base || "/") + encodeURIComponent(slug) + "/";
+  url.search = "";
+  url.hash = "";
+  return url.href;
+}
+function systemErrorPanel(error) {
+  return '<section class="panel"><div class="notice">Daten konnten nicht geladen werden: ' + escapeHtml(error?.message || "Unbekannter Fehler") + '</div></section>';
+}
+async function renderSystemModule(view) {
+  if (!isSystemOwner()) {
+    content.innerHTML = heading("ZUGRIFF GESPERRT","Systemverwaltung","Dieser Bereich ist ausschließlich dem Systeminhaber vorbehalten.");
+    return;
+  }
+  renderSectionNav("system", view);
+  breadcrumb.textContent = "System › " + (moduleNames[view] || view);
+  try {
+    if (view === "systemOverview") return await renderSystemOverview();
+    if (view === "systemOrganizations") return await renderSystemOrganizations();
+    if (view === "systemRequests") return await renderSystemRequests();
+    if (view === "systemReleases") return await renderSystemReleases();
+    if (view === "systemStatus") return await renderSystemStatus();
+  } catch (error) {
+    content.innerHTML = heading("SYSTEM","Systemverwaltung","Beim Laden ist ein Fehler aufgetreten.") + systemErrorPanel(error);
+  }
+}
+async function renderSystemOverview() {
+  const [orgs, requests, releases] = await Promise.all([
+    supabase.from("jf_platform_organizations").select("id",{count:"exact",head:true}),
+    supabase.from("jf_platform_registration_requests").select("id",{count:"exact",head:true}).eq("status","pending"),
+    supabase.from("jf_platform_release_notes").select("id",{count:"exact",head:true}).eq("status","published")
+  ]);
+  for (const result of [orgs,requests,releases]) if (result.error) throw result.error;
+  content.innerHTML = heading("SYSTEM","Systemübersicht","Zentrale Verwaltung der registrierten Jugendfeuerwehren und der Plattform.") +
+    '<div class="stats-grid">' +
+    stat("Jugendfeuerwehren",orgs.count ?? 0,"Zentrale Organisationsverwaltung","▦") +
+    stat("Offene Anfragen",requests.count ?? 0,"Noch nicht bearbeitet","✉") +
+    stat("Veröffentlichte Release Notes",releases.count ?? 0,"Für alle angemeldeten Wehren","↗") +
+    stat("Datenzugriff","getrennt","Systembereich zeigt nur Plattform-Metadaten","⌑") +
+    '</div><section class="panel"><div class="panel-header"><h2>Systemverwaltung</h2></div><div class="system-shortcuts"><button class="quick-action" data-module="systemOrganizations"><b>Jugendfeuerwehren verwalten</b><small>Organisationen, Status und Zugangslinks</small></button><button class="quick-action" data-module="systemRequests"><b>Registrierungsanfragen</b><small>Anfragen prüfen und freigeben</small></button><button class="quick-action" data-module="systemReleases"><b>Release Notes veröffentlichen</b><small>Neue Funktionen und Verbesserungen mitteilen</small></button><button class="quick-action" data-module="systemStatus"><b>Systemstatus prüfen</b><small>Verbindungen und Datenbankzugriff testen</small></button></div></section>';
+  content.querySelectorAll("[data-module]").forEach(button=>button.addEventListener("click",()=>renderModule(button.dataset.module)));
+}
+async function renderSystemOrganizations(editId = null) {
+  const {data,error}=await supabase.from("jf_platform_organizations").select("*").order("name");
+  if(error)throw error;
+  systemOrganizationsCache=data||[];
+  const editing=editId?systemOrganizationsCache.find(item=>item.id===editId):null;
+  const field=(label,name,value="",type="text",extra="")=>'<label>'+label+'<input name="'+name+'" type="'+type+'" value="'+escapeHtml(value)+'" '+extra+'></label>';
+  content.innerHTML = heading("SYSTEMVERWALTUNG","Jugendfeuerwehren","Hier werden ausschließlich Organisations-Stammdaten verwaltet – keine Mitglieder- oder Betriebsdaten.") +
+    '<section class="panel"><div class="panel-header"><h2>'+(editing?"Organisation bearbeiten":"Neue Jugendfeuerwehr anlegen")+'</h2></div><form id="systemOrganizationForm" class="system-form"><input type="hidden" name="id" value="'+escapeHtml(editing?.id||"")+'">' +
+    field("Name der Jugendfeuerwehr","name",editing?.name||"","text",'required maxlength="160"') +
+    field("URL-Kennung (Slug)","slug",editing?.slug||"","text",'required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="60"') +
+    field("Landkreis","district",editing?.district||"") + field("Ort","city",editing?.city||"") +
+    field("Ansprechpartner","contact_name",editing?.contact_name||"") +
+    field("Kontakt-E-Mail","contact_email",editing?.contact_email||"","email") +
+    field("Telefon","contact_phone",editing?.contact_phone||"","tel") +
+    '<label>Status<select name="status"><option value="active" '+(editing?.status==="active"?"selected":"")+'>Aktiv</option><option value="pending" '+(editing?.status==="pending"?"selected":"")+'>Vorbereitung</option><option value="suspended" '+(editing?.status==="suspended"?"selected":"")+'>Deaktiviert</option></select></label>' +
+    '<label class="system-check"><input type="checkbox" name="public_listing" '+(editing?.public_listing?"checked":"")+'> Später im öffentlichen JF-Digital-Verzeichnis auffindbar</label>' +
+    '<label class="system-form-wide">Öffentliche Kurzbeschreibung<textarea name="public_description" rows="2" maxlength="600">'+escapeHtml(editing?.public_description||"")+'</textarea></label>' +
+    '<div class="system-form-wide system-form-actions"><button class="primary-btn" type="submit">'+(editing?"Änderungen speichern":"Jugendfeuerwehr anlegen")+'</button>'+(editing?'<button class="secondary-btn" type="button" id="cancelOrgEdit">Abbrechen</button>':'')+'<span id="systemOrgMessage" class="stat-note" role="status"></span></div></form></section>' +
+    '<section class="panel"><div class="panel-header"><h2>Registrierte Jugendfeuerwehren ('+systemOrganizationsCache.length+')</h2></div><div class="table-wrap"><table><thead><tr><th>JUGENDFEUERWEHR</th><th>ORT</th><th>STATUS</th><th>ZUGANGSLINK</th><th>AKTIONEN</th></tr></thead><tbody>' +
+    (systemOrganizationsCache.length?systemOrganizationsCache.map(org=>'<tr><td><strong>'+escapeHtml(org.name)+'</strong><br><small>'+escapeHtml(org.slug)+'</small></td><td>'+escapeHtml(org.city||"—")+'</td><td>'+systemStatusPill(org.status==="active"?"Aktiv":org.status==="pending"?"Vorbereitung":"Deaktiviert",org.status==="active")+'</td><td><a href="'+escapeHtml(organizationUrl(org.slug))+'" target="_blank" rel="noopener">'+escapeHtml(organizationUrl(org.slug))+'</a></td><td><button class="secondary-btn" data-edit-org="'+org.id+'">Bearbeiten</button> <button class="secondary-btn" data-delete-org="'+org.id+'">Löschen</button></td></tr>').join(""):'<tr><td colspan="5" class="empty-note">Noch keine Jugendfeuerwehren angelegt.</td></tr>') +
+    '</tbody></table></div></section>';
+  const form=document.querySelector("#systemOrganizationForm");
+  form?.addEventListener("input",event=>{if(event.target.name==="name"&&!form.elements.slug.dataset.touched)form.elements.slug.value=organizationSlug(event.target.value);if(event.target.name==="slug")form.elements.slug.dataset.touched="1";});
+  form?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=form.querySelector('button[type="submit"]'),message=document.querySelector("#systemOrgMessage");
+    const data=Object.fromEntries(new FormData(form).entries());
+    data.name=data.name.trim();data.slug=organizationSlug(data.slug);
+    data.district=data.district.trim()||null;data.city=data.city.trim()||null;data.contact_name=data.contact_name.trim()||null;
+    data.contact_email=data.contact_email.trim()||null;data.contact_phone=data.contact_phone.trim()||null;
+    data.public_description=data.public_description.trim()||null;data.public_listing=form.elements.public_listing.checked;
+    data.updated_at=new Date().toISOString();
+    if(!data.name||data.slug.length<2){message.textContent="Bitte Name und gültige URL-Kennung eintragen.";return;}
+    button.disabled=true;message.textContent="Wird gespeichert …";
+    try{
+      const id=data.id;delete data.id;
+      const result=id?await supabase.from("jf_platform_organizations").update(data).eq("id",id):await supabase.from("jf_platform_organizations").insert(data);
+      if(result.error)throw result.error;
+      await renderSystemOrganizations();
+    }catch(error){message.textContent="Speichern fehlgeschlagen: "+(error.message||"Unbekannter Fehler");button.disabled=false;}
+  });
+  document.querySelector("#cancelOrgEdit")?.addEventListener("click",()=>renderSystemOrganizations());
+  content.querySelectorAll("[data-edit-org]").forEach(button=>button.addEventListener("click",()=>renderSystemOrganizations(button.dataset.editOrg)));
+  content.querySelectorAll("[data-delete-org]").forEach(button=>button.addEventListener("click",async()=>{
+    const org=systemOrganizationsCache.find(item=>item.id===button.dataset.deleteOrg);
+    if(!org||!await jfConfirm("Soll die Organisation '"+org.name+"' wirklich gelöscht werden? Bereits veröffentlichte Release Notes bleiben erhalten." ,{title:"Jugendfeuerwehr löschen",danger:true,confirmLabel:"Löschen"}))return;
+    button.disabled=true;
+    const {error}=await supabase.from("jf_platform_organizations").delete().eq("id",org.id);
+    if(error){await jfAlert("Löschen fehlgeschlagen: "+error.message);button.disabled=false;}else await renderSystemOrganizations();
+  }));
+}
+async function renderSystemRequests() {
+  const {data,error}=await supabase.from("jf_platform_registration_requests").select("*").order("created_at",{ascending:false});
+  if(error)throw error;
+  systemRequestsCache=data||[];
+  content.innerHTML=heading("SYSTEMVERWALTUNG","Registrierungsanfragen","Eingehende Anfragen prüfen. Beim Freigeben wird zunächst nur der Organisationseintrag angelegt; ein eigener Datenbereich und Admin-Zugang werden erst nach der Tenant-Absicherung aktiviert.")+
+    '<section class="panel"><div class="panel-header"><h2>Anfragen ('+systemRequestsCache.length+')</h2></div><div class="table-wrap"><table><thead><tr><th>JUGENDFEUERWEHR</th><th>KONTAKT</th><th>ORT</th><th>EINGANG</th><th>STATUS</th><th>AKTIONEN</th></tr></thead><tbody>'+
+    (systemRequestsCache.length?systemRequestsCache.map(req=>'<tr><td><strong>'+escapeHtml(req.organization_name)+'</strong><br><small>Wunschkennung: '+escapeHtml(req.requested_slug||"—")+'</small><br><small>'+escapeHtml(req.message||"")+'</small></td><td>'+escapeHtml(req.contact_name)+'<br><a href="mailto:'+escapeHtml(req.contact_email)+'">'+escapeHtml(req.contact_email)+'</a><br>'+escapeHtml(req.contact_phone||"")+'</td><td>'+escapeHtml(req.city||"—")+'</td><td>'+escapeHtml(formatDate(req.created_at))+'</td><td>'+systemStatusPill(req.status==="pending"?"Offen":req.status==="approved"?"Freigegeben":"Abgelehnt",req.status!=="pending")+'</td><td>'+(req.status==="pending"?'<button class="primary-btn" data-approve-request="'+req.id+'">Freigeben</button> <button class="secondary-btn" data-reject-request="'+req.id+'">Ablehnen</button> ':'')+'<button class="secondary-btn" data-delete-request="'+req.id+'">Löschen</button></td></tr>').join(""):'<tr><td colspan="6" class="empty-note">Noch keine Registrierungsanfragen eingegangen.</td></tr>')+
+    '</tbody></table></div></section>';
+  content.querySelectorAll("[data-approve-request]").forEach(button=>button.addEventListener("click",async()=>{
+    const req=systemRequestsCache.find(item=>item.id===button.dataset.approveRequest);if(!req)return;
+    const base=organizationSlug(req.requested_slug||req.organization_name)||"jugendfeuerwehr";
+    let slug=base,attempt=1;
+    while(true){const check=await supabase.from("jf_platform_organizations").select("id").eq("slug",slug).maybeSingle();if(check.error)throw check.error;if(!check.data)break;attempt++;slug=base+"-"+attempt;}
+    button.disabled=true;
+    const created=await supabase.from("jf_platform_organizations").insert({name:req.organization_name,slug,city:req.city,status:"pending",contact_name:req.contact_name,contact_email:req.contact_email,contact_phone:req.contact_phone}).select("id").single();
+    if(created.error){await jfAlert("Organisation konnte nicht angelegt werden: "+created.error.message);button.disabled=false;return;}
+    const updated=await supabase.from("jf_platform_registration_requests").update({status:"approved",organization_id:created.data.id,processed_by:activeUserId,processed_at:new Date().toISOString()}).eq("id",req.id);
+    if(updated.error){await jfAlert("Organisation wurde angelegt, aber die Anfrage konnte nicht aktualisiert werden: "+updated.error.message);button.disabled=false;return;}
+    await renderSystemRequests();
+  }));
+  content.querySelectorAll("[data-reject-request]").forEach(button=>button.addEventListener("click",async()=>{
+    const req=systemRequestsCache.find(item=>item.id===button.dataset.rejectRequest);if(!req)return;
+    const {error}=await supabase.from("jf_platform_registration_requests").update({status:"rejected",processed_by:activeUserId,processed_at:new Date().toISOString()}).eq("id",req.id);
+    if(error)await jfAlert("Anfrage konnte nicht abgelehnt werden: "+error.message);else await renderSystemRequests();
+  }));
+  content.querySelectorAll("[data-delete-request]").forEach(button=>button.addEventListener("click",async()=>{
+    if(!await jfConfirm("Diese Registrierungsanfrage endgültig löschen?",{title:"Anfrage löschen",danger:true,confirmLabel:"Löschen"}))return;
+    const {error}=await supabase.from("jf_platform_registration_requests").delete().eq("id",button.dataset.deleteRequest);
+    if(error)await jfAlert("Löschen fehlgeschlagen: "+error.message);else await renderSystemRequests();
+  }));
+}
+async function renderSystemReleases(editId=null) {
+  const {data,error}=await supabase.from("jf_platform_release_notes").select("*").order("created_at",{ascending:false});
+  if(error)throw error;
+  systemReleaseNotesCache=data||[];
+  const item=editId?systemReleaseNotesCache.find(row=>row.id===editId):null;
+  const val=(name)=>escapeHtml(item?.[name]||"");
+  content.innerHTML=heading("SYSTEMVERWALTUNG","Release Notes verwalten","Einmal veröffentlichen – alle angemeldeten Jugendfeuerwehren sehen dieselben Neuerungen.")+
+    '<section class="panel"><div class="panel-header"><h2>'+(item?"Release Note bearbeiten":"Neue Release Note erstellen")+'</h2></div><form id="systemReleaseForm" class="system-form"><input type="hidden" name="id" value="'+val("id")+'">'+
+    '<label>Version<input name="version" required maxlength="40" placeholder="z. B. 1.4.0" value="'+val("version")+'"></label>'+
+    '<label>Kategorie<select name="category"><option value="feature" '+(item?.category==="feature"?"selected":"")+'>Neue Funktion</option><option value="improvement" '+(!item||item.category==="improvement"?"selected":"")+'>Verbesserung</option><option value="fix" '+(item?.category==="fix"?"selected":"")+'>Fehlerbehebung</option><option value="security" '+(item?.category==="security"?"selected":"")+'>Sicherheit</option></select></label>'+
+    '<label class="system-form-wide">Titel<input name="title" required maxlength="180" value="'+val("title")+'"></label>'+
+    '<label class="system-form-wide">Kurzbeschreibung<input name="summary" required maxlength="500" value="'+val("summary")+'"></label>'+
+    '<label class="system-form-wide">Beschreibung<textarea name="body" rows="5" required maxlength="12000">'+val("body")+'</textarea></label>'+
+    '<label>Status<select name="status"><option value="draft" '+(!item||item.status==="draft"?"selected":"")+'>Entwurf</option><option value="published" '+(item?.status==="published"?"selected":"")+'>Veröffentlicht</option></select></label>'+
+    '<div class="system-form-wide system-form-actions"><button class="primary-btn" type="submit">Speichern</button>'+(item?'<button class="secondary-btn" type="button" id="cancelReleaseEdit">Abbrechen</button>':'')+'<span id="systemReleaseMessage" class="stat-note" role="status"></span></div></form></section>'+
+    '<section class="panel"><div class="panel-header"><h2>Versionshistorie ('+systemReleaseNotesCache.length+')</h2></div><div class="table-wrap"><table><thead><tr><th>VERSION</th><th>TITEL</th><th>KATEGORIE</th><th>STATUS</th><th>DATUM</th><th>AKTIONEN</th></tr></thead><tbody>'+
+    (systemReleaseNotesCache.length?systemReleaseNotesCache.map(row=>'<tr><td>'+escapeHtml(row.version)+'</td><td><strong>'+escapeHtml(row.title)+'</strong><br><small>'+escapeHtml(row.summary)+'</small></td><td>'+escapeHtml(({feature:"Neue Funktion",improvement:"Verbesserung",fix:"Fehlerbehebung",security:"Sicherheit"})[row.category]||row.category)+'</td><td>'+systemStatusPill(row.status==="published"?"Veröffentlicht":"Entwurf",row.status==="published")+'</td><td>'+escapeHtml(formatDate(row.published_at||row.created_at))+'</td><td><button class="secondary-btn" data-edit-release="'+row.id+'">Bearbeiten</button> <button class="secondary-btn" data-delete-release="'+row.id+'">Löschen</button></td></tr>').join(""):'<tr><td colspan="6" class="empty-note">Noch keine Release Notes angelegt.</td></tr>')+
+    '</tbody></table></div></section>';
+  document.querySelector("#systemReleaseForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),message=document.querySelector("#systemReleaseMessage");
+    const data=Object.fromEntries(new FormData(form).entries());const id=data.id;delete data.id;
+    data.version=data.version.trim();data.title=data.title.trim();data.summary=data.summary.trim();data.body=data.body.trim();
+    data.updated_at=new Date().toISOString();data.created_by=activeUserId;
+    if(data.status==="published")data.published_at=item?.published_at||new Date().toISOString();else data.published_at=null;
+    button.disabled=true;message.textContent="Wird gespeichert …";
+    const result=id?await supabase.from("jf_platform_release_notes").update(data).eq("id",id):await supabase.from("jf_platform_release_notes").insert(data);
+    if(result.error){message.textContent="Speichern fehlgeschlagen: "+result.error.message;button.disabled=false;}else await renderSystemReleases();
+  });
+  document.querySelector("#cancelReleaseEdit")?.addEventListener("click",()=>renderSystemReleases());
+  content.querySelectorAll("[data-edit-release]").forEach(button=>button.addEventListener("click",()=>renderSystemReleases(button.dataset.editRelease)));
+  content.querySelectorAll("[data-delete-release]").forEach(button=>button.addEventListener("click",async()=>{
+    if(!await jfConfirm("Diese Release Note endgültig löschen?",{title:"Release Note löschen",danger:true,confirmLabel:"Löschen"}))return;
+    const {error}=await supabase.from("jf_platform_release_notes").delete().eq("id",button.dataset.deleteRelease);
+    if(error)await jfAlert("Löschen fehlgeschlagen: "+error.message);else await renderSystemReleases();
+  }));
+}
+async function renderPublicReleaseNotes() {
+  const {data,error}=await supabase.from("jf_platform_release_notes").select("id,version,title,summary,body,category,published_at").eq("status","published").not("published_at","is",null).lte("published_at",new Date().toISOString()).order("published_at",{ascending:false});
+  if(error){content.innerHTML=heading("JF MANAGER","Release Notes","Veröffentlichte Neuerungen und Verbesserungen.")+systemErrorPanel(error);return;}
+  const rows=data||[];
+  content.innerHTML=heading("JF MANAGER","Release Notes","Neue Funktionen, Verbesserungen und Fehlerbehebungen – zentral für alle registrierten Jugendfeuerwehren.")+
+    (rows.length?rows.map(row=>'<article class="panel release-note-card"><div class="release-note-meta"><strong>Version '+escapeHtml(row.version)+'</strong><span>'+escapeHtml(formatDate(row.published_at))+'</span><span class="status gray">'+escapeHtml(({feature:"Neue Funktion",improvement:"Verbesserung",fix:"Fehlerbehebung",security:"Sicherheit"})[row.category]||row.category)+'</span></div><h2>'+escapeHtml(row.title)+'</h2><p class="release-note-summary">'+escapeHtml(row.summary)+'</p><div class="release-note-body">'+escapeHtml(row.body).replace(/\\n/g,"<br>")+'</div></article>').join(""):'<section class="panel"><div class="empty-note">Es wurden noch keine Release Notes veröffentlicht.</div></section>');
+}
+async function renderSystemStatus() {
+  content.innerHTML=heading("SYSTEMMONITORING","Systemstatus","Aktuelle Verbindungstests. Es werden ausschließlich technische Statusdaten geprüft.")+'<section class="panel"><div class="empty-note">Verbindungen werden geprüft …</div></section>';
+  const started=performance.now();
+  const checks=await Promise.all([
+    supabase.auth.getSession().then(result=>({name:"Authentifizierung",ok:!result.error&&!!result.data?.session,detail:result.error?.message||"Supabase-Sitzung erreichbar"})),
+    supabase.from("app_settings").select("id").eq("id",true).maybeSingle().then(result=>({name:"JF-Digital-Datenbank",ok:!result.error&&!!result.data,detail:result.error?.message||"Datenbankabfrage erfolgreich"})),
+    supabase.from("jf_platform_organizations").select("id",{count:"exact",head:true}).then(result=>({name:"Plattformverwaltung",ok:!result.error,detail:result.error?.message||"Organisationsregister erreichbar"}))
+  ]);
+  const elapsed=Math.round(performance.now()-started);
+  content.innerHTML=heading("SYSTEMMONITORING","Systemstatus","Aktuelle Verbindungstests. Es werden ausschließlich technische Statusdaten geprüft.")+
+    '<section class="panel"><div class="panel-header"><h2>Verbindungsprüfungen</h2><span class="stat-note">Antwortzeit: '+elapsed+' ms</span></div><div class="table-wrap"><table><thead><tr><th>KOMPONENTE</th><th>STATUS</th><th>ERGEBNIS</th></tr></thead><tbody>'+
+    checks.map(check=>'<tr><td>'+escapeHtml(check.name)+'</td><td>'+systemStatusPill(check.ok?"Erreichbar":"Fehler",check.ok)+'</td><td>'+escapeHtml(check.detail)+'</td></tr>').join("")+
+    '</tbody></table></div><div class="toolbar" style="padding:10px"><button class="secondary-btn" id="refreshSystemStatus">Erneut prüfen</button></div></section><p class="stat-note">Diese Prüfungen testen die Erreichbarkeit aus der aktuellen Sitzung. Sie sind kein externer Uptime-Monitor.</p>';
+  document.querySelector("#refreshSystemStatus")?.addEventListener("click",()=>renderSystemStatus());
+}
+
 function isSystemOwner() {
   return String(currentUser?.email || "").trim().toLowerCase() === "luca.schnieder@icloud.com";
 }
@@ -1311,27 +1511,8 @@ function renderSectionNav(section, selected) {
 function renderModule(view) {
   currentModule = view;
   const systemViews = ["systemOverview","systemOrganizations","systemRequests","systemReleases","systemStatus"];
-  if (systemViews.includes(view)) {
-    if (!isSystemOwner()) { content.innerHTML = heading("ZUGRIFF GESPERRT","Systemverwaltung","Dieser Bereich ist ausschließlich dem Systeminhaber vorbehalten."); return; }
-    renderSectionNav("system", view);
-    breadcrumb.textContent = "System › " + (moduleNames[view] || view);
-    const pages = {
-      systemOverview: ["SYSTEM","Systemübersicht","Zentrale Steuerung von JF Manager und JF Digital.",'<div class="stats-grid"><article class="stat-card"><div class="stat-top">Organisationsverwaltung</div><div class="stat-value">—</div><div class="stat-note">Jugendfeuerwehren zentral verwalten</div></article><article class="stat-card"><div class="stat-top">Offene Anfragen</div><div class="stat-value">—</div><div class="stat-note">Anfragen prüfen und bearbeiten</div></article><article class="stat-card"><div class="stat-top">Release Notes</div><div class="stat-value">JF Manager</div><div class="stat-note">Änderungen veröffentlichen</div></article><article class="stat-card"><div class="stat-top">Systemstatus</div><div class="stat-value">Prüfung ausstehend</div><div class="stat-note">Verbindungen überwachen</div></article></div>'],
-      systemOrganizations: ["SYSTEMVERWALTUNG","Jugendfeuerwehren","Organisationen, eigene JF-Manager-Zugänge und die spätere Auffindbarkeit in JF Digital verwalten.",'<div class="notice">Die Verwaltungsoberfläche ist vorbereitet. Für das tatsächliche Anlegen, Ändern und Löschen wird als nächster Schritt eine zentrale Organisationsdatenbank mit eindeutigen Organisations-IDs, URL-Slug und Berechtigungsregeln benötigt.</div>'],
-      systemRequests: ["SYSTEMVERWALTUNG","Anfragen","Eingehende Registrierungs-, Änderungs- und Supportanfragen zentral bearbeiten.",'<div class="empty-note">Noch keine Anfragequelle angebunden. Die Anfragen werden nach Festlegung der Anfragearten und Datenstruktur hier angezeigt.</div>'],
-      systemReleases: ["SYSTEMVERWALTUNG","Release Notes verwalten","Versionshinweise für JF Manager erstellen, bearbeiten und veröffentlichen.",'<div class="notice">Der Verwaltungsbereich ist vorbereitet. Veröffentlichung und Versionshistorie benötigen eine gemeinsame Release-Notes-Tabelle. JF Digital ist ausdrücklich nicht Teil dieses ersten Release-Notes-Umfangs.</div>'],
-      systemStatus: ["SYSTEMMONITORING","Systemstatus","Verbindungen und technische Komponenten überwachen.",'<div class="notice">Die Statusseite ist vorbereitet. Aktuell werden noch keine Verbindungen aktiv geprüft. Geplant sind getrennte Prüfungen für Supabase, Authentifizierung, Datenbankzugriff, JF-Manager-Anwendung und externe Schnittstellen.</div>']
-    };
-    const page = pages[view];
-    content.innerHTML = heading(page[0],page[1],page[2]) + page[3];
-    return;
-  }
-  if (view === "releaseNotes") {
-    renderSectionNav("releaseNotes", view);
-    breadcrumb.textContent = "Release Notes";
-    content.innerHTML = heading("JF MANAGER","Release Notes","Veröffentlichte Neuerungen, Verbesserungen und Fehlerbehebungen im JF Manager.") + '<section class="panel"><div class="empty-note">Es wurden noch keine Release Notes veröffentlicht.</div></section>';
-    return;
-  }
+  if (systemViews.includes(view)) { void renderSystemModule(view); return; }
+  if (view === "releaseNotes") { renderSectionNav("releaseNotes", view); breadcrumb.textContent = "Release Notes"; void renderPublicReleaseNotes(); return; }
   if (!hasManagerPermission(currentProfile?.role, managerModulePermission(view))) {
     content.innerHTML = heading("ZUGRIFF GESPERRT",moduleNames[view] || view,"Für diesen Bereich ist deine Rolle nicht freigeschaltet.") + '<section class="panel"><div class="notice">Bitte wende dich an die Administration, wenn du Zugriff benötigst.</div></section>';
     return;
@@ -1383,11 +1564,12 @@ function render(view = "dashboard") {
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
     view === "organisation" ? organisationView() : view === "admin" ? adminHomeView() :
     view === "support" ? supportView() : view === "settings" ? settingsView() :
-    view === "modules" ? moduleView("modulesHome") : view === "chat" ? chatView() : view === "releaseNotes" ? (heading("JF MANAGER","Release Notes","Veröffentlichte Neuerungen, Verbesserungen und Fehlerbehebungen im JF Manager.") + '<section class="panel"><div class="empty-note">Es wurden noch keine Release Notes veröffentlicht.</div></section>') : simpleView(view);
+    view === "modules" ? moduleView("modulesHome") : view === "chat" ? chatView() : view === "releaseNotes" ? (heading("JF MANAGER","Release Notes","Veröffentlichte Neuerungen und Verbesserungen.") + '<section class="panel"><div class="empty-note">Release Notes werden geladen …</div></section>') : simpleView(view);
   wireView();
   wireCrudForms();
   wireCalendar();
   if (view === "roles" || view === "admin") wireRolePermissions();
+  if (view === "releaseNotes") void renderPublicReleaseNotes();
   if (view === "settings") wireSettings();
   if (view === "support") loadSupportTickets();
   if (view === "chat") { window.JUVIS_MESSENGER_UI?.init({ getSupabase: () => supabase, getUser: () => ({ id: activeUserId }), getRole: () => currentProfile?.role }); window.JUVIS_MESSENGER_UI?.load(); }
@@ -1998,6 +2180,14 @@ async function initializeSession(session) {
       return;
     }
     currentProfile = profile;
+    if (requestedOrganizationSlug) {
+      const {data:requestedOrg,error:orgLookupError}=await supabase.from("jf_platform_organizations").select("name,slug,status").eq("slug",requestedOrganizationSlug).maybeSingle();
+      if (orgLookupError || !requestedOrg || requestedOrg.status !== "active" || requestedOrg.name !== maintenance?.jf_name) {
+        await supabase.auth.signOut(); activeUserId=null; currentUser=null; currentProfile=null;
+        showAuth("Dieser Organisationszugang ist noch nicht freigeschaltet. Die getrennte Datenhaltung und der eigene Administratorzugang müssen vor der Aktivierung eingerichtet werden.");
+        return;
+      }
+    }
     const now = new Date().toISOString();
     const [{data: maintenance}, {data: periods}] = await Promise.all([
       supabase.from("app_settings").select("maintenance_mode,maintenance_message,jf_name,jf_short_name,street,postal_code,city,phone,email,website,logo_url,required_member_fields").eq("id",true).maybeSingle(),
@@ -2083,6 +2273,29 @@ adminRecoveryForm?.addEventListener("submit", async event => {
   } finally {
     button.disabled = false;
   }
+});
+const registrationRequestForm = document.querySelector("#registrationRequestForm");
+registrationRequestForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),message=document.querySelector("#registrationRequestMessage");
+  const values=Object.fromEntries(new FormData(form).entries());
+  if(values.website){message.textContent="Anfrage konnte nicht übermittelt werden.";return;}
+  const payload={
+    organization_name:String(values.organization_name||"").trim(),
+    requested_slug:organizationSlug(values.requested_slug||values.organization_name)||null,
+    city:String(values.city||"").trim()||null,
+    contact_name:String(values.contact_name||"").trim(),
+    contact_email:String(values.contact_email||"").trim(),
+    contact_phone:String(values.contact_phone||"").trim()||null,
+    message:String(values.message||"").trim()||null
+  };
+  button.disabled=true;message.textContent="Anfrage wird übermittelt …";
+  try{
+    const {error}=await supabase.from("jf_platform_registration_requests").insert(payload);
+    if(error)throw error;
+    form.reset();message.textContent="Die Registrierungsanfrage wurde übermittelt. Sie wird zentral geprüft.";
+  }catch(error){message.textContent="Übermittlung fehlgeschlagen: "+(error.message||"Bitte später erneut versuchen.");}
+  finally{button.disabled=false;}
 });
 document.querySelector("#refreshDataButton")?.addEventListener("click", refreshAllData);
 
