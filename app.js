@@ -97,7 +97,7 @@ const sectionMenus = {
   serviceBook: [["serviceBookEntries", "Einträge"], ["serviceBookAttendance", "Anwesenheit"], ["serviceBookAbsences", "Fehlzeiten"], ["serviceBookMemberEntries", "Mitglieder-Einträge"]],
   organisation: [["equipment", "Material & Ausrüstung"], ["documents", "Dokumente"], ["reports", "Auswertungen"]],
   support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
-  admin: [["roles", "Rechte & Rollen"], ["maintenance", "Wartungsmodus"], ["accounts", "Accounts"]],
+  admin: [["adminHome", "Übersicht"], ["roles", "Rechte & Rollen"], ["accounts", "Accounts"], ["maintenance", "Wartungsmodus"], ["jfInfo", "JF-Informationen"], ["requiredFields", "Pflichtfelder"]],
   settings: [["settings", "Einstellungen"]],
   modules: [["modulesHome", "Modulübersicht"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
   chat: [["polls", "Umfragen"], ["messages", "Mitteilung versenden"], ["chatHome", "Chat"]]
@@ -108,7 +108,7 @@ const moduleNames = {
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
   serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten", serviceBookMemberEntries: "Mitglieder-Einträge",
-  accounts: "Accounts", settings: "Einstellungen", modulesHome: "Modulübersicht", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden"
+  accounts: "Accounts", adminHome: "Administration", jfInfo: "JF-Informationen", requiredFields: "Pflichtfelder", settings: "Einstellungen", modulesHome: "Modulübersicht", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden"
 };
 
 let currentSection = "dashboard";
@@ -1024,6 +1024,28 @@ function organisationView() {
   return heading("ORGANISATION", "Organisation", "Material, Auswertungen und organisatorische Ressourcen.") +
     '<div class="quick-grid"><button class="quick-action" data-go="equipment"><b>Material & Ausrüstung</b><small>Bestände, Prüfungen und Ausgaben</small></button><button class="quick-action" data-go="reports"><b>Auswertungen</b><small>Kennzahlen und Übersichten</small></button></div>';
 }
+function adminHomeView() {
+  const tiles = [
+    ["jfInfo","JF-Informationen","Name, Logo, Anschrift und Kontaktdaten der Jugendfeuerwehr zentral verwalten.","info"],
+    ["requiredFields","Pflichtfelder","Verbindliche Angaben für Formulare und Mitgliederverwaltung festlegen.","list-checks"],
+    ["roles","Rechte & Rollen","Zugriffsrechte für alle Rollen konfigurieren.","shield-check"],
+    ["accounts","Benutzerkonten","Konten, Zugänge und Zuordnungen verwalten.","users"],
+    ["maintenance","Wartungsmodus","Wartungsfenster und Systemhinweise steuern.","wrench"]
+  ];
+  return heading("JF MANAGER · ZENTRALE VERWALTUNG","Administration","Zentrale Vorgaben und Verwaltungsfunktionen für die gesamte Jugendfeuerwehr.") +
+    '<div class="admin-settings-grid">' + tiles.map(([key,title,desc,icon]) =>
+      '<button class="admin-settings-tile" type="button" data-admin-open="' + key + '"><span class="admin-settings-icon" aria-hidden="true">' + ({info:"ⓘ","list-checks":"☷","shield-check":"◇",users:"♙",wrench:"⚙"}[icon] || "›") + '</span><span class="admin-settings-copy"><strong>' + title + '</strong><small>' + desc + '</small></span><span class="admin-settings-arrow" aria-hidden="true">›</span></button>'
+    ).join("") + '</div><p class="settings-help">Änderungen in diesem Bereich wirken zentral für JF Manager beziehungsweise die angebundene JF Digital-Datenbasis.</p>';
+}
+function adminConfigPlaceholderView(kind) {
+  const jfInfo = kind === "jfInfo";
+  const title = jfInfo ? "JF-Informationen" : "Pflichtfelder";
+  const desc = jfInfo
+    ? "Zentrale Stamminformationen der Jugendfeuerwehr wie Name, Logo, Anschrift und Kontaktdaten."
+    : "Verbindliche Eingabefelder für Mitglieder und administrative Formulare.";
+  return heading("ADMINISTRATION · ZENTRALE VORGABEN",title,desc) +
+    '<section class="panel"><div class="panel-header"><h2>' + title + '</h2><button class="secondary-btn" type="button" data-admin-open="adminHome">Zur Administration</button></div><div class="empty-note">Dieser Verwaltungsbereich ist als eigener Menüpunkt vorbereitet. Vor dem Aktivieren der Speicher- und Bearbeitungsfunktionen wird zuerst die vorhandene JF Digital-Datenstruktur geprüft, damit keine parallelen oder nicht unterstützten Datenfelder angelegt werden.</div></section>';
+}
 function settingsView() {
   const roleLabels = {admin:"Administrator",leader:"Leitung",jf_wart:"Jugendfeuerwehrwart",jf_stellvertreter:"Stellvertretender Jugendfeuerwehrwart",betreuer:"Betreuer",jugendsprecher:"Jugendsprecher",stv_jugendsprecher:"Stellvertretender Jugendsprecher"};
   const displayName = currentProfile?.display_name || currentProfile?.username || currentUser?.email || "Angemeldetes Konto";
@@ -1114,7 +1136,7 @@ function managerModulePermission(view) {
     planning:"planning",serviceList:"planning",serviceYears:"planning",serviceGroups:"planning",
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
-    roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",settings:"dashboard",
+    roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",adminHome:"admin.roles",jfInfo:"admin.roles",requiredFields:"admin.roles",settings:"dashboard",
     modulesHome:"modules",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
   })[view] || "dashboard";
 }
@@ -1234,7 +1256,7 @@ function renderModule(view) {
   }
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, settings: settingsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
+  const views = { pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, adminHome: adminHomeView, jfInfo: () => adminConfigPlaceholderView("jfInfo"), requiredFields: () => adminConfigPlaceholderView("requiredFields"), settings: settingsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "pager") window.JF_PAGER_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, profiles });
@@ -1268,14 +1290,14 @@ function render(view = "dashboard") {
   const selected = view === "serviceBook" ? "serviceBookEntries" : view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
     view === "equipment" || view === "documents" || view === "reports" ? view : view === "settings" ? "settings" :
     view === "chat" ? "chatHome" : view === "support" ? "tickets" :
-    view === "admin" ? "roles" : view === "modules" ? "modulesHome" : null;
+    view === "admin" ? "adminHome" : view === "modules" ? "modulesHome" : null;
   navButtons.forEach(button => { button.hidden = !canOpenManagerSection(button.dataset.view); });
   renderSectionNav(view, selected);
   if (!canOpenManagerSection(view)) { content.innerHTML = heading("ZUGRIFF GESPERRT",titles[view] || view,"Deine Rolle ist für diesen Bereich nicht freigeschaltet."); return; }
   if (view === "serviceBook") { renderModule("serviceBookEntries"); return; }
   content.innerHTML = view === "dashboard" ? dashboard() : view === "members" ? membersView() :
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
-    view === "organisation" ? organisationView() : view === "admin" ? rolesView() :
+    view === "organisation" ? organisationView() : view === "admin" ? adminHomeView() :
     view === "support" ? supportView() : view === "settings" ? settingsView() :
     view === "modules" ? moduleView("modulesHome") : view === "chat" ? chatView() : simpleView(view);
   wireView();
@@ -1696,6 +1718,7 @@ function wireSettings() {
 }
 function wireView() {
   content.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => render(button.dataset.go)));
+  content.querySelectorAll("[data-admin-open]").forEach(button => button.addEventListener("click", () => renderModule(button.dataset.adminOpen)));
   content.querySelectorAll("[data-return-tickets]").forEach(button => button.addEventListener("click",()=>renderModule("tickets")));
   const backTickets=document.getElementById("backToTicketList");if(backTickets)backTickets.addEventListener("click",()=>renderModule("tickets"));
   const ticketFilter=document.getElementById("ticketStatusFilter");
