@@ -146,6 +146,7 @@ const managerRoles = ["admin","leader","jf_wart","jf_stellvertreter","betreuer",
 const managerPermissionDefs = [
   ["dashboard","Startseite"],["members","Stammdaten"],["planning","Dienstplanung"],["attendance","Anwesenheit"],["serviceBook","Dienstbuch"],
   ["equipment","Material & Ausrüstung"],["reports","Auswertungen"],["support","Support"],["chat","Kommunikation"],
+  ["awards","Auszeichnungen"],["groups","Dienstgruppen"],["lockers","Spindverwaltung"],
   ["admin.roles","Rechte & Rollen"],["admin.maintenance","Wartungsmodus"],["admin.accounts","Accounts"],
   ["modules","Module"],["clothing","Bekleidung"],["lockerInspection","Spindkontrolle"],["pager","Pager"]
 ];
@@ -1093,12 +1094,12 @@ function hasManagerActionPermission(role, moduleKey, action, fallbackRoles = [])
 }
 function managerModulePermission(view) {
   return ({
-    members:"members",awards:"members",masterServices:"planning",groups:"members",lockers:"equipment",
+    members:"members",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
     planning:"planning",serviceList:"planning",serviceYears:"planning",serviceGroups:"planning",
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
     roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",settings:"dashboard",
-    modulesHome:"dashboard",clothing:"dashboard",clothingReports:"dashboard",lockerInspection:"dashboard",pager:"dashboard",chatHome:"chat",polls:"chat",messages:"chat"
+    modulesHome:"modules",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
   })[view] || "dashboard";
 }
 function canOpenManagerSection(section) {
