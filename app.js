@@ -88,7 +88,7 @@ const titles = {
   dashboard: "Start", members: "Stammdaten", planning: "Dienstplanung", attendance: "Anwesenheit", serviceBook: "Dienstbuch",
   equipment: "Material & Ausrüstung", reports: "Auswertungen", settings: "Einstellungen",
   dienstverwaltung: "Dienstverwaltung", organisation: "Organisation", support: "Support",
-  admin: "Admin", modules: "Module", chat: "Kommunikation", system: "System", releaseNotes: "Release Notes"
+  admin: "Admin", modules: "Module", chat: "Kommunikation", system: "System", releaseNotes: "Release Notes", eventManagement: "Veranstaltungsmanagement"
 };
 const sectionMenus = {
   dashboard: [],
@@ -99,7 +99,7 @@ const sectionMenus = {
   support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
   admin: [["adminHome", "Übersicht"], ["roles", "Rechte & Rollen"], ["accounts", "Accounts"], ["maintenance", "Wartungsmodus"], ["jfInfo", "JF-Informationen"], ["requiredFields", "Pflichtfelder"]],
   settings: [["settings", "Einstellungen"]],
-  modules: [["modulesHome", "Modulübersicht"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
+  modules: [["modulesHome", "Modulübersicht"], ["inventory", "Material- und Inventarverwaltung"], ["training", "Ausbildungsverwaltung"], ["maintenanceChecks", "Prüf- und Wartungsverwaltung"], ["achievements", "Abzeichen und Leistungsnachweise"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
   chat: [["polls", "Umfragen"], ["messages", "Mitteilung versenden"], ["chatHome", "Chat"]],
   system: [["systemOverview", "Systemübersicht"], ["systemOrganizations", "Jugendfeuerwehren"], ["systemRequests", "Anfragen"], ["systemReleases", "Release Notes verwalten"], ["systemStatus", "Systemstatus"]]
 };
@@ -109,7 +109,7 @@ const moduleNames = {
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
   serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten", serviceBookMemberEntries: "Mitglieder-Einträge",
-  accounts: "Accounts", adminHome: "Administration", jfInfo: "JF-Informationen", requiredFields: "Pflichtfelder", settings: "Einstellungen", modulesHome: "Modulübersicht", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden", systemOrganizations: "Jugendfeuerwehren", systemRequests: "Anfragen", systemReleases: "Release Notes verwalten", systemStatus: "Systemstatus", releaseNotes: "Release Notes"
+  accounts: "Accounts", adminHome: "Administration", jfInfo: "JF-Informationen", requiredFields: "Pflichtfelder", settings: "Einstellungen", modulesHome: "Modulübersicht", inventory: "Material- und Inventarverwaltung", training: "Ausbildungsverwaltung", maintenanceChecks: "Prüf- und Wartungsverwaltung", achievements: "Abzeichen und Leistungsnachweise", eventManagement: "Veranstaltungsmanagement", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden", systemOrganizations: "Jugendfeuerwehren", systemRequests: "Anfragen", systemReleases: "Release Notes verwalten", systemStatus: "Systemstatus", releaseNotes: "Release Notes"
 };
 
 let currentSection = "dashboard";
@@ -152,7 +152,7 @@ const managerPermissionDefs = [
   ["equipment","Material & Ausrüstung"],["reports","Auswertungen"],["support","Support"],["chat","Kommunikation"],
   ["awards","Auszeichnungen"],["groups","Dienstgruppen"],["lockers","Spindverwaltung"],
   ["admin.roles","Rechte & Rollen"],["admin.maintenance","Wartungsmodus"],["admin.accounts","Accounts"],
-  ["modules","Module"],["clothing","Bekleidung"],["lockerInspection","Spindkontrolle"],["pager","Pager"]
+  ["modules","Module"],["inventory","Material- und Inventarverwaltung"],["training","Ausbildungsverwaltung"],["maintenanceChecks","Prüf- und Wartungsverwaltung"],["achievements","Abzeichen und Leistungsnachweise"],["eventManagement","Veranstaltungsmanagement"],["clothing","Bekleidung"],["lockerInspection","Spindkontrolle"],["pager","Pager"]
 ];
 const digitalPermissionDefs = [
   ["profile","Profil"],["members","Mitglieder"],["services","Dienste"],["attendance","Anwesenheit"],["lockers","Spinde"],
@@ -1119,7 +1119,22 @@ function settingsView() {
       '<p class="settings-save-status" id="settingsSaveStatus" role="status" aria-live="polite">Persönliche Einstellungen werden automatisch gespeichert.</p>' +
     '</div>';
 }
-function moduleView(view) {
+
+function eventManagementView() {
+  const rows = [...(allEvents || events || [])].sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+  const upcoming = rows.filter(row=>new Date(row.starts_at)>=new Date());
+  const fmt = value => value ? new Date(value).toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"}) : "–";
+  return heading("JF MANAGER · VERANSTALTUNGEN","Veranstaltungsmanagement","Ausflüge, Zeltlager, Wettbewerbe und weitere Veranstaltungen zentral planen und organisieren.") +
+    '<div class="stats-grid">' + stat("Veranstaltungen",rows.length,"Gesamt in der Datenbasis","▦") +
+    stat("Anstehend",upcoming.length,"Kommende Termine","◷") +
+    stat("Anmeldungen","Über JF Digital","Bestehende Teilnehmer- und Rückmeldefunktionen","✓") + '</div>' +
+    '<section class="panel"><div class="panel-header"><div><h2>Veranstaltungen</h2><p class="stat-note">Die Veranstaltungen werden mit dem vorhandenen JF-Digital-Terminkalender synchron genutzt.</p></div><button class="primary-btn" id="openEventPlanning" type="button">Veranstaltung planen</button></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>VERANSTALTUNG</th><th>BEGINN</th><th>ENDE</th><th>ORT</th><th>STATUS</th></tr></thead><tbody>' +
+    (rows.length ? rows.map(row=>'<tr><td><strong>'+escapeHtml(row.title)+'</strong><br><small>'+escapeHtml(row.description||"")+'</small></td><td>'+escapeHtml(fmt(row.starts_at))+'</td><td>'+escapeHtml(fmt(row.ends_at))+'</td><td>'+escapeHtml(row.location||"–")+'</td><td>'+(row.cancelled_at?'<span class="status amber">Abgesagt</span>':'<span class="status green">Geplant</span>')+'</td></tr>').join("") : '<tr><td colspan="5" class="empty-note">Noch keine Veranstaltungen vorhanden.</td></tr>') +
+    '</tbody></table></div></section>' +
+    '<section class="panel"><div class="panel-header"><h2>Organisationshinweis</h2></div><p class="stat-note">Die vorhandenen Anmeldungen und Teilnehmerzuordnungen bleiben in den bestehenden Tabellen event_participants und event_registrations. Es werden keine parallelen Veranstaltungsdaten angelegt.</p></section>';
+}
+\nfunction moduleView(view) {
   const descriptions = {
     awards: "Auszeichnungen und Ehrungen der Mitglieder dokumentieren.",
     masterServices: "Dienstarten und wiederverwendbare Dienstvorlagen pflegen.",
@@ -1220,7 +1235,7 @@ function wireRolePermissions() {
       {title:"Start & Organisation",items:[["dashboard","Startseite"],["members","Stammdaten"],["groups","Dienstgruppen"],["awards","Auszeichnungen"]]},
       {title:"Dienstbetrieb",items:[["planning","Dienstverwaltung"],["attendance","Anwesenheit"],["serviceBook","Dienstbuch"]]},
       {title:"Ausstattung & Auswertung",items:[["equipment","Material & Ausrüstung"],["clothing","Bekleidung"],["lockers","Spindverwaltung"],["lockerInspection","Spindkontrolle"],["reports","Auswertungen"]]},
-      {title:"Kommunikation & Module",items:[["chat","Kommunikation"],["pager","Pager"],["modules","Module"],["support","Support"]]},
+      {title:"Kommunikation & Module",items:[["chat","Kommunikation"],["pager","Pager"],["modules","Module"],["inventory","Material- und Inventarverwaltung"],["training","Ausbildungsverwaltung"],["maintenanceChecks","Prüf- und Wartungsverwaltung"],["achievements","Abzeichen und Leistungsnachweise"],["eventManagement","Veranstaltungsmanagement"],["support","Support"]]},
       {title:"Administration",items:[["admin.roles","Rechte & Rollen"],["admin.accounts","Accounts"],["admin.maintenance","Wartungsmodus"]]}
     ],
     jf_digital:[
@@ -1588,7 +1603,7 @@ function render(view = "dashboard") {
   const selected = view === "serviceBook" ? "serviceBookEntries" : view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
     view === "equipment" || view === "documents" || view === "reports" ? view : view === "settings" ? "settings" :
     view === "chat" ? "chatHome" : view === "releaseNotes" ? "releaseNotes" : view === "support" ? "tickets" :
-    view === "admin" ? "adminHome" : view === "modules" ? "modulesHome" : view === "system" ? "systemOverview" : null;
+    view === "admin" ? "adminHome" : view === "modules" ? "modulesHome" : view === "eventManagement" ? "eventManagement" : view === "system" ? "systemOverview" : null;
   navButtons.forEach(button => { button.hidden = !canOpenManagerSection(button.dataset.view); });
   renderSectionNav(view, selected);
   if (!canOpenManagerSection(view)) { content.innerHTML = heading("ZUGRIFF GESPERRT",titles[view] || view,"Deine Rolle ist für diesen Bereich nicht freigeschaltet."); return; }
@@ -1598,7 +1613,7 @@ function render(view = "dashboard") {
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
     view === "organisation" ? organisationView() : view === "admin" ? adminHomeView() :
     view === "support" ? supportView() : view === "settings" ? settingsView() :
-    view === "modules" ? moduleView("modulesHome") : view === "chat" ? chatView() : view === "releaseNotes" ? (heading("JF MANAGER","Release Notes","Veröffentlichte Neuerungen und Verbesserungen.") + '<section class="panel"><div class="empty-note">Release Notes werden geladen …</div></section>') : simpleView(view);
+    view === "modules" ? moduleView("modulesHome") : view === "eventManagement" ? eventManagementView() : view === "chat" ? chatView() : view === "releaseNotes" ? (heading("JF MANAGER","Release Notes","Veröffentlichte Neuerungen und Verbesserungen.") + '<section class="panel"><div class="empty-note">Release Notes werden geladen …</div></section>') : simpleView(view);
   wireView();
   wireCrudForms();
   wireCalendar();
