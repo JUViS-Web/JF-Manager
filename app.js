@@ -115,6 +115,7 @@ const moduleNames = {
 let currentSection = "dashboard";
 let currentModule = null;
 let currentUser = null;
+let currentOrganizationId = null;
 let currentProfile = null;
 let members = [];
 let events = [];
@@ -1090,7 +1091,7 @@ function wireAdminSettings(kind) {
       }
       payload = {required_member_fields:selected};
     }
-    const {error} = await supabase.from("app_settings").update({...payload,updated_by:activeUserId}).eq("id",true);
+    const {error} = await supabase.from("app_settings").update({...payload,updated_by:activeUserId}).eq("organization_id",currentOrganizationId);
     if (error) message.textContent = "Speichern fehlgeschlagen: " + error.message;
     else {
       await loadData();
@@ -1360,7 +1361,7 @@ async function renderSystemOverview() {
 async function renderSystemOrganizations(editId = null) {
   const [{data,error},{data:settings,error:settingsError}]=await Promise.all([
     supabase.from("jf_platform_organizations").select("*").order("name"),
-    supabase.from("app_settings").select("jf_name").eq("id",true).maybeSingle()
+    supabase.from("app_settings").select("jf_name").eq("organization_id",currentOrganizationId).maybeSingle()
   ]);
   if(error)throw error;if(settingsError)throw settingsError;
   systemOrganizationsCache=data||[];
@@ -1493,7 +1494,7 @@ async function renderSystemStatus() {
   const started=performance.now();
   const checks=await Promise.all([
     supabase.auth.getSession().then(result=>({name:"Authentifizierung",ok:!result.error&&!!result.data?.session,detail:result.error?.message||"Supabase-Sitzung erreichbar"})),
-    supabase.from("app_settings").select("id").eq("id",true).maybeSingle().then(result=>({name:"JF-Digital-Datenbank",ok:!result.error&&!!result.data,detail:result.error?.message||"Datenbankabfrage erfolgreich"})),
+    supabase.from("app_settings").select("id").eq("organization_id",currentOrganizationId).maybeSingle().then(result=>({name:"JF-Digital-Datenbank",ok:!result.error&&!!result.data,detail:result.error?.message||"Datenbankabfrage erfolgreich"})),
     supabase.from("jf_platform_organizations").select("id",{count:"exact",head:true}).then(result=>({name:"Plattformverwaltung",ok:!result.error,detail:result.error?.message||"Organisationsregister erreichbar"}))
   ]);
   const elapsed=Math.round(performance.now()-started);
@@ -1551,7 +1552,7 @@ function renderModule(view) {
   const toggle = document.querySelector("#toggleMaintenance");
   if (toggle) toggle.addEventListener("click", async () => {
     toggle.disabled = true;
-    const { error } = await supabase.from("app_settings").update({ maintenance_mode: !appSettings?.maintenance_mode, updated_by: activeUserId }).eq("id", true);
+    const { error } = await supabase.from("app_settings").update({ maintenance_mode: !appSettings?.maintenance_mode, updated_by: activeUserId }).eq("organization_id", currentOrganizationId);
     if (error) alert("Änderung nicht möglich: " + error.message);
     else { await loadData(); renderModule("maintenance"); }
     toggle.disabled = false;
@@ -2101,7 +2102,7 @@ async function loadData() {
     supabase.from("locker_inspections").select("id,status,inspected_at,completed_at,notes").order("inspected_at", { ascending: false }).limit(50),
     supabase.from("locker_findings").select("id,locker_number,finding_type,description,status,created_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("service_years").select("id,year,title,is_archived,start_date,end_date,archived_at").order("year", { ascending: false }),
-    supabase.from("app_settings").select("id,maintenance_mode,maintenance_message,updated_at,updated_by,jf_name,jf_short_name,street,postal_code,city,phone,email,website,logo_url,required_member_fields").limit(1),
+    supabase.from("app_settings").select("id,maintenance_mode,maintenance_message,updated_at,updated_by,jf_name,jf_short_name,street,postal_code,city,phone,email,website,logo_url,required_member_fields").eq("organization_id",currentOrganizationId).limit(1),
     supabase.from("profiles").select("id,display_name,username,role,phone,is_active").order("display_name"),
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false })
   ]);
@@ -2171,44 +2172,70 @@ async function initializeSession(session) {
     activeUserId = null;
     currentUser = null;
     currentProfile = null;
+    currentOrganizationId = null;
     showAuth();
     return;
   }
-  if (activeUserId === session.user.id) return;
+  if (activeUserId === session.user.id && currentOrganizationId) return;
   activeUserId = session.user.id;
   currentUser = session.user;
-  authMessage.textContent = "Daten werden geladen …";
+  currentOrganizationId = null;
+  authMessage.textContent = "Organisationszugang wird geprüft …";
   try {
-    const { data: profile, error } = await supabase.from("profiles").select("display_name,role,username,is_active").eq("id", session.user.id).maybeSingle();
-    if (error) throw error;
+    const { data: membership, error: membershipError } = await supabase
+      .from("jf_platform_memberships")
+      .select("organization_id,is_active")
+      .eq("user_id", session.user.id)
+      .maybeSingle();
+    if (membershipError) throw membershipError;
+    if (!membership || membership.is_active === false) {
+      await supabase.auth.signOut();
+      activeUserId = null; currentUser = null; currentProfile = null;
+      showAuth("Für dieses Konto ist keine aktive Jugendfeuerwehr zugeordnet.");
+      return;
+    }
+    currentOrganizationId = membership.organization_id;
+
+    const [{ data: organization, error: organizationError }, { data: profile, error: profileError }] = await Promise.all([
+      supabase.from("jf_platform_organization_routes").select("name,slug,status").eq("id", currentOrganizationId).maybeSingle(),
+      supabase.from("profiles").select("display_name,role,username,is_active").eq("id", session.user.id).maybeSingle()
+    ]);
+    if (organizationError) throw organizationError;
+    if (profileError) throw profileError;
+    if (!organization || organization.status !== "active" || (requestedOrganizationSlug && requestedOrganizationSlug !== organization.slug)) {
+      await supabase.auth.signOut();
+      activeUserId = null; currentUser = null; currentProfile = null; currentOrganizationId = null;
+      showAuth("Dieser Organisationszugang ist nicht freigeschaltet oder gehört zu einem anderen Benutzerkonto.");
+      return;
+    }
     if (!profile || profile.is_active === false) {
-      await supabase.auth.signOut(); activeUserId = null; showAuth("Dieses JF Digital-Benutzerkonto ist deaktiviert."); return;
+      await supabase.auth.signOut();
+      activeUserId = null; currentUser = null; currentProfile = null; currentOrganizationId = null;
+      showAuth("Dieses JF Digital-Benutzerkonto ist deaktiviert.");
+      return;
     }
     if (!allowedRoles.includes(profile.role)) {
       await supabase.auth.signOut();
-      activeUserId = null;
+      activeUserId = null; currentUser = null; currentProfile = null; currentOrganizationId = null;
       showAuth("Für dieses Konto ist kein Verwaltungszugriff im JF Manager freigeschaltet.");
       return;
     }
     currentProfile = profile;
-    if (requestedOrganizationSlug) {
-      const {data:requestedOrg,error:orgLookupError}=await supabase.from("jf_platform_organization_routes").select("name,slug,status").eq("slug",requestedOrganizationSlug).maybeSingle();
-      if (orgLookupError || !requestedOrg || requestedOrg.status !== "active" || requestedOrg.name !== maintenance?.jf_name) {
-        await supabase.auth.signOut(); activeUserId=null; currentUser=null; currentProfile=null;
-        showAuth("Dieser Organisationszugang ist noch nicht freigeschaltet. Die getrennte Datenhaltung und der eigene Administratorzugang müssen vor der Aktivierung eingerichtet werden.");
-        return;
-      }
-    }
     const now = new Date().toISOString();
-    const [{data: maintenance}, {data: periods}] = await Promise.all([
-      supabase.from("app_settings").select("maintenance_mode,maintenance_message,jf_name,jf_short_name,street,postal_code,city,phone,email,website,logo_url,required_member_fields").eq("id",true).maybeSingle(),
+    const [{data: maintenance, error: settingsError}, {data: periods, error: periodsError}] = await Promise.all([
+      supabase.from("app_settings").select("maintenance_mode,maintenance_message,jf_name,jf_short_name,street,postal_code,city,phone,email,website,logo_url,required_member_fields").eq("organization_id",currentOrganizationId).maybeSingle(),
       supabase.from("jf_manager_maintenance_periods").select("title,message").lte("starts_at",now).gt("ends_at",now).limit(1)
     ]);
+    if (settingsError) throw settingsError;
+    if (periodsError) throw periodsError;
     activeMaintenancePeriod = periods?.[0] || null;
-    if ((maintenance?.maintenance_mode || activeMaintenancePeriod) && profile.role !== "admin") {
-      const message = activeMaintenancePeriod?.message || maintenance?.maintenance_message || "Der JF Manager befindet sich derzeit im Wartungsmodus. Bitte versuche es später erneut.";
-      await supabase.auth.signOut(); activeUserId=null; currentUser=null; currentProfile=null;
-      showAuth(message); return;
+    if (!maintenance) throw new Error("Die Einstellungen dieser Jugendfeuerwehr konnten nicht geladen werden.");
+    if ((maintenance.maintenance_mode || activeMaintenancePeriod) && profile.role !== "admin") {
+      const message = activeMaintenancePeriod?.message || maintenance.maintenance_message || "Der JF Manager befindet sich derzeit im Wartungsmodus. Bitte versuche es später erneut.";
+      await supabase.auth.signOut();
+      activeUserId = null; currentUser = null; currentProfile = null; currentOrganizationId = null;
+      showAuth(message);
+      return;
     }
     await loadData();
     showApp();
@@ -2216,6 +2243,9 @@ async function initializeSession(session) {
     render("dashboard");
   } catch (error) {
     activeUserId = null;
+    currentUser = null;
+    currentProfile = null;
+    currentOrganizationId = null;
     showAuth("Verbindung fehlgeschlagen: " + (error.message || "Unbekannter Fehler"));
   }
 }
@@ -2227,7 +2257,7 @@ authForm.addEventListener("submit", async event => {
   submit.disabled = true;
   authMessage.textContent = "Zugangscode wird geprüft …";
   try {
-    const { data, error } = await supabase.functions.invoke("jf-manager-pin-auth", { body: { action: "login", pin } });
+    const { data, error } = await supabase.functions.invoke("jf-manager-pin-auth", { body: { action: "login", pin, organization_slug: requestedOrganizationSlug || "ocholt-howiek" } });
     if (error || !data?.session?.access_token || !data?.session?.refresh_token) {
       let detail = data?.error || "";
       if (!detail && error?.context) {
