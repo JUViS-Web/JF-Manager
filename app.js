@@ -116,6 +116,7 @@ let currentSection = "dashboard";
 let currentModule = null;
 let currentUser = null;
 let currentOrganizationId = null;
+    window.JF_ORGANIZATION_ID = null;
 let currentProfile = null;
 let members = [];
 let events = [];
@@ -2195,6 +2196,7 @@ async function initializeSession(session) {
       return;
     }
     currentOrganizationId = membership.organization_id;
+    window.JF_ORGANIZATION_ID = currentOrganizationId;
 
     const [{ data: organization, error: organizationError }, { data: profile, error: profileError }] = await Promise.all([
       supabase.from("jf_platform_organization_routes").select("name,slug,status").eq("id", currentOrganizationId).maybeSingle(),
