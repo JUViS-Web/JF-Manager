@@ -138,6 +138,7 @@ let lockerInspections = [];
 let lockerFindings = [];
 let serviceYears = [];
 let appSettings = null;
+let requiredMemberFields = ['first_name','last_name'];
 let profiles = [];
 let rolePermissions = [];
 let accountRows = [];
@@ -1039,13 +1040,64 @@ function adminHomeView() {
     ).join("") + '</div><p class="settings-help">Änderungen in diesem Bereich wirken zentral für JF Manager beziehungsweise die angebundene JF Digital-Datenbasis.</p>';
 }
 function adminConfigPlaceholderView(kind) {
-  const jfInfo = kind === "jfInfo";
-  const title = jfInfo ? "JF-Informationen" : "Pflichtfelder";
-  const desc = jfInfo
-    ? "Zentrale Stamminformationen der Jugendfeuerwehr wie Name, Logo, Anschrift und Kontaktdaten."
-    : "Verbindliche Eingabefelder für Mitglieder und administrative Formulare.";
-  return heading("ADMINISTRATION · ZENTRALE VORGABEN",title,desc) +
-    '<section class="panel"><div class="panel-header"><h2>' + title + '</h2><button class="secondary-btn" type="button" data-admin-open="adminHome">Zur Administration</button></div><div class="empty-note">Dieser Verwaltungsbereich ist als eigener Menüpunkt vorbereitet. Vor dem Aktivieren der Speicher- und Bearbeitungsfunktionen wird zuerst die vorhandene JF Digital-Datenstruktur geprüft, damit keine parallelen oder nicht unterstützten Datenfelder angelegt werden.</div></section>';
+  if (currentProfile?.role !== "admin") return heading("ADMINISTRATION","Zugriff verweigert","Nur Administratoren dürfen zentrale Vorgaben ändern.") + '<section class="panel"><div class="notice">Keine Berechtigung.</div></section>';
+  if (kind === "jfInfo") return adminOrgSettingsView();
+  const fields = [["first_name","Vorname"],["last_name","Nachname"],["email","E-Mail-Adresse"],["phone","Telefonnummer"],["birth_date","Geburtsdatum"],["join_date","Eintrittsdatum"],["known_position","Funktion"],["locker_number","Spindnummer"]];
+  const selected = Array.isArray(appSettings?.required_member_fields) ? appSettings.required_member_fields : ["first_name","last_name"];
+  return heading("ADMINISTRATION · ZENTRALE VORGABEN","Pflichtfelder","Lege fest, welche Angaben bei der Mitgliederverwaltung zwingend ausgefüllt werden müssen.") +
+    '<form class="panel admin-config-form" id="requiredFieldsForm"><div class="panel-header"><div><h2>Pflichtangaben für Mitglieder</h2><p>Diese Vorgaben gelten zentral für das Anlegen und Bearbeiten von Mitgliedern.</p></div><button class="secondary-btn" type="button" data-admin-open="adminHome">Zur Administration</button></div>' +
+    '<div class="admin-field-options">' + fields.map(([key,label]) => '<label class="admin-field-option"><input type="checkbox" name="required_member_fields" value="' + key + '"' + (selected.includes(key) ? " checked" : "") + '><span><strong>' + label + '</strong><small>Mitgliederdaten</small></span></label>').join("") + '</div>' +
+    '<div class="admin-config-actions"><button class="primary-btn" type="submit">Pflichtfelder speichern</button><span id="adminConfigMessage" role="status" aria-live="polite"></span></div></form>';
+}
+function adminOrgSettingsView() {
+  const s = appSettings || {};
+  return heading("ADMINISTRATION · ZENTRALE VORGABEN","JF-Informationen","Name, Anschrift und Kontaktdaten der Jugendfeuerwehr zentral hinterlegen.") +
+    '<form class="panel admin-config-form" id="jfInfoForm"><div class="panel-header"><div><h2>Angaben zur Jugendfeuerwehr</h2><p>Diese Daten bilden die zentrale Organisationsinformation im JF Manager.</p></div><button class="secondary-btn" type="button" data-admin-open="adminHome">Zur Administration</button></div>' +
+    '<div class="admin-config-grid">' +
+    '<label>Name der Jugendfeuerwehr<input name="jf_name" required maxlength="160" value="' + escapeHtml(s.jf_name || "") + '"></label>' +
+    '<label>Kurzname<input name="jf_short_name" maxlength="80" value="' + escapeHtml(s.jf_short_name || "") + '"></label>' +
+    '<label class="admin-field-wide">Straße und Hausnummer<input name="street" maxlength="180" value="' + escapeHtml(s.street || "") + '"></label>' +
+    '<label>Postleitzahl<input name="postal_code" maxlength="20" value="' + escapeHtml(s.postal_code || "") + '"></label>' +
+    '<label>Ort<input name="city" maxlength="120" value="' + escapeHtml(s.city || "") + '"></label>' +
+    '<label>Telefon<input name="phone" type="tel" maxlength="60" value="' + escapeHtml(s.phone || "") + '"></label>' +
+    '<label>E-Mail<input name="email" type="email" maxlength="255" value="' + escapeHtml(s.email || "") + '"></label>' +
+    '<label>Webseite<input name="website" type="url" maxlength="500" placeholder="https://" value="' + escapeHtml(s.website || "") + '"></label>' +
+    '<label class="admin-field-wide">Logo-URL<input name="logo_url" type="url" maxlength="1000" placeholder="https://" value="' + escapeHtml(s.logo_url || "") + '"><small>Öffentlich erreichbare Bildadresse.</small></label>' +
+    '</div><div class="admin-config-actions"><button class="primary-btn" type="submit">JF-Informationen speichern</button><span id="adminConfigMessage" role="status" aria-live="polite"></span></div></form>';
+}
+function wireAdminSettings(kind) {
+  if (currentProfile?.role !== "admin") return;
+  const form = document.getElementById(kind === "jfInfo" ? "jfInfoForm" : "requiredFieldsForm");
+  if (!form) return;
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const message = document.getElementById("adminConfigMessage");
+    button.disabled = true;
+    message.textContent = "Wird gespeichert …";
+    let payload;
+    if (kind === "jfInfo") {
+      const f = new FormData(form);
+      payload = Object.fromEntries(["jf_name","jf_short_name","street","postal_code","city","phone","email","website","logo_url"].map(key => [key, String(f.get(key) || "").trim() || null]));
+      payload.jf_name = String(f.get("jf_name") || "").trim();
+    } else {
+      const selected = [...form.querySelectorAll('input[name="required_member_fields"]:checked')].map(input => input.value);
+      if (!selected.includes("first_name") || !selected.includes("last_name")) {
+        message.textContent = "Vorname und Nachname müssen Pflichtfelder bleiben.";
+        button.disabled = false;
+        return;
+      }
+      payload = {required_member_fields:selected};
+    }
+    const {error} = await supabase.from("app_settings").update({...payload,updated_by:activeUserId}).eq("id",true);
+    if (error) message.textContent = "Speichern fehlgeschlagen: " + error.message;
+    else {
+      await loadData();
+      requiredMemberFields = Array.isArray(appSettings?.required_member_fields) ? appSettings.required_member_fields : ["first_name","last_name"];
+      message.textContent = "Änderungen wurden zentral gespeichert.";
+    }
+    button.disabled = false;
+  });
 }
 function settingsView() {
   const roleLabels = {admin:"Administrator",leader:"Leitung",jf_wart:"Jugendfeuerwehrwart",jf_stellvertreter:"Stellvertretender Jugendfeuerwehrwart",betreuer:"Betreuer",jugendsprecher:"Jugendsprecher",stv_jugendsprecher:"Stellvertretender Jugendsprecher"};
@@ -1260,6 +1312,7 @@ function renderModule(view) {
   const views = { pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, adminHome: adminHomeView, jfInfo: () => adminConfigPlaceholderView("jfInfo"), requiredFields: () => adminConfigPlaceholderView("requiredFields"), settings: settingsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
+  if (view === "jfInfo" || view === "requiredFields") wireAdminSettings(view);
   if (view === "pager") window.JF_PAGER_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, profiles });
   if (view === "lockerInspection") window.JF_LOCKER_INSPECTION.init({ supabase, user: currentUser, role: currentProfile?.role });
   if (view === "clothingReports") wireClothingReports();
@@ -1506,7 +1559,16 @@ function wireCrudForms() {
   if(memberForm)memberForm.addEventListener("submit",async e=>{
     e.preventDefault();const f=new FormData(memberForm),id=f.get("id"),msg=document.getElementById("memberFormMessage"),btn=document.getElementById("saveMemberButton");
     const payload={first_name:String(f.get("first_name")).trim(),last_name:String(f.get("last_name")).trim(),email:String(f.get("email")||"").trim()||null,phone:String(f.get("phone")||"").trim()||null,birth_date:f.get("birth_date")||null,join_date:f.get("join_date")||null,leave_date:f.get("leave_date")||null,known_position:String(f.get("known_position")||"").trim()||null,locker_number:String(f.get("locker_number")||"").trim()||null,notes:String(f.get("notes")||"").trim()||null};
-    if(!id)payload.created_by=activeUserId;btn.disabled=true;msg.textContent="Speichern …";
+    if(!id)payload.created_by=activeUserId;
+    const fieldLabels = {first_name:"Vorname",last_name:"Nachname",email:"E-Mail-Adresse",phone:"Telefonnummer",birth_date:"Geburtsdatum",join_date:"Eintrittsdatum",known_position:"Funktion",locker_number:"Spindnummer"};
+    for (const field of requiredMemberFields) {
+      if (!String(payload[field] ?? "").trim()) {
+        msg.textContent = "Bitte das Pflichtfeld „" + (fieldLabels[field] || field) + "“ ausfüllen.";
+        memberForm.elements.namedItem(field)?.focus();
+        return;
+      }
+    }
+    btn.disabled=true;msg.textContent="Speichern …";
     const result=id?await supabase.from("members").update(payload).eq("id",id):await supabase.from("members").insert(payload);
     if(result.error)msg.textContent="Fehler: "+result.error.message;else{await loadData();renderModule("members");}btn.disabled=false;
   });
@@ -1805,7 +1867,7 @@ async function loadData() {
     supabase.from("locker_inspections").select("id,status,inspected_at,completed_at,notes").order("inspected_at", { ascending: false }).limit(50),
     supabase.from("locker_findings").select("id,locker_number,finding_type,description,status,created_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("service_years").select("id,year,title,is_archived,start_date,end_date,archived_at").order("year", { ascending: false }),
-    supabase.from("app_settings").select("id,maintenance_mode,maintenance_message,updated_at,updated_by").limit(1),
+    supabase.from("app_settings").select("id,maintenance_mode,maintenance_message,updated_at,updated_by,jf_name,jf_short_name,street,postal_code,city,phone,email,website,logo_url,required_member_fields").limit(1),
     supabase.from("profiles").select("id,display_name,username,role,phone,is_active").order("display_name"),
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false })
   ]);
@@ -1829,6 +1891,7 @@ async function loadData() {
   lockerFindings = lfr.error ? [] : (lfr.data || []);
   serviceYears = syr.error ? [] : (syr.data || []);
   appSettings = sr.error ? null : (sr.data || [])[0] || null;
+  requiredMemberFields = Array.isArray(appSettings?.required_member_fields) ? appSettings.required_member_fields : ["first_name","last_name"];
   profiles = pr.error ? [] : (pr.data || []);
   const permissionResult = await supabase.from("jf_manager_role_permissions").select("role,permission_key,enabled");
   rolePermissions = permissionResult.error ? [] : (permissionResult.data || []);
@@ -1894,7 +1957,7 @@ async function initializeSession(session) {
     currentProfile = profile;
     const now = new Date().toISOString();
     const [{data: maintenance}, {data: periods}] = await Promise.all([
-      supabase.from("app_settings").select("maintenance_mode,maintenance_message").eq("id",true).maybeSingle(),
+      supabase.from("app_settings").select("maintenance_mode,maintenance_message,jf_name,jf_short_name,street,postal_code,city,phone,email,website,logo_url,required_member_fields").eq("id",true).maybeSingle(),
       supabase.from("jf_manager_maintenance_periods").select("title,message").lte("starts_at",now).gt("ends_at",now).limit(1)
     ]);
     activeMaintenancePeriod = periods?.[0] || null;
