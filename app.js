@@ -153,7 +153,7 @@ const digitalPermissionDefs = [
   ["profile","Profil"],["members","Mitglieder"],["services","Dienste"],["attendance","Anwesenheit"],["lockers","Spinde"],
   ["messages","Mitteilungen"],["push","Push-Nachrichten"],["documents","Dokumente"],["events","Veranstaltungen"],
   ["polls","Umfragen"],["clothing","Bekleidung"],["equipment","Material & Ausrüstung"],["youth_rep","Jugendvertretung"],
-  ["guardians","Erziehungsberechtigte"],["reports","Auswertungen"],["pager","Pager"],["children","Kinderverwaltung"]
+  ["guardians","Erziehungsberechtigte"],["reports","Auswertungen"],["pager","Pager"],["children","Kinderverwaltung"],["users","Benutzerkonten"],["system","Systemverwaltung"]
 ];
 const permissionActions = [["sehen","Sehen"],["lesen","Lesen"],["bearbeiten","Bearbeiten"],["verwalten","Verwalten"],["administrieren","Administrieren"]];
 const juvisAccountRoles = [
@@ -920,7 +920,7 @@ function rolesView() {
     '<section class="panel permission-system-panel"><div class="panel-header"><div><h2>Rechte & Rollen – JF Manager</h2><p class="stat-note">Berechtigungen für die Verwaltungsoberfläche.</p></div><span class="status gray">JF Manager</span></div>' +
     buildPermissionMatrix("jf_manager", managerRoles, managerPermissionDefs, labels) + '</section>' +
     '<section class="panel permission-system-panel"><div class="panel-header"><div><h2>Rechte & Rollen – JF Digital</h2><p class="stat-note">Berechtigungen für Mitglieder- und Elternfunktionen. Die Rollen werden unabhängig vom JF Manager konfiguriert.</p></div><span class="status gray">JF Digital</span></div>' +
-    buildPermissionMatrix("jf_digital", juvisAccountRoles.map(([key])=>key), digitalPermissionDefs, labels) + '</section>' +
+    buildPermissionMatrix("jf_digital", ["admin","jf_wart","jf_stellvertreter","betreuer","jugendsprecher","stv_jugendsprecher","member","erziehungsberechtigte","sonstige_funktion"], digitalPermissionDefs, labels) + '</section>' +
     '<div class="toolbar permission-savebar"><span id="rolePermissionsMessage" class="stat-note" role="status"></span><button class="primary-btn" type="submit">Alle Rechte speichern</button></div></form>';
 }
 function chatView() {
