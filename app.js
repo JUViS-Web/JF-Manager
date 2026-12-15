@@ -212,6 +212,7 @@ function showAuth(message = null) {
 function showApp() {
   authGate.hidden = true;
   shell.hidden = false;
+  applySavedAppearance();
 }
 function stat(label, value, note, symbol) {
   return '<article class="stat-card"><div class="stat-top"><span>' + label + '</span><span class="stat-symbol">' + symbol + '</span></div><div class="stat-value">' + value + '</div><div class="stat-note">' + note + '</div></article>';
@@ -1679,6 +1680,16 @@ function wireServiceBook(view) {
     if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;return;}
     await loadData();renderModule("serviceBookMemberEntries");
   });
+}
+function applySavedAppearance() {
+  const key = "jf-manager-user-settings:" + String(activeUserId || "local");
+  let preferences = {};
+  try { preferences = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch { preferences = {}; }
+  const theme = preferences.theme || "light";
+  const systemDark = theme === "system" && Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+  document.body.classList.toggle("jf-theme-dark", theme === "dark" || systemDark);
+  document.body.classList.toggle("jf-density-compact", preferences.density === "compact");
+  document.documentElement.dataset.jfTheme = theme;
 }
 function wireSettings() {
   const key = "jf-manager-user-settings:" + String(activeUserId || "local");
