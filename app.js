@@ -1374,6 +1374,7 @@ async function renderSystemOrganizations(editId = null) {
     (systemOrganizationsCache.length?systemOrganizationsCache.map(org=>'<tr><td><strong>'+escapeHtml(org.name)+'</strong><br><small>'+escapeHtml(org.slug)+'</small></td><td>'+escapeHtml(org.city||"—")+'</td><td>'+systemStatusPill(org.status==="active"?"Aktiv":org.status==="pending"?"Vorbereitung":"Deaktiviert",org.status==="active")+'</td><td><a href="'+escapeHtml(organizationUrl(org.slug))+'" target="_blank" rel="noopener">'+escapeHtml(organizationUrl(org.slug))+'</a></td><td><button class="secondary-btn" data-edit-org="'+org.id+'">Bearbeiten</button> <button class="secondary-btn" data-delete-org="'+org.id+'">Löschen</button></td></tr>').join(""):'<tr><td colspan="5" class="empty-note">Noch keine Jugendfeuerwehren angelegt.</td></tr>') +
     '</tbody></table></div></section>';
   const form=document.querySelector("#systemOrganizationForm");
+  if(form?.elements.slug && editing) form.elements.slug.dataset.touched="1";
   form?.addEventListener("input",event=>{if(event.target.name==="name"&&!form.elements.slug.dataset.touched)form.elements.slug.value=organizationSlug(event.target.value);if(event.target.name==="slug")form.elements.slug.dataset.touched="1";});
   form?.addEventListener("submit",async event=>{
     event.preventDefault();
