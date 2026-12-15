@@ -2330,7 +2330,7 @@ pauseUnlockForm?.addEventListener("submit", async event => {
   pauseUnlockMessage.textContent = "Zugangscode wird geprüft …";
   try {
     const { data, error } = await supabase.functions.invoke("jf-manager-pin-auth", {
-      body: { action: "login", pin: pauseUnlockPin.value }
+      body: { action: "login", pin: pauseUnlockPin.value, organization_slug: requestedOrganizationSlug || "ocholt-howiek" }
     });
     if (error || !data?.session?.access_token) {
       pauseUnlockMessage.textContent = data?.error || error?.message || "Der Zugangscode ist nicht korrekt.";
