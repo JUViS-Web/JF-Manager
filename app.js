@@ -88,7 +88,7 @@ const titles = {
   dashboard: "Start", members: "Stammdaten", planning: "Dienstplanung", attendance: "Anwesenheit", serviceBook: "Dienstbuch",
   equipment: "Material & Ausrüstung", reports: "Auswertungen", settings: "Einstellungen",
   dienstverwaltung: "Dienstverwaltung", organisation: "Organisation", support: "Support",
-  admin: "Admin", modules: "Module", chat: "Kommunikation"
+  admin: "Admin", modules: "Module", chat: "Kommunikation", system: "System"
 };
 const sectionMenus = {
   dashboard: [],
@@ -1194,6 +1194,7 @@ function managerModulePermission(view) {
   })[view] || "dashboard";
 }
 function canOpenManagerSection(section) {
+  if(section === "system") return isSystemOwner();
   if(currentProfile?.role==="admin") return true;
   if(section==="admin") return ["admin.roles","admin.maintenance","admin.accounts"].some(key=>hasManagerPermission(currentProfile?.role,key));
   const key=({dashboard:"dashboard",members:"members",planning:"planning",dienstverwaltung:"planning",attendance:"attendance",serviceBook:"serviceBook",organisation:"equipment",equipment:"equipment",support:"support",chat:"chat",settings:"dashboard",modules:"dashboard"})[section] || "dashboard";
@@ -1290,8 +1291,17 @@ function wireRolePermissions() {
   }
   render();
 }
+function isSystemOwner() {
+  return String(currentUser?.email || "").trim().toLowerCase() === "luca.schnieder@icloud.com";
+}
 function renderSectionNav(section, selected) {
   const host = document.querySelector("#sectionNav");
+  if (section === "system") {
+    const allowed = isSystemOwner();
+    host.innerHTML = allowed ? '<button class="subnav-item ' + (selected === "systemOverview" ? "active" : "") + '" data-module="systemOverview" aria-current="' + (selected === "systemOverview" ? "page" : "false") + '"><svg class="subnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M8 8h8v8H8z"/></svg><span>Systemübersicht</span></button>' : "";
+    host.querySelectorAll("[data-module]").forEach(button => button.addEventListener("click", () => renderModule(button.dataset.module)));
+    return;
+  }
   const items = (sectionMenus[section] || []).filter(([key]) => hasManagerPermission(currentProfile?.role, managerModulePermission(key)));
   host.innerHTML = items.length ? items.map(([key, label]) => {
     const icon = sectionMenuIcons[key] || '<circle cx="12" cy="12" r="8"/>';
@@ -1303,6 +1313,13 @@ function renderSectionNav(section, selected) {
 }
 function renderModule(view) {
   currentModule = view;
+  if (view === "systemOverview") {
+    if (!isSystemOwner()) { content.innerHTML = heading("ZUGRIFF GESPERRT","Systemübersicht","Dieser Bereich ist ausschließlich dem festgelegten Systeminhaber vorbehalten."); return; }
+    renderSectionNav("system", view);
+    breadcrumb.textContent = "System › Systemübersicht";
+    content.innerHTML = heading("SYSTEM","Systemübersicht","Zentrale Übersicht für technische und administrative Systemfunktionen.") + '<section class="panel"><div class="panel-header"><h2>Systembereich</h2><span class="status green">Zugriff autorisiert</span></div><p>Die Systemübersicht ist eingerichtet. Weitere Systemfunktionen werden schrittweise als Untermenüpunkte ergänzt.</p></section>';
+    return;
+  }
   if (!hasManagerPermission(currentProfile?.role, managerModulePermission(view))) {
     content.innerHTML = heading("ZUGRIFF GESPERRT",moduleNames[view] || view,"Für diesen Bereich ist deine Rolle nicht freigeschaltet.") + '<section class="panel"><div class="notice">Bitte wende dich an die Administration, wenn du Zugriff benötigst.</div></section>';
     return;
