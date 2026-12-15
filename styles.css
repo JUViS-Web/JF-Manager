@@ -658,3 +658,42 @@ body.jf-theme-dark .ribbon-symbol{color:#9fc4ee}
 body.jf-theme-dark .tabbar button{color:#d8e2ee}
 body.jf-theme-dark .tabbar .nav-item.active{color:#fff}
 @media(max-width:560px){.admin-config-grid,.admin-field-options{grid-template-columns:1fr}.admin-field-wide{grid-column:auto}.admin-config-form{padding:0 12px 13px}.admin-config-form .panel-header{margin:0 -12px 13px;flex-wrap:wrap}.admin-config-actions{align-items:stretch;flex-direction:column}.admin-config-actions button{width:100%}}
+
+/* Dark mode: icons need their own high-contrast foreground, not inherited muted text */
+body.jf-theme-dark .app-icon,
+body.jf-theme-dark .quick-access button,
+body.jf-theme-dark .ribbon-symbol,
+body.jf-theme-dark .subnav-icon,
+body.jf-theme-dark .admin-settings-icon,
+body.jf-theme-dark .admin-settings-arrow,
+body.jf-theme-dark .messenger-empty-icon,
+body.jf-theme-dark .settings-avatar,
+body.jf-theme-dark .person-avatar{
+  color:#bfdbfe!important;
+}
+body.jf-theme-dark svg,
+body.jf-theme-dark svg.icon,
+body.jf-theme-dark .icon svg,
+body.jf-theme-dark button svg,
+body.jf-theme-dark a svg,
+body.jf-theme-dark .subnav-item svg,
+body.jf-theme-dark .quick-action svg,
+body.jf-theme-dark .admin-settings-tile svg,
+body.jf-theme-dark .settings-card svg{
+  color:#bfdbfe;
+  stroke:currentColor;
+}
+body.jf-theme-dark svg [stroke]:not([stroke="none"]){stroke:currentColor!important}
+body.jf-theme-dark svg [fill="currentColor"]{fill:currentColor!important}
+body.jf-theme-dark .quick-action svg,
+body.jf-theme-dark .quick-action .icon,
+body.jf-theme-dark .ribbon-button svg,
+body.jf-theme-dark .tabbar button svg,
+body.jf-theme-dark .subnav-item svg{
+  color:#c7e2ff!important;
+  opacity:1!important;
+}
+body.jf-theme-dark .quick-action small,
+body.jf-theme-dark .admin-settings-copy small{color:#b8c7d9}
+body.jf-theme-dark button:disabled svg,
+body.jf-theme-dark .disabled svg{color:#8293a8!important;opacity:.85}
