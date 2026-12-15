@@ -456,16 +456,19 @@ function serviceListView() {
 }
 function serviceYearsView() {
   const canManage = hasManagerActionPermission(currentProfile?.role, "planning", "verwalten", ["admin", "jf_wart", "jf_stellvertreter"]);
+  const today = new Date().toISOString().slice(0,10);
+  const current = serviceYears.find(x => !x.is_archived && x.start_date <= today && x.end_date >= today);
   const rows = serviceYears.map(x => [
     escapeHtml(x.title || String(x.year)),
-    escapeHtml(String(x.year)),
-    badge(x.is_archived ? "Archiviert" : "Aktiv", x.is_archived ? "gray" : "green"),
+    escapeHtml(String(x.start_date || "—") + " bis " + String(x.end_date || "—")),
+    x.id === current?.id ? badge("Aktuelles Dienstjahr", "green") : badge(x.is_archived ? "Archiviert" : "Geplant", x.is_archived ? "gray" : "blue"),
     ...(canManage ? ['<button class="secondary-btn" data-edit-service-year="' + escapeHtml(x.id) + '">Bearbeiten</button>'] : [])
   ]);
-  return heading("DIENSTVERWALTUNG", "Dienstjahre", "Dienstjahre anlegen, Bezeichnungen ändern und abgeschlossene Jahre archivieren.",
+  return heading("DIENSTVERWALTUNG", "Dienstjahre", "Start- und Enddatum festlegen. Dienste und alle daran verknüpften Anwesenheiten, Fehlzeiten, Dienstbuch- und Fegedienstdaten werden automatisch dem passenden Dienstjahr zugeordnet.",
     canManage ? '<button class="primary-btn" id="addServiceYear">＋ Dienstjahr anlegen</button>' : "") +
-    (canManage ? '<section class="panel event-create-panel" id="serviceYearEditor" hidden><div class="panel-header"><h2 id="serviceYearEditorTitle">Dienstjahr anlegen</h2><button class="secondary-btn" type="button" id="cancelServiceYearEdit">Schließen</button></div><form id="serviceYearForm" class="event-form"><input type="hidden" name="id"><label>Jahr<input name="year" type="number" min="2000" max="2100" required></label><label>Bezeichnung<input name="title" maxlength="120" placeholder="z. B. Dienstjahr 2026"></label><label class="event-form-wide">Status<select name="is_archived"><option value="false">Aktiv</option><option value="true">Archiviert</option></select></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveServiceYearButton">Dienstjahr speichern</button> <span id="serviceYearFormMessage" class="stat-note" role="status"></span></div></form></section>' : "") +
-    tablePanel("Vorhandene Dienstjahre", ["BEZEICHNUNG", "JAHR", "STATUS", ...(canManage ? ["AKTION"] : [])], rows, "Noch keine Dienstjahre angelegt.");
+    (current ? '<section class="panel"><strong>Aktuelles Dienstjahr:</strong> ' + escapeHtml(current.title || current.year) + ' · ' + escapeHtml(current.start_date) + ' bis ' + escapeHtml(current.end_date) + '</section>' : '<section class="panel"><strong>Kein aktuelles Dienstjahr eingerichtet.</strong> Lege einen Zeitraum an, der das heutige Datum umfasst.</section>') +
+    (canManage ? '<section class="panel event-create-panel" id="serviceYearEditor" hidden><div class="panel-header"><h2 id="serviceYearEditorTitle">Dienstjahr anlegen</h2><button class="secondary-btn" type="button" id="cancelServiceYearEdit">Schließen</button></div><form id="serviceYearForm" class="event-form"><input type="hidden" name="id"><label>Jahr / Kennung<input name="year" type="number" min="2000" max="2100" required></label><label>Bezeichnung<input name="title" maxlength="120" placeholder="z. B. Dienstjahr 2026/2027"></label><label>Startdatum<input name="start_date" type="date" required></label><label>Enddatum<input name="end_date" type="date" required></label><label class="event-form-wide">Status<select name="is_archived"><option value="false">Aktiv / automatisch gültig</option><option value="true">Archiviert</option></select></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveServiceYearButton">Dienstjahr speichern</button> <span id="serviceYearFormMessage" class="stat-note" role="status"></span></div></form></section>' : "") +
+    tablePanel("Dienstjahre und Archiv", ["BEZEICHNUNG", "ZEITRAUM", "STATUS", ...(canManage ? ["AKTION"] : [])], rows, "Noch keine Dienstjahre angelegt.");
 }
 function equipmentView() {
   const rows = clothingItems.map(x => [escapeHtml(x.item), escapeHtml(x.size || "—"), escapeHtml(x.locker_number || "—"), escapeHtml(x.members ? [x.members.first_name,x.members.last_name].filter(Boolean).join(" ") : "—"), escapeHtml(x.status || "—"), escapeHtml(x.qr_code || "—")]);
@@ -1424,7 +1427,7 @@ function wireCrudForms() {
   });
   content.querySelectorAll("[data-edit-service-year]").forEach(b=>b.addEventListener("click",()=>{
     const r=serviceYears.find(x=>String(x.id)===b.dataset.editServiceYear);if(!r||!serviceYearEditor.form)return;
-    setFormValues(serviceYearEditor.form,{...r,is_archived:String(r.is_archived)});
+    setFormValues(serviceYearEditor.form,{...r,is_archived:String(r.is_archived),start_date:r.start_date||String(r.year)+"-01-01",end_date:r.end_date||String(r.year)+"-12-31"});
     document.getElementById("serviceYearEditorTitle").textContent="Dienstjahr bearbeiten";
     serviceYearEditor.panel.hidden=false;serviceYearEditor.panel.scrollIntoView({behavior:"smooth",block:"start"});
   }));
@@ -1434,7 +1437,7 @@ function wireCrudForms() {
     const f=new FormData(serviceYearForm),id=f.get("id"),msg=document.getElementById("serviceYearFormMessage"),btn=document.getElementById("saveServiceYearButton");
     const year=Number(f.get("year"));
     if(!Number.isInteger(year)||year<2000||year>2100){msg.textContent="Bitte ein gültiges Jahr zwischen 2000 und 2100 eingeben.";return;}
-    const payload={year,title:String(f.get("title")||"").trim()||null,is_archived:f.get("is_archived")==="true"};
+    const start_date=String(f.get("start_date")||""),end_date=String(f.get("end_date")||"");\n    if(!start_date||!end_date||start_date>end_date){msg.textContent="Bitte einen gültigen Zeitraum mit Startdatum vor oder am Enddatum festlegen.";return;}\n    const overlap=serviceYears.find(x=>x.id!==id&&!x.is_archived&&start_date<=x.end_date&&end_date>=x.start_date);\n    if(f.get("is_archived")!=="true"&&overlap){msg.textContent="Der Zeitraum überschneidet sich mit "+(overlap.title||overlap.year)+".";return;}\n    const payload={year,title:String(f.get("title")||"").trim()||null,start_date,end_date,is_archived:f.get("is_archived")==="true",archived_at:f.get("is_archived")==="true"?(serviceYears.find(x=>x.id===id)?.archived_at||new Date().toISOString()):null};
     btn.disabled=true;msg.textContent="Speichern …";
     try{
       const result=id?await supabase.from("service_years").update(payload).eq("id",id):await supabase.from("service_years").insert(payload);
@@ -1637,7 +1640,7 @@ async function loadData() {
     supabase.from("service_groups").select("id,name,description,is_active").order("name"),
     supabase.from("service_group_members").select("id,group_id,member_id,members(first_name,last_name)"),
     supabase.from("lockers").select("id,locker_number,qr_code,notes,is_active").order("locker_number"),
-    supabase.from("exercises").select("id,title,notes,planned_date").order("planned_date", { ascending: false }),
+    supabase.from("exercises").select("id,title,notes,planned_date,service_year_id").order("planned_date", { ascending: false }),
     supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").order("starts_at", { ascending: false }).limit(500),
     supabase.from("service_book_entries").select("id,event_id,entry,created_at,updated_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(500),
     supabase.from("service_book_member_notes").select("id,event_id,member_id,note,sentiment,created_by,updated_by,created_at,updated_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(500),
@@ -1647,7 +1650,7 @@ async function loadData() {
     supabase.from("documents").select("id,title,url,description,audience,created_at").order("created_at", { ascending: false }),
     supabase.from("locker_inspections").select("id,status,inspected_at,completed_at,notes").order("inspected_at", { ascending: false }).limit(50),
     supabase.from("locker_findings").select("id,locker_number,finding_type,description,status,created_at").order("created_at", { ascending: false }).limit(100),
-    supabase.from("service_years").select("id,year,title,is_archived").order("year", { ascending: false }),
+    supabase.from("service_years").select("id,year,title,is_archived,start_date,end_date,archived_at").order("year", { ascending: false }),
     supabase.from("app_settings").select("id,maintenance_mode,maintenance_message,updated_at,updated_by").limit(1),
     supabase.from("profiles").select("id,display_name,username,role,phone,is_active").order("display_name"),
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false })
