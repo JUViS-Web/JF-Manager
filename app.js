@@ -2181,7 +2181,7 @@ async function initializeSession(session) {
     }
     currentProfile = profile;
     if (requestedOrganizationSlug) {
-      const {data:requestedOrg,error:orgLookupError}=await supabase.from("jf_platform_organizations").select("name,slug,status").eq("slug",requestedOrganizationSlug).maybeSingle();
+      const {data:requestedOrg,error:orgLookupError}=await supabase.from("jf_platform_organization_routes").select("name,slug,status").eq("slug",requestedOrganizationSlug).maybeSingle();
       if (orgLookupError || !requestedOrg || requestedOrg.status !== "active" || requestedOrg.name !== maintenance?.jf_name) {
         await supabase.auth.signOut(); activeUserId=null; currentUser=null; currentProfile=null;
         showAuth("Dieser Organisationszugang ist noch nicht freigeschaltet. Die getrennte Datenhaltung und der eigene Administratorzugang müssen vor der Aktivierung eingerichtet werden.");
