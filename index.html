@@ -7,7 +7,7 @@
 <link rel="icon" href="./assets/jfm-icon-192.png?v=20261213-4" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./assets/jfm-icon-192.png?v=20261213-4">
 <link rel="shortcut icon" href="./assets/jfm-icon-192.png?v=20261213-4" type="image/png">
-<link rel="manifest" href="./manifest.webmanifest?v=20261213-4"><link rel="stylesheet" href="./styles.css?v=20261215-dark-icons-1"><link rel="stylesheet" href="./locker-inspection.css?v=20261213-dialogs-2"><link rel="stylesheet" href="./fegedienst-manager.css?v=20261214-1"><link rel="stylesheet" href="./pager-manager.css?v=20261214-1"><link rel="stylesheet" href="./communication-manager.css?v=20261215-2">
+<link rel="manifest" href="./manifest.webmanifest?v=20261213-4"><link rel="stylesheet" href="./styles.css?v=20261215-platform-1"><link rel="stylesheet" href="./locker-inspection.css?v=20261213-dialogs-2"><link rel="stylesheet" href="./fegedienst-manager.css?v=20261214-1"><link rel="stylesheet" href="./pager-manager.css?v=20261214-1"><link rel="stylesheet" href="./communication-manager.css?v=20261215-2">
 </head>
 <body>
 <section class="auth-gate" id="authGate" aria-labelledby="authTitle">
@@ -30,6 +30,29 @@
         <button class="primary-btn" id="adminRecoverySubmit" type="submit">Admin-Sitzung herstellen</button>
       </form>
       <p class="stat-note">Der Einmalcode ist nur einmal verwendbar und läuft nach 30 Minuten ab.</p>
+    </details>
+    <details class="registration-request">
+      <summary>Jugendfeuerwehr registrieren</summary>
+      <p>Du möchtest JF Manager für deine Jugendfeuerwehr nutzen? Sende eine unverbindliche Registrierungsanfrage.</p>
+      <form id="registrationRequestForm">
+        <label for="requestOrganizationName">Name der Jugendfeuerwehr</label>
+        <input id="requestOrganizationName" name="organization_name" required maxlength="160">
+        <label for="requestSlug">Gewünschter Linkname (optional)</label>
+        <input id="requestSlug" name="requested_slug" maxlength="60" placeholder="z. B. jf-musterstadt">
+        <label for="requestCity">Ort</label>
+        <input id="requestCity" name="city" maxlength="120">
+        <label for="requestContactName">Ansprechpartner</label>
+        <input id="requestContactName" name="contact_name" required maxlength="120">
+        <label for="requestContactEmail">E-Mail-Adresse</label>
+        <input id="requestContactEmail" name="contact_email" type="email" required maxlength="254">
+        <label for="requestContactPhone">Telefon (optional)</label>
+        <input id="requestContactPhone" name="contact_phone" type="tel" maxlength="60">
+        <label for="requestMessage">Nachricht (optional)</label>
+        <textarea id="requestMessage" name="message" rows="3" maxlength="2000"></textarea>
+        <div class="registration-honeypot" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <button class="primary-btn" type="submit">Registrierungsanfrage senden</button>
+        <p id="registrationRequestMessage" class="auth-message" role="status"></p>
+      </form>
     </details>
   </div>
 </section>
@@ -94,6 +117,6 @@
   }, true);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-<script type="module" src="./app.js?v=20261215-dark-icons-1"></script>
+<script type="module" src="./app.js?v=20261215-platform-1"></script>
 <script type="module" src="./fegedienst-manager.js?v=20261214-1"></script>
 </body></html>
