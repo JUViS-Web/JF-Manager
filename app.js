@@ -1313,12 +1313,12 @@ function wireRolePermissions() {
     const message=host.querySelector("#rolePermissionsMessage"),button=host.querySelector("#saveRoleModulePermissions");
     if(!message||!button||!state.module||!state.role||!state.scope)return;
     const rows=[...host.querySelectorAll("[data-action-permission]")].map(input=>({
-      role:state.role,permission_key:keyFor(state.module,input.dataset.actionPermission),enabled:input.checked,
+      organization_id:currentOrganizationId,role:state.role,permission_key:keyFor(state.module,input.dataset.actionPermission),enabled:input.checked,
       updated_by:activeUserId,updated_at:new Date().toISOString()
     }));
     button.disabled=true;message.textContent="Berechtigungen werden gespeichert …";
     try{
-      const {error}=await supabase.from("jf_manager_role_permissions").upsert(rows,{onConflict:"role,permission_key"});
+      const {error}=await supabase.from("jf_manager_role_permissions").upsert(rows,{onConflict:"organization_id,role,permission_key"});
       if(error)throw error;
       rolePermissions=rolePermissions.filter(p=>!rows.some(row=>row.role===p.role&&row.permission_key===p.permission_key)).concat(rows);
       message.textContent="Berechtigungen gespeichert.";
