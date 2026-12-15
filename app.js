@@ -1353,12 +1353,16 @@ async function renderSystemOverview() {
   content.querySelectorAll("[data-module]").forEach(button=>button.addEventListener("click",()=>renderModule(button.dataset.module)));
 }
 async function renderSystemOrganizations(editId = null) {
-  const {data,error}=await supabase.from("jf_platform_organizations").select("*").order("name");
-  if(error)throw error;
+  const [{data,error},{data:settings,error:settingsError}]=await Promise.all([
+    supabase.from("jf_platform_organizations").select("*").order("name"),
+    supabase.from("app_settings").select("jf_name").eq("id",true).maybeSingle()
+  ]);
+  if(error)throw error;if(settingsError)throw settingsError;
   systemOrganizationsCache=data||[];
   const editing=editId?systemOrganizationsCache.find(item=>item.id===editId):null;
+  const isCurrentOrganization=!!editing && editing.name===settings?.jf_name;
   const field=(label,name,value="",type="text",extra="")=>'<label>'+label+'<input name="'+name+'" type="'+type+'" value="'+escapeHtml(value)+'" '+extra+'></label>';
-  content.innerHTML = heading("SYSTEMVERWALTUNG","Jugendfeuerwehren","Hier werden ausschließlich Organisations-Stammdaten verwaltet – keine Mitglieder- oder Betriebsdaten.") +
+  content.innerHTML = heading("SYSTEMVERWALTUNG","Jugendfeuerwehren","Hier werden ausschließlich Organisations-Stammdaten verwaltet – keine Mitglieder- oder Betriebsdaten.") + '<div class="notice">Neue Organisationen bleiben zunächst in Vorbereitung. Eine Aktivierung ist erst möglich, wenn Datenbankzugriffe und Administrator-Konten vollständig je Jugendfeuerwehr getrennt sind.</div>' +
     '<section class="panel"><div class="panel-header"><h2>'+(editing?"Organisation bearbeiten":"Neue Jugendfeuerwehr anlegen")+'</h2></div><form id="systemOrganizationForm" class="system-form"><input type="hidden" name="id" value="'+escapeHtml(editing?.id||"")+'">' +
     field("Name der Jugendfeuerwehr","name",editing?.name||"","text",'required maxlength="160"') +
     field("URL-Kennung (Slug)","slug",editing?.slug||"","text",'required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="60"') +
@@ -1366,12 +1370,12 @@ async function renderSystemOrganizations(editId = null) {
     field("Ansprechpartner","contact_name",editing?.contact_name||"") +
     field("Kontakt-E-Mail","contact_email",editing?.contact_email||"","email") +
     field("Telefon","contact_phone",editing?.contact_phone||"","tel") +
-    '<label>Status<select name="status"><option value="active" '+(editing?.status==="active"?"selected":"")+'>Aktiv</option><option value="pending" '+(editing?.status==="pending"?"selected":"")+'>Vorbereitung</option><option value="suspended" '+(editing?.status==="suspended"?"selected":"")+'>Deaktiviert</option></select></label>' +
+    '<label>Status<select name="status">'+(isCurrentOrganization?'<option value="active" '+(editing?.status==="active"?"selected":"")+'>Aktiv</option>':'<option value="active" disabled '+(editing?.status==="active"?"selected":"")+'>Aktivierung noch gesperrt</option>')+'<option value="pending" '+(editing?.status==="pending"||!editing?"selected":"")+'>Vorbereitung</option><option value="suspended" '+(editing?.status==="suspended"?"selected":"")+'>Deaktiviert</option></select></label>' +
     '<label class="system-check"><input type="checkbox" name="public_listing" '+(editing?.public_listing?"checked":"")+'> Später im öffentlichen JF-Digital-Verzeichnis auffindbar</label>' +
     '<label class="system-form-wide">Öffentliche Kurzbeschreibung<textarea name="public_description" rows="2" maxlength="600">'+escapeHtml(editing?.public_description||"")+'</textarea></label>' +
     '<div class="system-form-wide system-form-actions"><button class="primary-btn" type="submit">'+(editing?"Änderungen speichern":"Jugendfeuerwehr anlegen")+'</button>'+(editing?'<button class="secondary-btn" type="button" id="cancelOrgEdit">Abbrechen</button>':'')+'<span id="systemOrgMessage" class="stat-note" role="status"></span></div></form></section>' +
     '<section class="panel"><div class="panel-header"><h2>Registrierte Jugendfeuerwehren ('+systemOrganizationsCache.length+')</h2></div><div class="table-wrap"><table><thead><tr><th>JUGENDFEUERWEHR</th><th>ORT</th><th>STATUS</th><th>ZUGANGSLINK</th><th>AKTIONEN</th></tr></thead><tbody>' +
-    (systemOrganizationsCache.length?systemOrganizationsCache.map(org=>'<tr><td><strong>'+escapeHtml(org.name)+'</strong><br><small>'+escapeHtml(org.slug)+'</small></td><td>'+escapeHtml(org.city||"—")+'</td><td>'+systemStatusPill(org.status==="active"?"Aktiv":org.status==="pending"?"Vorbereitung":"Deaktiviert",org.status==="active")+'</td><td><a href="'+escapeHtml(organizationUrl(org.slug))+'" target="_blank" rel="noopener">'+escapeHtml(organizationUrl(org.slug))+'</a></td><td><button class="secondary-btn" data-edit-org="'+org.id+'">Bearbeiten</button> <button class="secondary-btn" data-delete-org="'+org.id+'">Löschen</button></td></tr>').join(""):'<tr><td colspan="5" class="empty-note">Noch keine Jugendfeuerwehren angelegt.</td></tr>') +
+    (systemOrganizationsCache.length?systemOrganizationsCache.map(org=>'<tr><td><strong>'+escapeHtml(org.name)+'</strong><br><small>'+escapeHtml(org.slug)+'</small></td><td>'+escapeHtml(org.city||"—")+'</td><td>'+systemStatusPill(org.status==="active"?"Aktiv":org.status==="pending"?"Vorbereitung":"Deaktiviert",org.status==="active")+'</td><td>'+(org.status==="active"?'<a href="'+escapeHtml(organizationUrl(org.slug))+'" target="_blank" rel="noopener">'+escapeHtml(organizationUrl(org.slug))+'</a>':'<span class="stat-note">'+escapeHtml(organizationUrl(org.slug))+' · noch nicht aktiv</span>')+'</td><td><button class="secondary-btn" data-edit-org="'+org.id+'">Bearbeiten</button> <button class="secondary-btn" data-delete-org="'+org.id+'">Löschen</button></td></tr>').join(""):'<tr><td colspan="5" class="empty-note">Noch keine Jugendfeuerwehren angelegt.</td></tr>') +
     '</tbody></table></div></section>';
   const form=document.querySelector("#systemOrganizationForm");
   if(form?.elements.slug && editing) form.elements.slug.dataset.touched="1";
@@ -1386,6 +1390,7 @@ async function renderSystemOrganizations(editId = null) {
     data.public_description=data.public_description.trim()||null;data.public_listing=form.elements.public_listing.checked;
     data.updated_at=new Date().toISOString();
     if(!data.name||data.slug.length<2){message.textContent="Bitte Name und gültige URL-Kennung eintragen.";return;}
+    if(data.status==="active"&&!isCurrentOrganization){message.textContent="Neue Jugendfeuerwehren können erst nach Einrichtung der Mandantentrennung aktiviert werden.";return;}
     button.disabled=true;message.textContent="Wird gespeichert …";
     try{
       const id=data.id;delete data.id;
