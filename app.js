@@ -257,8 +257,8 @@ function dashboard() {
 }
 function membersView() {
   const role = currentProfile?.role;
-  const canCreate = ['admin','jf_wart','jf_stellvertreter'].includes(role);
-  const canEdit = ['admin','leader','jf_wart','jf_stellvertreter','betreuer'].includes(role);
+  const canCreate = hasManagerActionPermission(role, "members", "verwalten", ['admin','jf_wart','jf_stellvertreter']);
+  const canEdit = hasManagerActionPermission(role, "members", "bearbeiten", ['admin','leader','jf_wart','jf_stellvertreter','betreuer']);
   const action = canCreate ? '<button class="primary-btn" id="addMember">＋ Mitglied hinzufügen</button>' : '';
   return heading("STAMMDATEN", "Mitglieder", "Mitgliederstammdaten direkt aus JF Digital. Änderungen werden in den gemeinsamen Datensätzen gespeichert.", action) +
     (canEdit ? '<section class="panel event-create-panel" id="memberEditor" hidden><div class="panel-header"><h2 id="memberEditorTitle">Mitglied anlegen</h2><button class="secondary-btn" type="button" id="cancelMemberEdit">Schließen</button></div><form id="memberForm" class="event-form"><input type="hidden" name="id">' +
@@ -289,7 +289,7 @@ function planningView() {
       dayEvents.map(e => '<div class="calendar-event" title="' + escapeHtml(e.title) + ' · ' + formatTime(e.starts_at) + '"><strong>' + escapeHtml(e.title) + '</strong><small>' + formatTime(e.starts_at) + (e.location ? ' · '+escapeHtml(e.location) : '') + '</small></div>').join('') +
       '</div>';
   }).join('');
-  const canCreate = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
+  const canCreate = hasManagerActionPermission(currentProfile?.role, "planning", "verwalten", ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher']);
   return heading("DIENSTVERWALTUNG", "Grafischer Dienstplan", "Monatsübersicht aller geplanten Dienste aus der gemeinsamen JF Digital-Terminverwaltung.",
     (canCreate ? '<button class="primary-btn" id="toggleEventForm">＋ Dienst anlegen</button>' : '')) +
     '<section class="panel calendar-panel"><div class="calendar-toolbar"><button class="secondary-btn" id="calendarPrev">‹</button><strong>' +
@@ -401,7 +401,7 @@ function tablePanel(title, headers, rows, empty = "Keine Datensätze vorhanden."
     '</tbody></table></div></section>';
 }
 function awardsView() {
-  const canManage = ['admin','jf_wart','jf_stellvertreter'].includes(currentProfile?.role);
+  const canManage = hasManagerActionPermission(currentProfile?.role, "awards", "verwalten", ['admin','jf_wart','jf_stellvertreter']);
   const rows = awards.map(a => {
     const name = [a.members?.first_name, a.members?.last_name].filter(Boolean).join(" ") || "—";
     return [escapeHtml(name), escapeHtml(a.title), formatDate(a.awarded_on), escapeHtml(a.notes || "—"), ...(canManage ? ['<button class="secondary-btn" data-edit-award="' + a.id + '">Bearbeiten</button>'] : [])];
@@ -412,7 +412,7 @@ function awardsView() {
     tablePanel("Vergebene Auszeichnungen", ["MITGLIED", "AUSZEICHNUNG", "DATUM", "BEMERKUNG", ...(canManage ? ["AKTION"] : [])], rows);
 }
 function groupsView() {
-  const canManage = ['admin','leader','jf_wart','jf_stellvertreter','betreuer'].includes(currentProfile?.role);
+  const canManage = hasManagerActionPermission(currentProfile?.role, "groups", "verwalten", ['admin','leader','jf_wart','jf_stellvertreter','betreuer']);
   const rows = serviceGroups.map(g => {
     const linked = serviceGroupMembers.filter(x => x.group_id === g.id);
     return [escapeHtml(g.name), escapeHtml(g.description || "—"), escapeHtml(linked.map(x => [x.members?.first_name,x.members?.last_name].filter(Boolean).join(" ")).filter(Boolean).join(", ") || "—"), badge(g.is_active ? "Aktiv" : "Inaktiv", g.is_active ? "green" : "gray"), ...(canManage ? ['<button class="secondary-btn" data-edit-group="' + g.id + '">Bearbeiten</button>'] : [])];
@@ -423,7 +423,7 @@ function groupsView() {
     tablePanel("Dienstgruppen", ["GRUPPE", "BESCHREIBUNG", "MITGLIEDER", "STATUS", ...(canManage ? ["AKTION"] : [])], rows);
 }
 function lockersView() {
-  const canManage = ['admin','leader','jf_wart','jugendsprecher','betreuer'].includes(currentProfile?.role);
+  const canManage = hasManagerActionPermission(currentProfile?.role, "lockers", "verwalten", ['admin','leader','jf_wart','jugendsprecher','betreuer']);
   const rows = lockers.map(l => {
     const assigned = members.filter(m => m.locker_number === l.locker_number).map(m => [m.first_name,m.last_name].filter(Boolean).join(" ")).join(", ");
     const items = clothingItems.filter(x => x.locker_number === l.locker_number).map(x => x.item).join(", ");
@@ -438,7 +438,7 @@ function lockersView() {
     tablePanel("Spindprüfungen", ["PRÜFDATUM", "STATUS", "ABGESCHLOSSEN", "HINWEISE"], inspections);
 }
 function masterServicesView() {
-  const canManage = ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher'].includes(currentProfile?.role);
+  const canManage = hasManagerActionPermission(currentProfile?.role, "planning", "verwalten", ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher']);
   const rows = [...allEvents].sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).map(e => [formatDate(e.starts_at), escapeHtml(e.title), escapeHtml(formatTime(e.starts_at)+(e.ends_at?'–'+formatTime(e.ends_at):'')), escapeHtml(e.location||'—'), e.cancelled_at ? badge('Abgesagt','amber') : badge(new Date(e.starts_at) < new Date() ? 'Durchgeführt' : 'Geplant', new Date(e.starts_at) < new Date() ? 'gray' : 'green'), ...(canManage ? ['<button class="secondary-btn" data-edit-event="' + e.id + '">Bearbeiten</button>'] : [])]);
   return heading("STAMMDATEN", "Dienste", "Alle gespeicherten Dienste und Termine aus der gemeinsamen JF Digital-Terminverwaltung.", canManage ? '<button class="primary-btn" data-open-planning>＋ Neuen Dienst erstellen</button>' : '') +
     tablePanel("Alle Dienste", ["DATUM","DIENST","ZEIT","ORT","STATUS",...(canManage?["AKTION"]:[])], rows, "Noch keine Dienste vorhanden.") +
@@ -454,7 +454,7 @@ function serviceListView() {
     tablePanel("Dienstbuch-Einträge", ["ERFASST", "TERMIN", "DOKUMENTATION"], bookRows);
 }
 function serviceYearsView() {
-  const canManage = ["admin", "jf_wart", "jf_stellvertreter"].includes(currentProfile?.role);
+  const canManage = hasManagerActionPermission(currentProfile?.role, "planning", "verwalten", ["admin", "jf_wart", "jf_stellvertreter"]);
   const rows = serviceYears.map(x => [
     escapeHtml(x.title || String(x.year)),
     escapeHtml(String(x.year)),
@@ -481,7 +481,7 @@ function clothingStatusTone(status) {
   return ({available:"green",issued:"blue",cleaning:"orange",defective:"red",disposed:"gray",not_at_fire_station:"gray"})[String(status||"").toLowerCase()] || "gray";
 }
 function clothingView() {
-  const canManage=["admin","leader","jf_wart","jf_stellvertreter","betreuer","jugendsprecher"].includes(currentProfile?.role);
+  const canManage=hasManagerActionPermission(currentProfile?.role,"clothing","verwalten",["admin","leader","jf_wart","jf_stellvertreter","betreuer","jugendsprecher"]);
   const rows=clothingItems.map(x=>{const member=x.members?[x.members.first_name,x.members.last_name].filter(Boolean).join(" "):"—";return [canManage?'<input type="checkbox" class="clothing-select" value="'+escapeHtml(x.id)+'">':"",escapeHtml(String(x.id)),escapeHtml(x.item),escapeHtml(x.size||"—"),escapeHtml(member),escapeHtml(x.locker_number||"—"),badge(clothingStatusLabel(x.status),clothingStatusTone(x.status)),x.qr_code?'<button class="secondary-btn" data-show-clothing-code="'+escapeHtml(x.id)+'">Code anzeigen</button>':"Kein Code",...(canManage?['<button class="secondary-btn" data-edit-clothing="'+escapeHtml(x.id)+'">Bearbeiten</button>']:[])]});
   const filters='<section class="panel"><div class="panel-header"><h2>Bestand durchsuchen und sortieren</h2><span class="status gray">'+clothingItems.length+' Einträge</span></div><div class="toolbar"><input class="search-input" id="clothingSearch" placeholder="Suche nach Name, ID, Barcode, Mitglied oder Spind …" aria-label="Bekleidung durchsuchen"><select class="filter-select" id="clothingStatusFilter"><option value="">Alle Status</option><option value="available">Lager</option><option value="issued">Ausgegeben</option><option value="cleaning">Reinigung</option><option value="defective">Defekt</option><option value="disposed">Ausgemustert</option><option value="not_at_fire_station">Nicht im Feuerwehrhaus</option></select><select class="filter-select" id="clothingSort"><option value="item">Sortieren: Name</option><option value="id">Sortieren: ID</option><option value="status">Sortieren: Status</option><option value="member">Sortieren: Mitglied</option><option value="size">Sortieren: Größe</option><option value="locker">Sortieren: Spind</option><option value="qr">Sortieren: Barcode</option></select><select class="filter-select" id="clothingSortDirection"><option value="asc">Aufsteigend (A–Z / 0–9)</option><option value="desc">Absteigend (Z–A / 9–0)</option></select></div><p class="stat-note" id="clothingResultCount">'+clothingItems.length+' Kleidungsstücke angezeigt</p></section>';
   return heading("MODULE","Bekleidung","Bekleidungsbestand verwalten, durchsuchen, filtern und in frei wählbarer Reihenfolge sortieren.",canManage?'<button class="primary-btn" id="addClothing">＋ Bekleidung hinzufügen</button>':"")+
@@ -493,7 +493,7 @@ function clothingView() {
 }
 
 function clothingReportsView() {
-  const canManage=["admin","jf_wart","jf_stellvertreter","betreuer"].includes(currentProfile?.role);
+  const canManage=hasManagerActionPermission(currentProfile?.role,"clothing","bearbeiten",["admin","jf_wart","jf_stellvertreter","betreuer"]);
   const rows=clothingReports.map(r=>{
     const name=[r.members?.first_name,r.members?.last_name].filter(Boolean).join(" ")||"—";
     const reason=({too_small:"Zu klein",too_large:"Zu groß",lost:"Verloren gegangen",damaged:"Beschädigt"}[r.reason]||r.reason);
@@ -1083,10 +1083,13 @@ function hasManagerPermission(role, key) {
     p.permission_key === "jf_manager." + key + ".sehen" && p.enabled === true);
   return rolePermissions.some(p => p.role === role && p.permission_key === key && p.enabled === true);
 }
-function hasManagerActionPermission(role, moduleKey, action) {
+function hasManagerActionPermission(role, moduleKey, action, fallbackRoles = []) {
   if (role === "admin") return true;
-  return rolePermissions.some(p => p.role === role && p.enabled === true &&
+  const configured = rolePermissions.some(p => p.role === role &&
+    p.permission_key.startsWith("jf_manager." + moduleKey + "."));
+  if (configured) return rolePermissions.some(p => p.role === role && p.enabled === true &&
     p.permission_key === "jf_manager." + moduleKey + "." + action);
+  return fallbackRoles.includes(role);
 }
 function managerModulePermission(view) {
   return ({
