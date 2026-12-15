@@ -697,3 +697,27 @@ body.jf-theme-dark .quick-action small,
 body.jf-theme-dark .admin-settings-copy small{color:#b8c7d9}
 body.jf-theme-dark button:disabled svg,
 body.jf-theme-dark .disabled svg{color:#8293a8!important;opacity:.85}
+
+
+/* Systemverwaltung und Organisationsregister */
+.system-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}
+.system-form label{display:flex;flex-direction:column;gap:5px;color:#40566e;font-size:11px;font-weight:600}
+.system-form input,.system-form select,.system-form textarea,.registration-request input,.registration-request textarea{width:100%;padding:8px 9px;border:1px solid #b8c5d3;border-radius:3px;background:#fff;color:#34465b;font:inherit;font-weight:400}
+.system-form-wide{grid-column:1/-1}
+.system-form-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.system-check{display:flex!important;flex-direction:row!important;align-items:center;gap:8px!important}
+.system-check input{width:auto}
+.system-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px}
+.release-note-card{padding:14px 16px}
+.release-note-card h2{margin:10px 0 5px;color:#263f5b;font-size:16px}
+.release-note-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#718195;font-size:10px}
+.release-note-summary{margin:6px 0;color:#40566e;font-weight:600}
+.release-note-body{color:#536477;font-size:12px;line-height:1.6;white-space:normal}
+.registration-request{margin-top:16px;padding:12px 14px;border:1px solid #c5d0dc;border-radius:4px;background:#f7f9fb;text-align:left}
+.registration-request summary{cursor:pointer;color:#315d91;font-size:12px;font-weight:600}
+.registration-request>p{color:#718195;font-size:11px;line-height:1.5}
+.registration-request form{display:grid;gap:7px}
+.registration-request label{color:#40566e;font-size:11px;font-weight:600}
+.registration-request .primary-btn{margin-top:5px}
+.registration-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+@media(max-width:600px){.system-form,.system-shortcuts{grid-template-columns:1fr}.system-form-wide{grid-column:auto}.system-form-actions{align-items:flex-start;flex-direction:column}}
