@@ -1348,7 +1348,7 @@ async function renderSystemOverview() {
     stat("Jugendfeuerwehren",orgs.count ?? 0,"Zentrale Organisationsverwaltung","▦") +
     stat("Offene Anfragen",requests.count ?? 0,"Noch nicht bearbeitet","✉") +
     stat("Veröffentlichte Release Notes",releases.count ?? 0,"Für alle angemeldeten Wehren","↗") +
-    stat("Datenzugriff","getrennt","Systembereich zeigt nur Plattform-Metadaten","⌑") +
+    stat("Systemzugriff","begrenzt","Nur Organisations-Metadaten, keine Mitgliederdaten","⌑") +
     '</div><section class="panel"><div class="panel-header"><h2>Systemverwaltung</h2></div><div class="system-shortcuts"><button class="quick-action" data-module="systemOrganizations"><b>Jugendfeuerwehren verwalten</b><small>Organisationen, Status und Zugangslinks</small></button><button class="quick-action" data-module="systemRequests"><b>Registrierungsanfragen</b><small>Anfragen prüfen und freigeben</small></button><button class="quick-action" data-module="systemReleases"><b>Release Notes veröffentlichen</b><small>Neue Funktionen und Verbesserungen mitteilen</small></button><button class="quick-action" data-module="systemStatus"><b>Systemstatus prüfen</b><small>Verbindungen und Datenbankzugriff testen</small></button></div></section>';
   content.querySelectorAll("[data-module]").forEach(button=>button.addEventListener("click",()=>renderModule(button.dataset.module)));
 }
