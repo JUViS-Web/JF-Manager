@@ -721,3 +721,10 @@ body.jf-theme-dark .disabled svg{color:#8293a8!important;opacity:.85}
 .registration-request .primary-btn{margin-top:5px}
 .registration-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
 @media(max-width:600px){.system-form,.system-shortcuts{grid-template-columns:1fr}.system-form-wide{grid-column:auto}.system-form-actions{align-items:flex-start;flex-direction:column}}
+
+.system-provision{margin-top:7px;min-width:190px;text-align:left}
+.system-provision summary{cursor:pointer;color:#315d91;font-size:11px;font-weight:600;padding:5px 0}
+.system-provision form{display:grid;gap:6px;min-width:190px;padding:7px;border:1px solid #d5dee8;border-radius:4px;background:#f7f9fb}
+.system-provision label{display:grid;gap:3px;color:#40566e;font-size:10px;font-weight:600}
+.system-provision input{width:100%;min-width:0;padding:6px 7px;border:1px solid #b8c5d3;border-radius:3px;background:#fff;color:#34465b;font:inherit;font-weight:400}
+.system-provision .primary-btn{white-space:normal}
