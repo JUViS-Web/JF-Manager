@@ -1024,6 +1024,23 @@ function organisationView() {
   return heading("ORGANISATION", "Organisation", "Material, Auswertungen und organisatorische Ressourcen.") +
     '<div class="quick-grid"><button class="quick-action" data-go="equipment"><b>Material & Ausrüstung</b><small>Bestände, Prüfungen und Ausgaben</small></button><button class="quick-action" data-go="reports"><b>Auswertungen</b><small>Kennzahlen und Übersichten</small></button></div>';
 }
+function settingsView() {
+  const roleLabels = {admin:"Administrator",leader:"Leitung",jf_wart:"Jugendfeuerwehrwart",jf_stellvertreter:"Stellvertretender Jugendfeuerwehrwart",betreuer:"Betreuer",jugendsprecher:"Jugendsprecher",stv_jugendsprecher:"Stellvertretender Jugendsprecher"};
+  const displayName = currentProfile?.display_name || currentProfile?.username || currentUser?.email || "Angemeldetes Konto";
+  return heading("JF MANAGER · PERSÖNLICHER BEREICH","Einstellungen","Persönliche Einstellungen für Darstellung, Benachrichtigungen, Datenschutz und Anwendung.") +
+    '<div class="settings-workspace">' +
+      '<section class="panel settings-card"><div class="panel-header"><div><h2>Persönliches Konto</h2><p class="stat-note">Dein angemeldeter Zugang</p></div><span class="status green">Angemeldet</span></div><div class="settings-account"><span class="settings-avatar" aria-hidden="true">♙</span><div><strong>' + escapeHtml(displayName) + '</strong><small>' + escapeHtml(roleLabels[currentProfile?.role] || currentProfile?.role || "Benutzer") + '</small></div></div><p class="settings-help">Zentrale Jugendfeuerwehr-Informationen, Pflichtfelder und Rollen werden weiterhin ausschließlich im Bereich Admin verwaltet.</p></section>' +
+      '<section class="panel settings-card"><div class="panel-header"><div><h2>Design und Darstellung</h2><p class="stat-note">Passe die Oberfläche an deine Arbeitsweise an.</p></div></div><div class="settings-form-grid"><label for="settingTheme">Farbschema<select id="settingTheme" data-setting="theme"><option value="light">Hell</option><option value="dark">Dunkel</option><option value="system">Systemeinstellung</option></select></label><label for="settingDensity">Darstellung der Tabellen<select id="settingDensity" data-setting="density"><option value="comfortable">Standard</option><option value="compact">Kompakt</option></select></label></div><p class="settings-help">Diese Einstellungen gelten nur für deinen Zugang und dieses Gerät.</p></section>' +
+      '<section class="panel settings-card"><div class="panel-header"><div><h2>Benachrichtigungen</h2><p class="stat-note">Lege fest, welche Hinweise du in der Anwendung bevorzugst.</p></div></div><div class="settings-switch-list">' +
+        '<label class="settings-switch"><span><strong>Allgemeine Hinweise</strong><small>Hinweise und Statusmeldungen innerhalb der Anwendung</small></span><input type="checkbox" data-setting="notifyGeneral" checked></label>' +
+        '<label class="settings-switch"><span><strong>Terminerinnerungen</strong><small>Persönliche Erinnerungshinweise zu anstehenden Terminen</small></span><input type="checkbox" data-setting="notifyEvents" checked></label>' +
+        '<label class="settings-switch"><span><strong>Kommunikationshinweise</strong><small>Hinweise zu neuen Mitteilungen und Umfragen</small></span><input type="checkbox" data-setting="notifyCommunication" checked></label>' +
+      '</div><p class="settings-help">Die Auswahl wird zunächst als persönliche Präferenz auf diesem Gerät gespeichert. Sie aktiviert keine zusätzlichen Push- oder E-Mail-Nachrichten.</p></section>' +
+      '<section class="panel settings-card"><div class="panel-header"><div><h2>Datenschutz und Sicherheit</h2><p class="stat-note">Informationen zu deiner Sitzung und deinem Zugang.</p></div></div><div class="settings-info-grid"><div><small>Sitzungsstatus</small><strong>Angemeldet</strong></div><div><small>Benutzerrolle</small><strong>' + escapeHtml(roleLabels[currentProfile?.role] || currentProfile?.role || "Benutzer") + '</strong></div><div><small>Datenzugriff</small><strong>Durch JF Digital-Berechtigungen geschützt</strong></div></div><p class="settings-help">Melde dich ab, wenn du das Gerät verlässt. Berechtigungen und Zugriffe werden weiterhin serverseitig durch JF Digital gesteuert.</p><button class="secondary-btn" id="settingsSignOut" type="button">Von JF Manager abmelden</button></section>' +
+      '<section class="panel settings-card"><div class="panel-header"><div><h2>System und Anwendung</h2><p class="stat-note">Technische Informationen zu dieser Anwendung.</p></div></div><div class="settings-info-grid"><div><small>Anwendung</small><strong>JF Manager</strong></div><div><small>Datenbasis</small><strong>JF Digital</strong></div><div><small>Verbindung</small><strong>Supabase – aktive Sitzung</strong></div></div><p class="settings-help">Systemweite Konfigurationen und Wartungsfunktionen bleiben im Admin-Bereich. Hier findest du ausschließlich Informationen zu deiner persönlichen Anwendungssitzung.</p></section>' +
+      '<p class="settings-save-status" id="settingsSaveStatus" role="status" aria-live="polite">Persönliche Einstellungen werden automatisch gespeichert.</p>' +
+    '</div>';
+}
 function moduleView(view) {
   const descriptions = {
     awards: "Auszeichnungen und Ehrungen der Mitglieder dokumentieren.",
@@ -1217,7 +1234,7 @@ function renderModule(view) {
   }
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
+  const views = { pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, settings: settingsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "pager") window.JF_PAGER_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, profiles });
@@ -1225,6 +1242,7 @@ function renderModule(view) {
   if (view === "clothingReports") wireClothingReports();
   if (view === "reports") wireReports();
   if (view === "accounts") { wirePinManagement(); wireAccountsManagement(); }
+  if (view === "settings") wireSettings();
   if (view === "roles") wireRolePermissions();
   wireCrudForms();
   if (view === "polls" || view === "messages") JF_COMMUNICATION.init({ supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager", type: view });
@@ -1258,12 +1276,13 @@ function render(view = "dashboard") {
   content.innerHTML = view === "dashboard" ? dashboard() : view === "members" ? membersView() :
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
     view === "organisation" ? organisationView() : view === "admin" ? rolesView() :
-    view === "support" ? supportView() : view === "settings" ? moduleView("settings") :
+    view === "support" ? supportView() : view === "settings" ? settingsView() :
     view === "modules" ? moduleView("modulesHome") : view === "chat" ? chatView() : simpleView(view);
   wireView();
   wireCrudForms();
   wireCalendar();
   if (view === "roles" || view === "admin") wireRolePermissions();
+  if (view === "settings") wireSettings();
   if (view === "support") loadSupportTickets();
   if (view === "chat") { window.JUVIS_MESSENGER_UI?.init({ getSupabase: () => supabase, getUser: () => ({ id: activeUserId }), getRole: () => currentProfile?.role }); window.JUVIS_MESSENGER_UI?.load(); }
 }
@@ -1638,6 +1657,41 @@ function wireServiceBook(view) {
     if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;return;}
     await loadData();renderModule("serviceBookMemberEntries");
   });
+}
+function wireSettings() {
+  const key = "jf-manager-user-settings:" + String(activeUserId || "local");
+  let preferences = {};
+  try { preferences = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch { preferences = {}; }
+  const defaults = {theme:"light",density:"comfortable",notifyGeneral:true,notifyEvents:true,notifyCommunication:true};
+  preferences = {...defaults,...preferences};
+  const save = () => {
+    try {
+      localStorage.setItem(key, JSON.stringify(preferences));
+      const status = document.getElementById("settingsSaveStatus");
+      if (status) status.textContent = "Gespeichert – " + new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"}).format(new Date());
+    } catch {
+      const status = document.getElementById("settingsSaveStatus");
+      if (status) status.textContent = "Speichern auf diesem Gerät ist nicht möglich.";
+    }
+  };
+  const apply = () => {
+    document.body.classList.toggle("jf-theme-dark", preferences.theme === "dark");
+    document.body.classList.toggle("jf-density-compact", preferences.density === "compact");
+    document.documentElement.dataset.jfTheme = preferences.theme;
+  };
+  const theme = document.querySelector('[data-setting="theme"]');
+  const density = document.querySelector('[data-setting="density"]');
+  if (theme) { theme.value = preferences.theme; theme.addEventListener("change",()=>{preferences.theme=theme.value;apply();save();}); }
+  if (density) { density.value = preferences.density; density.addEventListener("change",()=>{preferences.density=density.value;apply();save();}); }
+  for (const name of ["notifyGeneral","notifyEvents","notifyCommunication"]) {
+    const input = document.querySelector('[data-setting="' + name + '"]');
+    if (!input) continue;
+    input.checked = Boolean(preferences[name]);
+    input.addEventListener("change",()=>{preferences[name]=input.checked;save();});
+  }
+  const signOut = document.getElementById("settingsSignOut");
+  if (signOut) signOut.addEventListener("click",()=>signOutButton?.click());
+  apply();
 }
 function wireView() {
   content.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => render(button.dataset.go)));
