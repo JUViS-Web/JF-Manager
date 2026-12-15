@@ -102,3 +102,9 @@ body.jf-theme-dark .jf-row-actions .jf-action-delete{background:#462b32;border-c
   .content{min-width:0!important;width:100%!important;max-width:100%!important}
   .page-heading h1{font-size:18px!important}
 }
+
+@media(max-width:560px){
+  html,body,.desktop-app{width:100%;max-width:100vw;overflow-x:hidden}
+  .workspace{width:100%;min-width:0;max-width:100%;overflow-x:hidden}
+  .content>*{min-width:0;max-width:100%}
+}
