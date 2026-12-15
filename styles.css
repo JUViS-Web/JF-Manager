@@ -538,3 +538,74 @@ body.jf-theme-dark th{background:#293a50;color:#e5e7eb}
 body.jf-theme-dark td{border-color:#40536a}
 @media(max-width:850px){.settings-workspace{grid-template-columns:1fr}}
 @media(max-width:560px){.settings-form-grid{grid-template-columns:1fr}.settings-card{padding:13px}}
+
+
+/* Administration: zentrale Einstellungsübersicht */
+.admin-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}
+.admin-settings-tile{display:flex;align-items:center;gap:12px;min-width:0;min-height:88px;padding:15px;text-align:left;border:1px solid #c8d3df;border-radius:6px;background:#fff;color:#2d435b;cursor:pointer}
+.admin-settings-tile:hover{border-color:#6b91bd;background:#f5f8fc}
+.admin-settings-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:6px;background:#eaf0f7;color:#315d91;font-size:21px}
+.admin-settings-copy{display:grid;gap:5px;min-width:0}
+.admin-settings-copy strong{font-size:13px}
+.admin-settings-copy small{color:#718195;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.admin-settings-arrow{margin-left:auto;flex:0 0 auto;color:#7890aa;font-size:22px}
+@media(max-width:680px){.admin-settings-grid{grid-template-columns:1fr;padding:9px}}
+
+/* Dark Mode: alle wiederkehrenden Oberflächen und Dialoge */
+body.jf-theme-dark{color-scheme:dark;background:#101827;color:#e5eaf1}
+body.jf-theme-dark .desktop-app{background:#172335;color:#e5eaf1;border-color:#34465d}
+body.jf-theme-dark .workspace,body.jf-theme-dark .content{color:#e5eaf1}
+body.jf-theme-dark .workspace-heading{color:#cbd5e1}
+body.jf-theme-dark .quick-access,body.jf-theme-dark .tabbar,body.jf-theme-dark .subnav{background:#1b2a3d;border-color:#3a4d64}
+body.jf-theme-dark .quick-access button,body.jf-theme-dark .subnav-item{color:#d8e2ee}
+body.jf-theme-dark .subnav-item.active,body.jf-theme-dark .tabbar .nav-item.active{background:#30445e;border-color:#58708d;color:#fff}
+body.jf-theme-dark .panel,body.jf-theme-dark .stat-card,body.jf-theme-dark .settings-card,body.jf-theme-dark .ticket-info-card{background:#202e40;border-color:#3b4e65;color:#e5eaf1}
+body.jf-theme-dark .panel-header,body.jf-theme-dark .ticket-modal-header,body.jf-theme-dark .ticket-modal-footer{background:#293a50;border-color:#40536a}
+body.jf-theme-dark .panel-header h2,body.jf-theme-dark .panel h2,body.jf-theme-dark .panel h3,body.jf-theme-dark .ticket-modal-header h2{color:#e5eaf1}
+body.jf-theme-dark .stat-note,body.jf-theme-dark .settings-help,body.jf-theme-dark .empty-note,body.jf-theme-dark .panel p{color:#aab8ca}
+body.jf-theme-dark .settings-account strong,body.jf-theme-dark .settings-switch strong,body.jf-theme-dark .settings-info-grid strong,body.jf-theme-dark .person strong{color:#e5eaf1}
+body.jf-theme-dark .settings-account small,body.jf-theme-dark .settings-info-grid small,body.jf-theme-dark .settings-switch small,body.jf-theme-dark .person small{color:#aab8ca}
+body.jf-theme-dark .settings-avatar,body.jf-theme-dark .admin-settings-icon{background:#31445d;color:#dbeafe}
+body.jf-theme-dark .admin-settings-tile{background:#202e40;border-color:#40536a;color:#e5eaf1}
+body.jf-theme-dark .admin-settings-tile:hover{background:#293d55;border-color:#6688ae}
+body.jf-theme-dark .admin-settings-copy small{color:#aab8ca}
+body.jf-theme-dark .settings-info-grid>div{background:#1b293a;border-color:#40536a}
+body.jf-theme-dark .settings-switch{border-color:#40536a}
+body.jf-theme-dark .settings-form-grid select,body.jf-theme-dark input,body.jf-theme-dark select,body.jf-theme-dark textarea,body.jf-theme-dark .search-input{background:#172335;color:#e5eaf1;border-color:#52657a}
+body.jf-theme-dark input::placeholder,body.jf-theme-dark textarea::placeholder{color:#8798ad}
+body.jf-theme-dark .secondary-btn,body.jf-theme-dark .subtle-link{background:#2b3c52;border-color:#52657a;color:#e5eaf1}
+body.jf-theme-dark .quick-access button:hover{background:#30445e}
+body.jf-theme-dark .statusbar{background:#1b2a3d;color:#d5dfeb;border-color:#40536a}
+body.jf-theme-dark .table-wrap{background:#202e40}
+body.jf-theme-dark table{color:#e5eaf1}
+body.jf-theme-dark th{background:#293a50;color:#e5eaf1;border-color:#40536a}
+body.jf-theme-dark td{background:#202e40;color:#d5deea;border-color:#40536a}
+body.jf-theme-dark tbody tr:nth-child(even) td{background:#243449}
+body.jf-theme-dark tbody tr:hover td{background:#30445e}
+body.jf-theme-dark .person-avatar{background:#31445d;border-color:#52657a;color:#dbeafe}
+body.jf-theme-dark .status{background:#2b3c52;border-color:#52657a;color:#dce6f2}
+body.jf-theme-dark .status.green{background:#1d443b;color:#b8e4ce}
+body.jf-theme-dark .status.amber{background:#4b3b20;color:#f2d89a}
+body.jf-theme-dark .status.gray{background:#303e50;color:#d0d9e5}
+body.jf-theme-dark .event,body.jf-theme-dark .event-list,body.jf-theme-dark .chat-composer{border-color:#40536a}
+body.jf-theme-dark .event-date,body.jf-theme-dark .attendance-choice{background:#293a50;border-color:#52657a;color:#e5eaf1}
+body.jf-theme-dark .attendance-choice.is-selected{background:#23466a;border-color:#6c9bd0;color:#e4f1ff}
+body.jf-theme-dark .ticket-modal{background:#172335;border-color:#40536a;color:#e5eaf1}
+body.jf-theme-dark .ticket-info-card{background:#202e40;border-color:#40536a}
+body.jf-theme-dark .ticket-info-card h3{color:#e5eaf1}
+body.jf-theme-dark .ticket-modal-content{background:#172335}
+body.jf-theme-dark .auth-card{color:#e5eaf1;background:#202e40;border-color:#40536a}
+body.jf-theme-dark .auth-card h1,body.jf-theme-dark .auth-card label{color:#e5eaf1}
+body.jf-theme-dark .auth-card p{color:#aab8ca}
+
+/* Tabellen: Inhalte bleiben innerhalb ihrer Zellen; breite Tabellen scrollen im Wrapper */
+.table-wrap{max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+.table-wrap table{width:100%;min-width:100%;table-layout:auto}
+.table-wrap th,.table-wrap td{max-width:360px;white-space:normal;overflow-wrap:anywhere;word-break:normal;vertical-align:top;line-height:1.4}
+.table-wrap th{height:auto;min-height:34px}
+.table-wrap td small,.table-wrap th small{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.table-wrap td .person,.table-wrap td .toolbar,.table-wrap td .actions{min-width:0;max-width:100%;flex-wrap:wrap}
+.table-wrap td button{max-width:100%;white-space:normal}
+.table-wrap .permissions-table{min-width:1120px;table-layout:auto}
+.table-wrap .permissions-table th,.table-wrap .permissions-table td{white-space:nowrap;max-width:none;overflow-wrap:normal;word-break:normal;vertical-align:middle}
+@media(max-width:700px){.table-wrap th,.table-wrap td{padding:6px;max-width:220px;font-size:10px}}
