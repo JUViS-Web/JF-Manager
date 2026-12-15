@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JF Manager</title></head>
+<body>
+<p>JF Manager wird geöffnet …</p>
+<script>
+(function () {
+  var parts = window.location.pathname.split("/").filter(Boolean);
+  var isProjectPages = parts[0] && parts[0].toLowerCase() === "jf-manager";
+  var base = isProjectPages ? "/JF-Manager/" : "/";
+  var slug = isProjectPages ? parts[1] : parts[0];
+  if (!slug || slug.toLowerCase() === "index.html") {
+    window.location.replace(base);
+    return;
+  }
+  window.location.replace(base + "?org=" + encodeURIComponent(slug));
+})();
+</script>
+</body></html>
