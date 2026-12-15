@@ -609,3 +609,52 @@ body.jf-theme-dark .auth-card p{color:#aab8ca}
 .table-wrap .permissions-table{min-width:1120px;table-layout:auto}
 .table-wrap .permissions-table th,.table-wrap .permissions-table td{white-space:nowrap;max-width:none;overflow-wrap:normal;word-break:normal;vertical-align:middle}
 @media(max-width:700px){.table-wrap th,.table-wrap td{padding:6px;max-width:220px;font-size:10px}}
+
+/* Mobile Layout: Paneltitel und Beschreibungen nicht mehr überlagern */
+.panel-header{height:auto;min-height:38px;align-items:flex-start;gap:10px;padding:9px 12px}
+.panel-header>div{min-width:0;flex:1}
+.panel-header h2{line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.panel-header p{margin:4px 0 0;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+.settings-card .panel-header{height:auto;min-height:0}
+.table-wrap{width:100%;max-width:100%;min-width:0;contain:inline-size;overflow-x:auto;overscroll-behavior-x:contain}
+.table-wrap table{min-width:720px}
+.table-wrap th,.table-wrap td{white-space:normal;overflow-wrap:anywhere;word-break:normal;vertical-align:top}
+.table-wrap td .person{align-items:flex-start}
+.table-wrap td .person>span:last-child{min-width:0}
+@media(max-width:700px){.table-wrap th,.table-wrap td{max-width:190px;padding:7px 6px;font-size:11px}}
+.admin-config-form{padding:0 16px 16px}
+.admin-config-form .panel-header{margin:0 -16px 16px}
+.admin-config-form .panel-header p{font-size:11px;color:#718195}
+.admin-config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.admin-config-grid label{display:grid;gap:6px;min-width:0;color:#52657a;font-size:12px;font-weight:650}
+.admin-config-grid input{width:100%;min-width:0;padding:10px;border:1px solid #c5d0dc;border-radius:5px;background:#fff;color:#263548}
+.admin-config-grid small{font-weight:400;color:#718195;line-height:1.4}
+.admin-field-wide{grid-column:1/-1}
+.admin-config-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px}
+.admin-config-actions [role=status]{font-size:12px;color:#718195}
+.admin-field-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:4px 0}
+.admin-field-option{display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border:1px solid #c8d3df;border-radius:6px;background:#f8fafc;cursor:pointer}
+.admin-field-option input{width:18px;height:18px;flex:0 0 auto;accent-color:#3978c6}
+.admin-field-option span{display:grid;gap:3px;min-width:0}
+.admin-field-option strong{font-size:12px;color:#34485f}
+.admin-field-option small{font-size:10px;color:#718195}
+body.jf-theme-dark .workspace{background:#172335}
+body.jf-theme-dark .page-heading{border-color:#40536a}
+body.jf-theme-dark .page-heading h1,body.jf-theme-dark .workspace-heading strong{color:#f1f5f9}
+body.jf-theme-dark .page-heading p,body.jf-theme-dark .eyebrow{color:#aab8ca}
+body.jf-theme-dark .panel-header{background:#293a50;border-color:#40536a}
+body.jf-theme-dark .panel-header p,body.jf-theme-dark .panel-header .stat-note{color:#b8c5d6}
+body.jf-theme-dark .admin-config-grid label{color:#d5dfeb}
+body.jf-theme-dark .admin-config-grid input{background:#172335;color:#e5eaf1;border-color:#52657a}
+body.jf-theme-dark .admin-field-option{background:#1b293a;border-color:#40536a}
+body.jf-theme-dark .admin-field-option strong{color:#e5eaf1}
+body.jf-theme-dark .admin-field-option small{color:#aab8ca}
+body.jf-theme-dark .notice{background:#3a3425;border-color:#78653b;color:#f0dfb2}
+body.jf-theme-dark .quick-action{background:#293a50;border-color:#40536a;color:#e5eaf1}
+body.jf-theme-dark .ribbon{background:#1b2a3d;border-color:#40536a}
+body.jf-theme-dark .ribbon-group{border-color:#40536a}
+body.jf-theme-dark .ribbon-button{color:#d8e2ee}
+body.jf-theme-dark .ribbon-symbol{color:#9fc4ee}
+body.jf-theme-dark .tabbar button{color:#d8e2ee}
+body.jf-theme-dark .tabbar .nav-item.active{color:#fff}
+@media(max-width:560px){.admin-config-grid,.admin-field-options{grid-template-columns:1fr}.admin-field-wide{grid-column:auto}.admin-config-form{padding:0 12px 13px}.admin-config-form .panel-header{margin:0 -12px 13px;flex-wrap:wrap}.admin-config-actions{align-items:stretch;flex-direction:column}.admin-config-actions button{width:100%}}
