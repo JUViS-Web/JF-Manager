@@ -67,3 +67,32 @@ body.jf-theme-dark .jf-status-worn,body.jf-theme-dark .jf-status-retired{backgro
 body.jf-theme-dark .jf-module-form input:not([type=checkbox]),body.jf-theme-dark .jf-module-form select,body.jf-theme-dark .jf-module-form textarea,body.jf-theme-dark .jf-participant-row select,body.jf-theme-dark .jf-module-dialog-head .icon-btn{background:#172536;border-color:#526780;color:#e5edf7}
 body.jf-theme-dark .jf-participant-list,body.jf-theme-dark .jf-award-members{background:#19283a;border-color:#465a72}
 body.jf-theme-dark .jf-participant-row,body.jf-theme-dark .jf-award-members label{color:#e5edf7;border-color:#34485f}
+
+/* Responsive module tables and actions */
+.jf-row-actions{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.jf-row-actions button{border:1px solid var(--line,#cbd5e1);border-radius:6px;padding:6px 9px;background:var(--surface,#f7f9fc);color:var(--ink,#29415c);font-size:11px;font-weight:650}
+.jf-row-actions .jf-action-delete{color:#a52a2a;border-color:#e4bcbc;background:#fff7f7}
+.jf-row-actions button:hover{filter:brightness(.96)}
+.jf-module-table-host{width:100%;max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.jf-module-table-wrap,.jf-new-module,.jf-module-heading,.jf-module-header{min-width:0;max-width:100%}
+.jf-module-dialog{overscroll-behavior:contain}
+body.jf-theme-dark .jf-row-actions button{background:#26384d;border-color:#526780;color:#e5edf7}
+body.jf-theme-dark .jf-row-actions .jf-action-delete{background:#462b32;border-color:#80505a;color:#ffc3ca}
+@media(max-width:700px){
+ .workspace,.content,.workspace-content{min-width:0;max-width:100%;width:100%}
+ .jf-new-module{width:100%;overflow:hidden}
+ .jf-module-heading h2{font-size:20px;line-height:1.2;overflow-wrap:anywhere}
+ .jf-module-heading .stat-note{font-size:12px}
+ .jf-module-table-toolbar{padding:10px 12px}
+ .jf-data-table{min-width:780px;font-size:12px}
+ .jf-data-table th,.jf-data-table td{padding:9px 10px}
+ .jf-row-actions{flex-direction:column;align-items:stretch}
+ .jf-row-actions button{min-width:82px}
+ .jf-module-dialog{width:calc(100vw - 20px);max-width:calc(100vw - 20px);max-height:86dvh}
+}
+@media(max-width:420px){
+ .jf-module-header{gap:12px}
+ .jf-module-heading{gap:10px}
+ .jf-module-icon{width:38px;height:38px;flex-basis:38px;font-size:19px}
+ .jf-module-create{width:100%}
+}
