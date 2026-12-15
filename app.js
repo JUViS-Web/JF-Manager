@@ -1093,7 +1093,7 @@ function wireAdminSettings(kind) {
     if (error) message.textContent = "Speichern fehlgeschlagen: " + error.message;
     else {
       await loadData();
-      requiredMemberFields = Array.isArray(appSettings?.required_member_fields) ? appSettings.required_member_fields : ["first_name","last_name"];
+      requiredMemberFields = Array.isArray(appSettings?.required_member_fields) ? appSettings.required_member_fields : ["first_name","last_name"];\n  applyOrgIdentity();
       message.textContent = "Änderungen wurden zentral gespeichert.";
     }
     button.disabled = false;
@@ -1742,6 +1742,18 @@ function wireServiceBook(view) {
     if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;return;}
     await loadData();renderModule("serviceBookMemberEntries");
   });
+}
+function applyOrgIdentity() {
+  const name = String(appSettings?.jf_name || "").trim();
+  const logo = safeExternalUrl(appSettings?.logo_url);
+  const brand = document.querySelector(".brand-logo");
+  if (brand) {
+    if (logo) brand.src = logo;
+    else if (brand.dataset.defaultSrc) brand.src = brand.dataset.defaultSrc;
+    else brand.dataset.defaultSrc = brand.getAttribute("src") || "";
+    brand.alt = name ? name + " – JF Manager" : "JF Manager";
+  }
+  document.title = name ? "JF Manager · " + name : "JF Manager";
 }
 function applySavedAppearance() {
   const key = "jf-manager-user-settings:" + String(activeUserId || "local");
