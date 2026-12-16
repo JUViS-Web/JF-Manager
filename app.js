@@ -692,7 +692,7 @@ function renderReportOutput() {
   const body=report.rows.length?report.rows.map(row=>'<tr>'+row.map(cell=>'<td>'+escapeHtml(cell)+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+report.headers.length+'">Für diese Auswahl liegen keine Daten vor.</td></tr>';
   host.innerHTML='<section class="panel"><div class="panel-header"><h2>'+escapeHtml(report.title)+'</h2><span class="status gray">'+report.rows.length+' Datensätze</span></div><p class="stat-note">Zeitraum: '+escapeHtml(report.rangeLabel)+' · Erstellt am '+escapeHtml(report.generated)+'</p><div class="table-wrap"><table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div></section>';
 }
-function wireReports() {
+function legacyWireReports() {
   const output=document.getElementById("reportOutput");if(!output)return;
   ["reportType","reportFrom","reportTo","reportMember"].forEach(id=>document.getElementById(id)?.addEventListener("change",renderReportOutput));
   document.getElementById("resetReportFilters")?.addEventListener("click",()=>{
