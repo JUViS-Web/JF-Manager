@@ -636,7 +636,7 @@ function documentsView() {
   return heading("ORGANISATION", "Dokumente", "Dokumente aus public.documents. Die Sichtbarkeit richtet sich nach der in JF Digital hinterlegten Zielgruppe.") +
     tablePanel("Dokumentenablage", ["TITEL", "BESCHREIBUNG", "ZIELGRUPPE", "ERSTELLT", "LINK"], rows);
 }
-function reportsView() {
+function legacyReportsView() {
   return heading("AUSWERTUNGEN", "Auswertungen", "Statistiken zu Mitgliedern, Diensten und Anwesenheit aus bis zu 1.000 zuletzt geladenen Anwesenheitseinträgen erstellen und als PDF ausgeben.") +
     '<section class="panel"><div class="panel-header"><h2>Auswertung konfigurieren</h2><span class="status gray">Live-Daten aus JF Digital</span></div><div class="event-form">' +
     '<label>Thema<select id="reportType"><option value="overview">Gesamtübersicht</option><option value="attendance">Anwesenheit und Fehlzeiten</option><option value="members">Mitgliederentwicklung</option><option value="services">Dienste und Dienststunden</option><option value="participation">Beteiligung je Mitglied</option><option value="awards">Auszeichnungen</option></select></label>' +
