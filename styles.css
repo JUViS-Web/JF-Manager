@@ -763,3 +763,56 @@ body.jf-theme-dark .disabled svg{color:#8293a8!important;opacity:.85}
   .reports-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .reports-bar-fill,.reports-rate span{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+
+/* Mitgliederverwaltung und digitale Mitgliederakte */
+.member-management-filters{display:grid;grid-template-columns:minmax(210px,2fr) repeat(4,minmax(135px,1fr));gap:9px;padding:12px}
+.member-management-filters>*{min-width:0;width:100%}
+.member-management-table{min-width:1080px!important}
+.member-management-actions{display:flex;gap:5px;flex-wrap:wrap}
+.member-management-actions button{font-size:10px;padding:6px 8px}
+.member-management-editor{margin-bottom:12px}
+.member-management-form-section{padding:14px 0;border-bottom:1px solid #dce3eb}
+.member-management-form-section:last-of-type{border-bottom:0}
+.member-management-form-section h3{margin:0 0 11px;color:#344b65;font-size:13px}
+.member-management-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.member-management-form-grid label,.member-management-form-section>label{display:grid;gap:5px;min-width:0;color:#52657a;font-size:11px;font-weight:650}
+.member-management-form-grid input,.member-management-form-grid select,.member-management-form-grid textarea,.member-management-form-section input,.member-management-form-section textarea{width:100%;min-width:0;padding:9px;border:1px solid #c5d0dc;border-radius:4px;background:#fff;color:#263548;font:inherit;font-weight:400}
+.member-management-form-grid select[multiple]{min-height:110px}
+.member-management-form-grid small{color:#718195;font-size:10px;font-weight:400}
+.member-management-wide{grid-column:1/-1}
+.member-management-form-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:14px}
+.member-main-groups{display:flex;gap:9px;flex-wrap:wrap;padding:12px}
+.member-main-groups>span{display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #d4dde7;border-radius:4px;font-size:11px}
+.member-file-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px}
+.member-file-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0;padding:5px;border:1px solid #d5dee8;border-radius:5px;background:#f5f8fb}
+.member-file-tabs button{padding:8px 11px;border:1px solid transparent;border-radius:4px;background:transparent;color:#4b6078;font-size:11px;cursor:pointer}
+.member-file-tabs button.active{border-color:#9bb2cc;background:#fff;color:#244b77;font-weight:700}
+.member-file-content{display:grid;gap:10px}
+.member-file-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:12px;border:1px solid #d7e0e9;border-radius:5px;background:#fff}
+.member-file-grid>div{display:grid;gap:5px;min-width:0;padding:10px;border:1px solid #e0e6ed;border-radius:4px;background:#f8fafc}
+.member-file-grid small{color:#718195;font-size:10px}
+.member-file-grid strong{color:#344b65;font-size:12px;overflow-wrap:anywhere}
+.member-file-note{padding:10px 12px;border-bottom:1px solid #dce3eb}
+.member-file-note small{display:block;color:#718195;font-size:10px;margin-top:3px}
+.member-file-note p{white-space:pre-wrap;overflow-wrap:anywhere}
+.member-file-stat-line{display:flex;align-items:center;gap:12px;padding:14px}
+.member-file-stat-line strong{font-size:28px;color:#315d91}
+.member-file-stat-line span{color:#718195;font-size:11px}
+.member-file-stats{margin-bottom:10px}
+body.jf-theme-dark .member-management-form-section{border-color:#40536a}
+body.jf-theme-dark .member-management-form-section h3{color:#e5eaf1}
+body.jf-theme-dark .member-management-form-grid label,body.jf-theme-dark .member-management-form-section>label{color:#d5dfeb}
+body.jf-theme-dark .member-management-form-grid input,body.jf-theme-dark .member-management-form-grid select,body.jf-theme-dark .member-management-form-grid textarea,body.jf-theme-dark .member-management-form-section input,body.jf-theme-dark .member-management-form-section textarea{background:#172335;color:#e5eaf1;border-color:#52657a}
+body.jf-theme-dark .member-management-form-grid small{color:#aab8ca}
+body.jf-theme-dark .member-main-groups>span{border-color:#40536a;color:#e5eaf1}
+body.jf-theme-dark .member-file-tabs{background:#1b293a;border-color:#40536a}
+body.jf-theme-dark .member-file-tabs button{color:#d5dfeb}
+body.jf-theme-dark .member-file-tabs button.active{background:#30445e;border-color:#6688ae;color:#fff}
+body.jf-theme-dark .member-file-grid{background:#202e40;border-color:#40536a}
+body.jf-theme-dark .member-file-grid>div{background:#1b293a;border-color:#40536a}
+body.jf-theme-dark .member-file-grid small,body.jf-theme-dark .member-file-note small,body.jf-theme-dark .member-file-stat-line span{color:#aab8ca}
+body.jf-theme-dark .member-file-grid strong,body.jf-theme-dark .member-file-stat-line strong{color:#dbeafe}
+body.jf-theme-dark .member-file-note{border-color:#40536a}
+@media(max-width:850px){.member-management-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.member-management-filters .search-input{grid-column:1/-1}.member-file-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.member-management-filters,.member-management-form-grid{grid-template-columns:1fr}.member-management-wide{grid-column:auto}.member-management-filters .search-input{grid-column:auto}.member-file-grid{grid-template-columns:1fr}.member-file-header{align-items:flex-start;flex-direction:column}.member-management-form-actions{align-items:stretch;flex-direction:column}.member-management-form-actions button{width:100%}}
