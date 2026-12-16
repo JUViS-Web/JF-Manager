@@ -752,3 +752,14 @@ body.jf-theme-dark .disabled svg{color:#8293a8!important;opacity:.85}
 .reports-rate span{display:block;height:100%;background:#4776aa}
 @media(max-width:760px){.reports-chart-grid{grid-template-columns:1fr}.reports-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.reports-filters,.reports-filters label,.reports-filters select{width:100%;min-width:0}.reports-bar-row{grid-template-columns:88px minmax(35px,1fr) 35px;gap:6px}.reports-profile-grid{grid-template-columns:1fr 1fr}.reports-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+.reports-actions{justify-content:flex-end;margin:8px 0}
+@media print{
+  .reports-actions,.reports-filter-panel,.sidebar,.titlebar,.statusbar,.breadcrumb,.nav,.toolbar{display:none!important}
+  .desktop-app{border:0;background:#fff;box-shadow:none}
+  #appContent{padding:0!important}
+  .reports-chart-panel,.reports-stats,.reports-profile-grid,.panel{break-inside:avoid;box-shadow:none}
+  .reports-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .reports-bar-fill,.reports-rate span{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
