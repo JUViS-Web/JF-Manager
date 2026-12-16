@@ -294,7 +294,7 @@ function membersView() {
     memberRows(members, canEdit) + '</tbody></table></div><div class="stat-note" style="margin:10px">Live-Daten aus public.members · Bearbeitung gemäß JF Digital-Rollenrechten</div></section>';
 }
 function memberManagementContext() {
-  return {supabase,content,members,mainGroups:memberMainGroups,groups:serviceGroups,groupMembers:serviceGroupMembers,attendance:attendanceRows,memberNotes:serviceBookMemberNotes,awards,clothing:clothingItems,documents,profile:currentProfile,activeUserId,requiredMemberFields,hasManagerActionPermission,loadData,renderModule,jfConfirm,jfAlert,formatDate,calculateAge,dateInputValue,escapeHtml,safeExternalUrl,badge,heading,stat,clothingStatusLabel};
+  return {supabase,content,members,mainGroups:memberMainGroups,groups:serviceGroups,groupMembers:serviceGroupMembers,attendance:attendanceRows,memberNotes:serviceBookMemberNotes,awards,clothing:clothingItems,documents,profile:currentProfile,activeUserId,requiredMemberFields,hasManagerActionPermission,loadData,renderModule,jfConfirm,jfAlert,formatDate,calculateAge,dateInputValue,localDateInputValue,escapeHtml,safeExternalUrl,badge,heading,stat,clothingStatusLabel};
 }
 function memberManagementView() { return JF_MEMBER_MANAGEMENT.view(memberManagementContext()); }
 function wireMemberManagement() { return JF_MEMBER_MANAGEMENT.wire(memberManagementContext()); }
