@@ -1056,7 +1056,7 @@ function wireReports() {
   const draw=()=>{
     const year=yearSelect.value,memberId=memberSelect.value;
     const inYear=value=>{if(year==="all")return true;const d=new Date(value);return Number.isFinite(d.getTime())&&d.getFullYear()===Number(year);};
-    const scopedMembers=memberId==="all"?members:members.filter(m=>String(m.id)===memberId);
+    const scopedMembers=(memberId==="all"?members:members.filter(m=>String(m.id)===memberId)).filter(m=>year==="all"||((!m.join_date||m.join_date<=year+"-12-31")&&(!m.leave_date||m.leave_date>=year+"-01-01")));
     const scopedAttendance=attendanceRows.filter(r=>scopedMembers.some(m=>String(m.id)===String(r.member_id))&&inYear(r.events?.starts_at||r.created_at));
     const scopedEvents=allEvents.filter(e=>inYear(e.starts_at)&&!e.cancelled_at);
     const present=scopedAttendance.filter(r=>["present","late"].includes(r.status)).length;
@@ -1085,6 +1085,9 @@ function wireReports() {
       html+='<div class="reports-chart-grid">'+reportsBarChart("Altersstruktur",ageGroups.map(x=>x[0]),ageGroups.map(x=>x[1]))+reportsBarChart("Mitglieder nach Dienstgruppe",groupCounts.map(x=>x.name),groupCounts.map(x=>x.count))+'</div>';
       const memberYears=[...new Set(members.flatMap(m=>[m.join_date?new Date(m.join_date).getFullYear():null,m.leave_date?new Date(m.leave_date).getFullYear():null]).filter(y=>y&&Number.isFinite(y)))].sort((a,b)=>a-b).slice(-8);
       html+=reportsBarChart("Mitgliederentwicklung · Ein- und Austritte",memberYears.map(String),memberYears.map(y=>members.filter(m=>m.join_date&&new Date(m.join_date).getFullYear()===y&&inYear(m.join_date)).length-members.filter(m=>m.leave_date&&new Date(m.leave_date).getFullYear()===y&&inYear(m.leave_date)).length),v=>(v>0?"+":"")+v);
+      const awardCounts=new Map();awards.filter(a=>scopedMembers.some(m=>String(m.id)===String(a.member_id))&&inYear(a.awarded_on)).forEach(a=>awardCounts.set(a.title||"Ohne Bezeichnung",(awardCounts.get(a.title||"Ohne Bezeichnung")||0)+1));
+      const awardRows=[...awardCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);
+      html+=reportsBarChart("Abzeichen und Leistungsnachweise",awardRows.map(x=>x[0]),awardRows.map(x=>x[1]));
       html+='<div class="reports-chart-grid">'+reportsBarChart("Dienstbeteiligung nach Monat",monthly.map(x=>x.label),monthly.map(x=>x.total?Math.round(x.attended/x.total*100):0),v=>v+" %")+reportsBarChart("Anwesenheitsstatus",["Anwesend","Verspätet","Entschuldigt","Unentschuldigt"],[scopedAttendance.filter(r=>r.status==="present").length,scopedAttendance.filter(r=>r.status==="late").length,excused,absent])+'</div>';
       html+='<section class="panel"><div class="panel-header"><h2>Mitgliedervergleich · Dienstbeteiligung</h2></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>ANWESEND / VERSPÄTET</th><th>ERFASSTE DIENSTE</th><th>BETEILIGUNG</th></tr></thead><tbody>'+entries.map(x=>'<tr><td><button class="reports-member-link" type="button" data-report-member="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+'</button></td><td>'+x.attended+'</td><td>'+x.total+'</td><td><span class="reports-rate"><span style="width:'+x.rate+'%"></span></span> '+x.rate+' %</td></tr>').join("")+'</tbody></table></div></section>';
     }
