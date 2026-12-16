@@ -85,14 +85,15 @@ window.jfAlert = jfAlert;
 
 const allowedRoles = ["admin", "leader", "jf_wart", "jf_stellvertreter", "betreuer", "jugendsprecher", "stv_jugendsprecher"];
 const titles = {
-  dashboard: "Start", members: "Stammdaten", planning: "Dienstplanung", attendance: "Anwesenheit", serviceBook: "Dienstbuch",
+  dashboard: "Start", members: "Stammdaten", memberManagement: "Mitgliederverwaltung", planning: "Dienstplanung", attendance: "Anwesenheit", serviceBook: "Dienstbuch",
   equipment: "Material & Ausrüstung", reports: "Auswertungen", settings: "Einstellungen",
   dienstverwaltung: "Dienstverwaltung", organisation: "Organisation", support: "Support",
   admin: "Admin", modules: "Module", chat: "Kommunikation", system: "System", releaseNotes: "Release Notes", eventManagement: "Veranstaltungsmanagement"
 };
 const sectionMenus = {
   dashboard: [],
-  members: [["members", "Mitglieder"], ["awards", "Auszeichnungen"], ["masterServices", "Dienste"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
+  memberManagement: [["memberManagement", "Übersicht"], ["members", "Mitgliederliste"], ["awards", "Auszeichnungen"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
+  members: [["members", "Grunddaten"], ["awards", "Auszeichnungen"], ["masterServices", "Dienste"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
   dienstverwaltung: [["planning", "Dienstplan"], ["serviceList", "Dienste"], ["serviceYears", "Dienstjahre"], ["serviceGroups", "Dienstgruppen"]],
   serviceBook: [["serviceBookEntries", "Einträge"], ["serviceBookAttendance", "Anwesenheit"], ["serviceBookAbsences", "Fehlzeiten"], ["serviceBookMemberEntries", "Mitglieder-Einträge"]],
   organisation: [["equipment", "Material & Ausrüstung"], ["documents", "Dokumente"], ["reports", "Auswertungen"]],
@@ -105,7 +106,7 @@ const sectionMenus = {
   system: [["systemOverview", "Systemübersicht"], ["systemOrganizations", "Jugendfeuerwehren"], ["systemRequests", "Anfragen"], ["systemReleases", "Release Notes verwalten"], ["systemStatus", "Systemstatus"]]
 };
 const moduleNames = {
-  members: "Mitglieder", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
+  memberManagement: "Mitgliederverwaltung", members: "Grunddaten", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
   lockers: "Spind", planning: "Dienstplan", serviceList: "Dienste", serviceYears: "Dienstjahre", serviceGroups: "Dienstgruppen",
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
@@ -120,6 +121,7 @@ let currentOrganizationId = null;
     window.JF_ORGANIZATION_ID = null;
 let currentProfile = null;
 let members = [];
+let selectedMemberId = null;
 let events = [];
 let attendanceRows = [];
 let attendanceCount = 0;
@@ -273,6 +275,53 @@ function dashboard() {
     '</tbody></table></div></section><section class="panel"><div class="panel-header"><h2>Direktzugriff</h2></div><div class="quick-grid"><button class="quick-action" data-go="attendance"><b>Anwesenheit ansehen</b><small>Gespeicherte Teilnahmen aufrufen</small></button><button class="quick-action" data-go="planning"><b>Dienstplanung öffnen</b><small>Bestehende Termine anzeigen</small></button><button class="quick-action" data-go="members"><b>Mitglieder verwalten</b><small>Gemeinsame Stammdaten aufrufen</small></button><button class="quick-action" data-go="reports"><b>Auswertungen ansehen</b><small>Auswertungsbereich öffnen</small></button></div></section></div>' +
     '<div><section class="panel"><div class="panel-header"><h2>Anstehende Termine</h2><button class="subtle-link" data-go="planning">Alle Termine →</button></div><div class="event-list">' + eventCards(events.slice(0, 5)) + '</div></section><section class="panel"><div class="panel-header"><h2>Datenverbindung</h2></div><div class="notice notice-success">Verbunden mit dem bestehenden JF Digital-Projekt. JF Manager liest dieselben Mitglieds- und Termindatensätze; es werden keine Kopien angelegt.</div></section></div></div>';
 }
+
+function memberManagementView() {
+  const active = members.filter(m => !m.leave_date).length;
+  const former = members.length - active;
+  const birthdayMonth = new Date().getMonth();
+  const birthdays = members.filter(m => m.birth_date && !m.leave_date && new Date(m.birth_date + "T12:00:00").getMonth() === birthdayMonth).length;
+  return heading("MITGLIEDER & PERSONAL", "Mitgliederverwaltung", "Zentrale Verwaltung aller Mitglieder mit persönlichen Akten, Verlauf und Verknüpfungen zu den Fachbereichen.", '<button class="primary-btn" id="openMemberCreate">＋ Mitglied aufnehmen</button>') +
+    '<div class="stats-grid">' + stat("Mitglieder gesamt", members.length, "Alle gespeicherten Mitgliedschaften", "♙") + stat("Aktive Mitglieder", active, "Derzeit ohne Austrittsdatum", "✓") + stat("Ausgeschieden", former, "Mitglieder mit Austrittsdatum", "↗") + stat("Geburtstage diesen Monat", birthdays, "Aktive Mitglieder", "◷") + '</div>' +
+    '<section class="panel"><div class="panel-header"><div><h2>Mitgliederbestand</h2><p class="stat-note">Mitglied auswählen, um die vollständige digitale Mitgliederakte zu öffnen.</p></div><span class="status gray">'+members.length+' Datensätze</span></div>' +
+    '<div class="toolbar"><input class="search-input" id="memberManagementSearch" placeholder="Name, E-Mail, Funktion oder Telefonnummer suchen …" aria-label="Mitglieder durchsuchen"><select class="filter-select" id="memberManagementStatus"><option value="">Alle Status</option><option value="active">Aktiv</option><option value="former">Ausgeschieden</option></select><select class="filter-select" id="memberManagementPosition"><option value="">Alle Funktionen</option>'+[...new Set(members.map(m=>m.known_position).filter(Boolean))].sort().map(p=>'<option value="'+escapeHtml(p)+'">'+escapeHtml(p)+'</option>').join("")+'</select></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>FUNKTION</th><th>ALTER</th><th>STATUS</th><th>MITGLIED SEIT</th><th>AKTE</th></tr></thead><tbody id="memberManagementTable">'+memberManagementRows(members)+'</tbody></table></div><div class="stat-note" id="memberManagementCount">'+members.length+' Mitglieder</div></section>' +
+    '<section class="panel"><div class="panel-header"><h2>Verwaltungsbereiche</h2></div><div class="quick-grid"><button class="quick-action" data-module="awards"><b>Auszeichnungen & Ehrungen</b><small>Vergebene Auszeichnungen verwalten</small></button><button class="quick-action" data-module="groups"><b>Dienstgruppen</b><small>Organisatorische Zuordnungen</small></button><button class="quick-action" data-module="lockers"><b>Spindzuordnung</b><small>Spinde und Zuordnungen aufrufen</small></button><button class="quick-action" data-go="reports"><b>Mitgliederauswertung</b><small>Statistiken im Auswertungsbereich</small></button></div></section>';
+}
+function memberManagementRows(list) {
+  if (!list.length) return '<tr><td colspan="6">Keine passenden Mitglieder gefunden.</td></tr>';
+  return list.map(m => {
+    const name=[m.first_name,m.last_name].filter(Boolean).join(" ");
+    const initials=[m.first_name,m.last_name].filter(Boolean).map(x=>x[0]).join("").toUpperCase();
+    const active=!m.leave_date;
+    return '<tr><td><div class="person"><span class="person-avatar">'+escapeHtml(initials||"JF")+'</span><span><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(m.email||m.phone||"Keine Kontaktdaten hinterlegt")+'</small></span></div></td><td>'+escapeHtml(m.known_position||"—")+'</td><td>'+calculateAge(m.birth_date)+'</td><td>'+badge(active?"Aktiv":"Ausgeschieden",active?"green":"gray")+'</td><td>'+formatDate(m.join_date,{year:"numeric"})+'</td><td><button class="secondary-btn" data-open-member-profile="'+escapeHtml(m.id)+'">Akte öffnen</button></td></tr>';
+  }).join("");
+}
+function memberProfileView() {
+  const m=members.find(x=>String(x.id)===String(selectedMemberId));
+  if(!m) return heading("MITGLIEDERAKTE","Mitglied nicht gefunden","Der Datensatz ist nicht mehr verfügbar.")+'<section class="panel"><button class="secondary-btn" data-back-member-list>Zur Mitgliederübersicht</button></section>';
+  const fullName=[m.first_name,m.last_name].filter(Boolean).join(" ");
+  const attendance=attendanceRows.filter(x=>String(x.member_id)===String(m.id));
+  const present=attendance.filter(x=>x.status==="present").length;
+  const awardsForMember=awards.filter(x=>String(x.member_id)===String(m.id));
+  const groups=serviceGroupMembers.filter(x=>String(x.member_id)===String(m.id));
+  const clothes=clothingItems.filter(x=>String(x.member_id)===String(m.id));
+  const notes=serviceBookMemberNotes.filter(x=>String(x.member_id)===String(m.id));
+  const canEdit=hasManagerActionPermission(currentProfile?.role,"members","bearbeiten",['admin','leader','jf_wart','jf_stellvertreter','betreuer']);
+  const action=canEdit?'<button class="primary-btn" data-edit-member="'+escapeHtml(m.id)+'">Mitglied bearbeiten</button>':'';
+  const recentAttendance=attendance.slice(0,8).map(x=>'<tr><td>'+formatDate(x.created_at)+'</td><td>'+escapeHtml(x.events?.title||"Dienst")+'</td><td>'+badge(({present:"Anwesend",absent:"Abwesend",excused:"Entschuldigt",late:"Verspätet"})[x.status]||x.status||"Unbekannt",x.status==="present"?"green":"gray")+'</td></tr>').join("")||'<tr><td colspan="3">Noch keine Anwesenheitseinträge vorhanden.</td></tr>';
+  return heading("MITGLIEDERAKTE",fullName,"Persönliche und organisatorische Informationen sowie die verknüpften Daten des Mitglieds.",action+' <button class="secondary-btn" data-back-member-list>← Mitgliederübersicht</button>')+
+    '<section class="panel"><div class="panel-header"><div class="person"><span class="person-avatar">'+escapeHtml(([m.first_name,m.last_name].filter(Boolean).map(x=>x[0]).join("").toUpperCase())||"JF")+'</span><div><h2>'+escapeHtml(fullName)+'</h2><p class="stat-note">'+escapeHtml(m.known_position||"Mitglied")+' · '+badge(m.leave_date?"Ausgeschieden":"Aktiv",m.leave_date?"gray":"green")+'</p></div></div></div><div class="stats-grid">'+stat("Alter",calculateAge(m.birth_date),"Geburtsdatum: "+(formatDate(m.birth_date)||"nicht hinterlegt"),"◷")+stat("Dienstjahre",m.join_date?Math.max(0,Math.floor((Date.now()-new Date(m.join_date).getTime())/31557600000)):"—","Eintritt: "+(formatDate(m.join_date)||"nicht hinterlegt"),"★")+stat("Dienstteilnahmen",present,"Als anwesend dokumentiert","✓")+stat("Auszeichnungen",awardsForMember.length,"Hinterlegte Ehrungen","◆")+'</div></section>'+
+    '<div class="dashboard-grid"><div><section class="panel"><div class="panel-header"><h2>Persönliche Daten</h2></div><div class="detail-grid"><div><small>Vorname</small><strong>'+escapeHtml(m.first_name||"—")+'</strong></div><div><small>Nachname</small><strong>'+escapeHtml(m.last_name||"—")+'</strong></div><div><small>Geburtsdatum</small><strong>'+formatDate(m.birth_date)+'</strong></div><div><small>Telefon</small><strong>'+escapeHtml(m.phone||"—")+'</strong></div><div><small>E-Mail</small><strong>'+escapeHtml(m.email||"—")+'</strong></div><div><small>Funktion</small><strong>'+escapeHtml(m.known_position||"—")+'</strong></div></div></section>'+
+    '<section class="panel"><div class="panel-header"><h2>Mitgliedschaft</h2></div><div class="detail-grid"><div><small>Eintritt</small><strong>'+formatDate(m.join_date)+'</strong></div><div><small>Austritt</small><strong>'+formatDate(m.leave_date)+'</strong></div><div><small>Mitgliedsstatus</small><strong>'+(m.leave_date?"Ausgeschieden":"Aktiv")+'</strong></div><div><small>Spindnummer</small><strong>'+escapeHtml(m.locker_number||"—")+'</strong></div></div></section>'+
+    '<section class="panel"><div class="panel-header"><h2>Dienstbeteiligung</h2><span class="status gray">'+attendance.length+' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>DATUM</th><th>DIENST</th><th>STATUS</th></tr></thead><tbody>'+recentAttendance+'</tbody></table></div></section>'+
+    '<section class="panel"><div class="panel-header"><h2>Interne Bemerkungen</h2></div><p>'+escapeHtml(m.notes||"Keine Bemerkungen hinterlegt.")+'</p></section></div>'+
+    '<div><section class="panel"><div class="panel-header"><h2>Auszeichnungen</h2><span class="status gray">'+awardsForMember.length+'</span></div>'+(awardsForMember.length?'<ul>'+awardsForMember.map(a=>'<li><strong>'+escapeHtml(a.title)+'</strong> · '+formatDate(a.awarded_on)+'</li>').join("")+'</ul>':'<p class="stat-note">Keine Auszeichnungen hinterlegt.</p>')+'</section>'+
+    '<section class="panel"><div class="panel-header"><h2>Dienstgruppen</h2><span class="status gray">'+groups.length+'</span></div>'+(groups.length?'<ul>'+groups.map(g=>'<li>'+escapeHtml(g.service_groups?.name||"Dienstgruppe")+'</li>').join("")+'</ul>':'<p class="stat-note">Keine Dienstgruppe zugeordnet.</p>')+'</section>'+
+    '<section class="panel"><div class="panel-header"><h2>Bekleidung & Ausrüstung</h2><span class="status gray">'+clothes.length+'</span></div>'+(clothes.length?'<ul>'+clothes.map(c=>'<li>'+escapeHtml(c.item)+(c.size?" · "+escapeHtml(c.size):"")+' · '+escapeHtml(c.status||"")+'</li>').join("")+'</ul>':'<p class="stat-note">Keine Bekleidungszuordnung vorhanden.</p>')+'</section>'+
+    '<section class="panel"><div class="panel-header"><h2>Mitgliederverlauf</h2><span class="status gray">'+notes.length+' Einträge</span></div>'+(notes.length?notes.map(n=>'<article class="event"><div class="event-info"><strong>'+escapeHtml(n.events?.title||"Mitgliedereintrag")+'</strong><small>'+formatDate(n.created_at)+' · '+escapeHtml(n.note||"")+'</small></div></article>').join(""):'<p class="stat-note">Keine zusätzlichen Verlaufseinträge vorhanden.</p>')+'</section></div></div>';
+}
+
 function membersView() {
   const role = currentProfile?.role;
   const canCreate = hasManagerActionPermission(role, "members", "verwalten", ['admin','jf_wart','jf_stellvertreter']);
@@ -1336,7 +1385,7 @@ function hasManagerActionPermission(role, moduleKey, action, fallbackRoles = [])
 }
 function managerModulePermission(view) {
   return ({
-    members:"members",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
+    memberManagement:"members",members:"members",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
     planning:"planning",serviceList:"planning",serviceYears:"planning",serviceGroups:"planning",
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
@@ -1349,7 +1398,7 @@ function canOpenManagerSection(section) {
   if(section === "releaseNotes") return true;
   if(currentProfile?.role==="admin") return true;
   if(section==="admin") return ["admin.roles","admin.maintenance","admin.accounts"].some(key=>hasManagerPermission(currentProfile?.role,key));
-  const key=({dashboard:"dashboard",members:"members",planning:"planning",dienstverwaltung:"planning",attendance:"attendance",serviceBook:"serviceBook",organisation:"equipment",equipment:"equipment",support:"support",chat:"chat",settings:"dashboard",modules:"dashboard",eventManagement:"eventManagement"})[section] || "dashboard";
+  const key=({dashboard:"dashboard",members:"members",memberManagement:"members",planning:"planning",dienstverwaltung:"planning",attendance:"attendance",serviceBook:"serviceBook",organisation:"equipment",equipment:"equipment",support:"support",chat:"chat",settings:"dashboard",modules:"dashboard",eventManagement:"eventManagement"})[section] || "dashboard";
   return hasManagerPermission(currentProfile?.role,key);
 }
 function wireRolePermissions() {
@@ -1700,7 +1749,7 @@ function renderModule(view) {
   }
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { moduleSettings: moduleSettingsView, eventManagement: eventManagementView, inventory: () => window.JF_NEW_MODULES.view("inventory"), training: () => window.JF_NEW_MODULES.view("training"), maintenanceChecks: () => window.JF_NEW_MODULES.view("maintenanceChecks"), achievements: () => window.JF_NEW_MODULES.view("achievements"), pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, adminHome: adminHomeView, moduleSettings: moduleSettingsView, jfInfo: () => adminConfigPlaceholderView("jfInfo"), requiredFields: () => adminConfigPlaceholderView("requiredFields"), settings: settingsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
+  const views = { memberManagement: memberManagementView, memberProfile: memberProfileView, moduleSettings: moduleSettingsView, eventManagement: eventManagementView, inventory: () => window.JF_NEW_MODULES.view("inventory"), training: () => window.JF_NEW_MODULES.view("training"), maintenanceChecks: () => window.JF_NEW_MODULES.view("maintenanceChecks"), achievements: () => window.JF_NEW_MODULES.view("achievements"), pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, adminHome: adminHomeView, moduleSettings: moduleSettingsView, jfInfo: () => adminConfigPlaceholderView("jfInfo"), requiredFields: () => adminConfigPlaceholderView("requiredFields"), settings: settingsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
   content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "jfInfo" || view === "requiredFields") wireAdminSettings(view);
@@ -1735,7 +1784,7 @@ function render(view = "dashboard") {
   currentModule = null;
   breadcrumb.textContent = titles[view] || view;
   navButtons.forEach(button => button.classList.toggle("active", button.dataset.view === view));
-  const selected = view === "serviceBook" ? "serviceBookEntries" : view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
+  const selected = view === "serviceBook" ? "serviceBookEntries" : view === "memberManagement" ? "memberManagement" : view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
     view === "equipment" || view === "documents" || view === "reports" ? view : view === "settings" ? "settings" :
     view === "chat" ? "chatHome" : view === "releaseNotes" ? "releaseNotes" : view === "support" ? "tickets" :
     view === "admin" ? "adminHome" : view === "modules" ? "modulesHome" : view === "eventManagement" ? "eventManagement" : view === "system" ? "systemOverview" : null;
@@ -1744,7 +1793,7 @@ function render(view = "dashboard") {
   if (!canOpenManagerSection(view)) { content.innerHTML = heading("ZUGRIFF GESPERRT",titles[view] || view,"Deine Rolle ist für diesen Bereich nicht freigeschaltet."); return; }
   if (view === "system") { renderModule("systemOverview"); return; }
   if (view === "serviceBook") { renderModule("serviceBookEntries"); return; }
-  content.innerHTML = view === "dashboard" ? dashboard() : view === "members" ? membersView() :
+  content.innerHTML = view === "dashboard" ? dashboard() : view === "memberManagement" ? memberManagementView() : view === "members" ? membersView() :
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
     view === "organisation" ? organisationView() : view === "admin" ? adminHomeView() :
     view === "support" ? supportView() : view === "settings" ? settingsView() :
@@ -1967,7 +2016,7 @@ function wireCrudForms() {
     }
     btn.disabled=true;msg.textContent="Speichern …";
     const result=id?await supabase.from("members").update(payload).eq("id",id):await supabase.from("members").insert(payload);
-    if(result.error)msg.textContent="Fehler: "+result.error.message;else{await loadData();renderModule("members");}btn.disabled=false;
+    if(result.error)msg.textContent="Fehler: "+result.error.message;else{await loadData();renderModule(currentSection==="memberManagement"?(id?"memberProfile":"memberManagement"):"members");}btn.disabled=false;
   });
   const awardForm=document.getElementById("awardForm");
   if(awardForm)awardForm.addEventListener("submit",async e=>{
@@ -2198,6 +2247,12 @@ function wireSettings() {
   apply();
 }
 function wireView() {
+  content.querySelectorAll("[data-open-member-profile]").forEach(button=>button.addEventListener("click",()=>{selectedMemberId=button.dataset.openMemberProfile;renderModule("memberProfile");}));
+  content.querySelectorAll("[data-back-member-list]").forEach(button=>button.addEventListener("click",()=>renderModule("memberManagement")));
+  const memberSearchBox=document.getElementById("memberManagementSearch"),memberStatus=document.getElementById("memberManagementStatus"),memberPosition=document.getElementById("memberManagementPosition");
+  const refreshMemberManagement=()=>{const q=(memberSearchBox?.value||"").trim().toLocaleLowerCase("de"),status=memberStatus?.value||"",position=memberPosition?.value||"";const filtered=members.filter(m=>{const hay=[m.first_name,m.last_name,m.email,m.phone,m.known_position].join(" ").toLocaleLowerCase("de");return (!q||hay.includes(q))&&(!status||(status==="active"?!m.leave_date:!!m.leave_date))&&(!position||m.known_position===position);});const body=document.getElementById("memberManagementTable");if(body)body.innerHTML=memberManagementRows(filtered);const count=document.getElementById("memberManagementCount");if(count)count.textContent=filtered.length+" von "+members.length+" Mitgliedern";content.querySelectorAll("[data-open-member-profile]").forEach(button=>button.addEventListener("click",()=>{selectedMemberId=button.dataset.openMemberProfile;renderModule("memberProfile");}));};
+  [memberSearchBox,memberStatus,memberPosition].forEach(el=>el?.addEventListener(el===memberSearchBox?"input":"change",refreshMemberManagement));
+  const createMember=document.getElementById("openMemberCreate");if(createMember)createMember.addEventListener("click",()=>{renderModule("members");document.getElementById("addMember")?.click();});
   content.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => render(button.dataset.go)));
   content.querySelectorAll("[data-admin-open]").forEach(button => button.addEventListener("click", () => renderModule(button.dataset.adminOpen)));
   content.querySelectorAll("[data-return-tickets]").forEach(button => button.addEventListener("click",()=>renderModule("tickets")));
