@@ -93,7 +93,7 @@ const titles = {
 const sectionMenus = {
   dashboard: [],
   memberManagement: [["memberManagement", "Übersicht"], ["members", "Mitgliederliste"], ["awards", "Auszeichnungen"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
-  members: [["members", "Grunddaten"], ["awards", "Auszeichnungen"], ["masterServices", "Dienste"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
+  members: [["members", "Grunddaten"]],
   dienstverwaltung: [["planning", "Dienstplan"], ["serviceList", "Dienste"], ["serviceYears", "Dienstjahre"], ["serviceGroups", "Dienstgruppen"]],
   serviceBook: [["serviceBookEntries", "Einträge"], ["serviceBookAttendance", "Anwesenheit"], ["serviceBookAbsences", "Fehlzeiten"], ["serviceBookMemberEntries", "Mitglieder-Einträge"]],
   organisation: [["equipment", "Material & Ausrüstung"], ["documents", "Dokumente"], ["reports", "Auswertungen"]],
@@ -106,7 +106,7 @@ const sectionMenus = {
   system: [["systemOverview", "Systemübersicht"], ["systemOrganizations", "Jugendfeuerwehren"], ["systemRequests", "Anfragen"], ["systemReleases", "Release Notes verwalten"], ["systemStatus", "Systemstatus"]]
 };
 const moduleNames = {
-  memberManagement: "Mitgliederverwaltung", members: "Grunddaten", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
+  memberManagement: "Mitgliederverwaltung", memberProfile: "Mitgliederakte", members: "Grunddaten", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
   lockers: "Spind", planning: "Dienstplan", serviceList: "Dienste", serviceYears: "Dienstjahre", serviceGroups: "Dienstgruppen",
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
@@ -318,7 +318,7 @@ function memberProfileView() {
     '<section class="panel"><div class="panel-header"><h2>Dienstbeteiligung</h2><span class="status gray">'+attendance.length+' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>DATUM</th><th>DIENST</th><th>STATUS</th></tr></thead><tbody>'+recentAttendance+'</tbody></table></div></section>'+
     '<section class="panel"><div class="panel-header"><h2>Interne Bemerkungen</h2></div><p>'+escapeHtml(m.notes||"Keine Bemerkungen hinterlegt.")+'</p></section></div>'+
     '<div><section class="panel"><div class="panel-header"><h2>Auszeichnungen</h2><span class="status gray">'+awardsForMember.length+'</span></div>'+(awardsForMember.length?'<ul>'+awardsForMember.map(a=>'<li><strong>'+escapeHtml(a.title)+'</strong> · '+formatDate(a.awarded_on)+'</li>').join("")+'</ul>':'<p class="stat-note">Keine Auszeichnungen hinterlegt.</p>')+'</section>'+
-    '<section class="panel"><div class="panel-header"><h2>Dienstgruppen</h2><span class="status gray">'+groups.length+'</span></div>'+(groups.length?'<ul>'+groups.map(g=>'<li>'+escapeHtml(g.service_groups?.name||"Dienstgruppe")+'</li>').join("")+'</ul>':'<p class="stat-note">Keine Dienstgruppe zugeordnet.</p>')+'</section>'+
+    '<section class="panel"><div class="panel-header"><h2>Dienstgruppen</h2><span class="status gray">'+groups.length+'</span></div>'+(groups.length?'<ul>'+groups.map(g=>'<li>'+escapeHtml(serviceGroups.find(x=>String(x.id)===String(g.group_id))?.name||"Dienstgruppe")+'</li>').join("")+'</ul>':'<p class="stat-note">Keine Dienstgruppe zugeordnet.</p>')+'</section>'+
     '<section class="panel"><div class="panel-header"><h2>Bekleidung & Ausrüstung</h2><span class="status gray">'+clothes.length+'</span></div>'+(clothes.length?'<ul>'+clothes.map(c=>'<li>'+escapeHtml(c.item)+(c.size?" · "+escapeHtml(c.size):"")+' · '+escapeHtml(c.status||"")+'</li>').join("")+'</ul>':'<p class="stat-note">Keine Bekleidungszuordnung vorhanden.</p>')+'</section>'+
     '<section class="panel"><div class="panel-header"><h2>Mitgliederverlauf</h2><span class="status gray">'+notes.length+' Einträge</span></div>'+(notes.length?notes.map(n=>'<article class="event"><div class="event-info"><strong>'+escapeHtml(n.events?.title||"Mitgliedereintrag")+'</strong><small>'+formatDate(n.created_at)+' · '+escapeHtml(n.note||"")+'</small></div></article>').join(""):'<p class="stat-note">Keine zusätzlichen Verlaufseinträge vorhanden.</p>')+'</section></div></div>';
 }
