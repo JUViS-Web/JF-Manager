@@ -1038,7 +1038,7 @@ function reportsView() {
     '<section class="panel reports-filter-panel"><div class="panel-header"><h2>Auswertung filtern</h2><span class="stat-note">Filter gelten für die dargestellten Kennzahlen</span></div><div class="reports-filters">'+
     '<label>Zeitraum<select id="reportsYear"><option value="all">Gesamter Zeitraum</option>'+years.map(y=>'<option value="'+y+'" '+(String(y)===selectedYear?'selected':'')+'>'+y+'</option>').join("")+'</select></label>'+
     '<label>Mitglied<select id="reportsMember"><option value="all">Alle Mitglieder</option>'+membersOptions+'</select></label>'+
-    '</div></section><div id="reportsContent"></div>';
+    '</div></section><div class="toolbar reports-actions"><button class="primary-btn" type="button" id="reportsPrint">Drucken / PDF speichern</button></div><div id="reportsContent"></div>';
 }
 function reportsBarChart(title,labels,values,formatValue=(v)=>String(v)) {
   const max=Math.max(1,...values);
@@ -1052,6 +1052,7 @@ function reportsStat(label,value,note,symbol) {
 function wireReports() {
   const yearSelect=document.getElementById("reportsYear"),memberSelect=document.getElementById("reportsMember"),target=document.getElementById("reportsContent");
   if(!yearSelect||!memberSelect||!target)return;
+  document.getElementById("reportsPrint")?.addEventListener("click",()=>window.print());
   const draw=()=>{
     const year=yearSelect.value,memberId=memberSelect.value;
     const inYear=value=>{if(year==="all")return true;const d=new Date(value);return Number.isFinite(d.getTime())&&d.getFullYear()===Number(year);};
