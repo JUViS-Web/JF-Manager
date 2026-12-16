@@ -2297,6 +2297,14 @@ async function loadData() {
   lockers = lr.error ? [] : (lr.data || []);
   exercises = xr.error ? [] : (xr.data || []);
   allEvents = aer.error ? [] : (aer.data || []);
+  if (!aer.error && allEvents.length === 500) {
+    for (let offset = 500; ; offset += 500) {
+      const page = await supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").order("starts_at", { ascending: false }).range(offset, offset + 499);
+      if (page.error || !page.data?.length) break;
+      allEvents.push(...page.data);
+      if (page.data.length < 500) break;
+    }
+  }
   serviceBookEntries = sber.error ? [] : (sber.data || []);
   serviceBookMemberNotes = sbenr.error ? [] : (sbenr.data || []);
   clothingItems = cr.error ? [] : (cr.data || []);
