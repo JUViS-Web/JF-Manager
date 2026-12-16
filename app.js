@@ -97,7 +97,7 @@ const sectionMenus = {
   serviceBook: [["serviceBookEntries", "Einträge"], ["serviceBookAttendance", "Anwesenheit"], ["serviceBookAbsences", "Fehlzeiten"], ["serviceBookMemberEntries", "Mitglieder-Einträge"]],
   organisation: [["equipment", "Material & Ausrüstung"], ["documents", "Dokumente"], ["reports", "Auswertungen"]],
   support: [["tickets", "Support-Tickets"], ["supportHome", "Support aufrufen"]],
-  admin: [["adminHome", "Übersicht"], ["roles", "Rechte & Rollen"], ["accounts", "Accounts"], ["maintenance", "Wartungsmodus"], ["jfInfo", "JF-Informationen"], ["requiredFields", "Pflichtfelder"]],
+  admin: [["adminHome", "Übersicht"], ["roles", "Rechte & Rollen"], ["accounts", "Accounts"], ["maintenance", "Wartungsmodus"], ["jfInfo", "JF-Informationen"], ["requiredFields", "Pflichtfelder"], ["moduleSettings", "Module verwalten"]],
   settings: [["settings", "Einstellungen"]],
   eventManagement: [["eventManagement", "Veranstaltungsmanagement"]],
   modules: [["modulesHome", "Modulübersicht"], ["inventory", "Material- und Inventarverwaltung"], ["training", "Ausbildungsverwaltung"], ["maintenanceChecks", "Prüf- und Wartungsverwaltung"], ["achievements", "Abzeichen und Leistungsnachweise"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
@@ -110,7 +110,7 @@ const moduleNames = {
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
   serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten", serviceBookMemberEntries: "Mitglieder-Einträge",
-  accounts: "Accounts", adminHome: "Administration", jfInfo: "JF-Informationen", requiredFields: "Pflichtfelder", settings: "Einstellungen", modulesHome: "Modulübersicht", inventory: "Material- und Inventarverwaltung", training: "Ausbildungsverwaltung", maintenanceChecks: "Prüf- und Wartungsverwaltung", achievements: "Abzeichen und Leistungsnachweise", eventManagement: "Veranstaltungsmanagement", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden", systemOrganizations: "Jugendfeuerwehren", systemRequests: "Anfragen", systemReleases: "Release Notes verwalten", systemStatus: "Systemstatus", releaseNotes: "Release Notes"
+  accounts: "Accounts", adminHome: "Administration", jfInfo: "JF-Informationen", requiredFields: "Pflichtfelder", moduleSettings: "Module verwalten", settings: "Einstellungen", modulesHome: "Modulübersicht", inventory: "Material- und Inventarverwaltung", training: "Ausbildungsverwaltung", maintenanceChecks: "Prüf- und Wartungsverwaltung", achievements: "Abzeichen und Leistungsnachweise", eventManagement: "Veranstaltungsmanagement", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden", systemOrganizations: "Jugendfeuerwehren", systemRequests: "Anfragen", systemReleases: "Release Notes verwalten", systemStatus: "Systemstatus", releaseNotes: "Release Notes"
 };
 
 let currentSection = "dashboard";
@@ -142,6 +142,17 @@ let lockerInspections = [];
 let lockerFindings = [];
 let serviceYears = [];
 let appSettings = null;
+const configurableModules = [
+  ["inventory","Material- und Inventarverwaltung","Materialbestände und Inventargegenstände verwalten."],
+  ["training","Ausbildungsverwaltung","Ausbildungsthemen und Teilnahmen dokumentieren."],
+  ["maintenanceChecks","Prüf- und Wartungsverwaltung","Prüfungen, Wartungen und Mängel verwalten."],
+  ["achievements","Abzeichen und Leistungsnachweise","Abzeichen und Leistungsnachweise dokumentieren."],
+  ["clothing","Bekleidungsverwaltung","Bekleidung und Ausstattungszuordnungen verwalten."],
+  ["clothingReports","Bekleidungsanfragen","Bekleidungsanfragen erfassen und bearbeiten."],
+  ["lockerInspection","Spindkontrolle","Spindprüfungen und Feststellungen verwalten."],
+  ["pager","Pager","Pager und Alarmierungsfunktionen verwalten."]
+];
+function isModuleEnabled(key) { return appSettings?.module_visibility?.[key] !== false; }
 let requiredMemberFields = ['first_name','last_name'];
 let profiles = [];
 let rolePermissions = [];
@@ -1033,6 +1044,7 @@ function organisationView() {
 function adminHomeView() {
   const tiles = [
     ["jfInfo","JF-Informationen","Name, Logo, Anschrift und Kontaktdaten der Jugendfeuerwehr zentral verwalten.","info"],
+    ["moduleSettings","Module verwalten","Zusatzmodule für die gesamte Jugendfeuerwehr aktivieren oder deaktivieren.","modules"],
     ["requiredFields","Pflichtfelder","Verbindliche Angaben für Formulare und Mitgliederverwaltung festlegen.","list-checks"],
     ["roles","Rechte & Rollen","Zugriffsrechte für alle Rollen konfigurieren.","shield-check"],
     ["accounts","Benutzerkonten","Konten, Zugänge und Zuordnungen verwalten.","users"],
@@ -1043,9 +1055,43 @@ function adminHomeView() {
       '<button class="admin-settings-tile" type="button" data-admin-open="' + key + '"><span class="admin-settings-icon" aria-hidden="true">' + ({info:"ⓘ","list-checks":"☷","shield-check":"◇",users:"♙",wrench:"⚙"}[icon] || "›") + '</span><span class="admin-settings-copy"><strong>' + title + '</strong><small>' + desc + '</small></span><span class="admin-settings-arrow" aria-hidden="true">›</span></button>'
     ).join("") + '</div><p class="settings-help">Änderungen in diesem Bereich wirken zentral für JF Manager beziehungsweise die angebundene JF Digital-Datenbasis.</p>';
 }
+function moduleSettingsView() {
+  if (currentProfile?.role !== "admin") return heading("ADMINISTRATION","Zugriff verweigert","Nur Administratoren dürfen Zusatzmodule verwalten.") + '<section class="panel"><div class="notice">Keine Berechtigung.</div></section>';
+  const enabled = appSettings?.module_visibility || {};
+  return heading("ADMINISTRATION · ZENTRALE VORGABEN","Module verwalten","Aktiviere nur die Zusatzmodule, die in deiner Jugendfeuerwehr benötigt werden.") +
+    '<form class="panel admin-config-form" id="moduleSettingsForm"><div class="panel-header"><div><h2>Zusatzmodule</h2><p>Deaktivierte Module werden aus dem Bereich „Module“ ausgeblendet und sind auch über direkte Navigation nicht erreichbar. Vorhandene Daten bleiben erhalten.</p></div><button class="secondary-btn" type="button" data-admin-open="adminHome">Zur Administration</button></div>' +
+    '<div class="admin-field-options">' + configurableModules.map(([key,label,description]) => '<label class="admin-field-option"><input type="checkbox" name="module_visibility" value="' + key + '"' + (enabled[key] === false ? "" : " checked") + '><span><strong>' + label + '</strong><small>' + description + '</small></span></label>').join("") + '</div>' +
+    '<div class="admin-config-actions"><button class="primary-btn" type="submit">Moduleinstellungen speichern</button><span id="adminConfigMessage" role="status" aria-live="polite"></span></div></form>';
+}
+function wireModuleSettings() {
+  if (currentProfile?.role !== "admin") return;
+  const form = document.getElementById("moduleSettingsForm");
+  if (!form) return;
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const message = document.getElementById("adminConfigMessage");
+    const visibility = Object.fromEntries(configurableModules.map(([key]) => [key, false]));
+    form.querySelectorAll('input[name="module_visibility"]:checked').forEach(input => { visibility[input.value] = true; });
+    button.disabled = true;
+    message.textContent = "Einstellungen werden gespeichert …";
+    try {
+      const { error } = await supabase.from("app_settings").update({ module_visibility: visibility, updated_by: activeUserId }).eq("organization_id", currentOrganizationId);
+      if (error) throw error;
+      await loadData();
+      message.textContent = "Moduleinstellungen wurden gespeichert.";
+      renderSectionNav("modules", "modulesHome");
+    } catch (error) {
+      message.textContent = "Speichern fehlgeschlagen: " + (error.message || "Unbekannter Fehler");
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
 function adminConfigPlaceholderView(kind) {
   if (currentProfile?.role !== "admin") return heading("ADMINISTRATION","Zugriff verweigert","Nur Administratoren dürfen zentrale Vorgaben ändern.") + '<section class="panel"><div class="notice">Keine Berechtigung.</div></section>';
   if (kind === "jfInfo") return adminOrgSettingsView();
+  if (kind === "moduleSettings") return moduleSettingsView();
   const fields = [["first_name","Vorname"],["last_name","Nachname"],["email","E-Mail-Adresse"],["phone","Telefonnummer"],["birth_date","Geburtsdatum"],["join_date","Eintrittsdatum"],["known_position","Funktion"],["locker_number","Spindnummer"]];
   const selected = Array.isArray(appSettings?.required_member_fields) ? appSettings.required_member_fields : ["first_name","last_name"];
   return heading("ADMINISTRATION · ZENTRALE VORGABEN","Pflichtfelder","Lege fest, welche Angaben bei der Mitgliederverwaltung zwingend ausgefüllt werden müssen.") +
@@ -1561,7 +1607,7 @@ function isSystemOwner() {
 function renderSectionNav(section, selected) {
   const host = document.querySelector("#sectionNav");
   if (section === "system" && !isSystemOwner()) { host.innerHTML = ""; return; }
-  const items = (sectionMenus[section] || []).filter(([key]) => hasManagerPermission(currentProfile?.role, managerModulePermission(key)));
+  const items = (sectionMenus[section] || []).filter(([key]) => hasManagerPermission(currentProfile?.role, managerModulePermission(key)) && (section !== "modules" || key === "modulesHome" || isModuleEnabled(key)));
   host.innerHTML = items.length ? items.map(([key, label]) => {
     const icon = sectionMenuIcons[key] || '<circle cx="12" cy="12" r="8"/>';
     return '<button class="subnav-item ' + (key === selected ? "active" : "") + '" data-module="' + key + '" aria-current="' + (key === selected ? "page" : "false") + '">' +
@@ -1575,6 +1621,10 @@ function renderModule(view) {
   const systemViews = ["systemOverview","systemOrganizations","systemRequests","systemReleases","systemStatus"];
   if (systemViews.includes(view)) { void renderSystemModule(view); return; }
   if (view === "releaseNotes") { renderSectionNav("releaseNotes", view); breadcrumb.textContent = "Release Notes"; void renderPublicReleaseNotes(); return; }
+  if (configurableModules.some(([key]) => key === view) && !isModuleEnabled(view)) {
+    content.innerHTML = heading("MODUL DEAKTIVIERT",moduleNames[view] || view,"Dieses Zusatzmodul wurde durch die Administration deaktiviert.") + '<section class="panel"><div class="notice">Das Modul ist derzeit nicht verfügbar. Wende dich an die Administration.</div></section>';
+    return;
+  }
   if (!hasManagerPermission(currentProfile?.role, managerModulePermission(view))) {
     content.innerHTML = heading("ZUGRIFF GESPERRT",moduleNames[view] || view,"Für diesen Bereich ist deine Rolle nicht freigeschaltet.") + '<section class="panel"><div class="notice">Bitte wende dich an die Administration, wenn du Zugriff benötigst.</div></section>';
     return;
@@ -2154,7 +2204,7 @@ async function loadData() {
     supabase.from("locker_inspections").select("id,status,inspected_at,completed_at,notes").order("inspected_at", { ascending: false }).limit(50),
     supabase.from("locker_findings").select("id,locker_number,finding_type,description,status,created_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("service_years").select("id,year,title,is_archived,start_date,end_date,archived_at").order("year", { ascending: false }),
-    supabase.from("app_settings").select("id,maintenance_mode,maintenance_message,updated_at,updated_by,jf_name,jf_short_name,street,postal_code,city,phone,email,website,logo_url,required_member_fields").eq("organization_id",currentOrganizationId).limit(1),
+    supabase.from("app_settings").select("id,maintenance_mode,maintenance_message,updated_at,updated_by,jf_name,jf_short_name,street,postal_code,city,phone,email,website,logo_url,required_member_fields,module_visibility").eq("organization_id",currentOrganizationId).limit(1),
     supabase.from("profiles").select("id,display_name,username,role,phone,is_active").order("display_name"),
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false })
   ]);
