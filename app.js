@@ -1028,6 +1028,69 @@ function supportHomeView() {
     '<section class="panel"><div class="panel-header"><h2>Bearbeitung</h2><span class="status gray">Änderungen werden protokolliert</span></div><form id="ticketEditForm" class="ticket-edit-form"><label>Status<select name="status" required><option value="eingegangen">Eingegangen</option><option value="offen">Offen</option><option value="in_bearbeitung">In Bearbeitung</option><option value="rueckfrage">Rückfrage</option><option value="geloest">Gelöst</option><option value="geschlossen">Geschlossen</option></select></label><label>Zuständigkeit<select name="assigned_to"><option value="">Nicht zugewiesen</option>'+assignees+'</select></label><div class="ticket-form-actions"><button class="primary-btn" type="submit" id="saveTicketChanges">Änderungen speichern</button><span id="ticketEditMessage" class="stat-note" role="status"></span></div></form></section>'+
     '<section class="panel"><div class="panel-header"><h2>Antwort oder interne Notiz</h2></div><form id="ticketReplyForm" class="ticket-reply-form"><label>Nachricht<textarea name="message" rows="5" maxlength="8000" required placeholder="Antwort an die anfragende Person oder interne Notiz …"></textarea></label><label class="ticket-checkbox"><input type="checkbox" name="internal"> Als interne Notiz speichern (wird nicht an die anfragende Person gesendet)</label><div class="ticket-form-actions"><button class="primary-btn" type="submit" id="sendTicketReply">Nachricht speichern</button><span id="ticketReplyMessage" class="stat-note" role="status"></span></div></form></section>';
 }
+
+function reportsView() {
+  const validAttendance=attendanceRows.filter(row=>row.member_id&&row.event_id);
+  const years=[...new Set([...allEvents.map(e=>new Date(e.starts_at).getFullYear()),...validAttendance.map(r=>new Date(r.events?.starts_at||r.created_at).getFullYear())].filter(Number.isFinite))].sort((a,b)=>b-a);
+  const selectedYear=String(new Date().getFullYear());
+  const membersOptions=members.map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml([m.first_name,m.last_name].filter(Boolean).join(" "))+'</option>').join("");
+  return heading("AUSWERTUNGEN","Statistiken & Analysen","Mitgliederentwicklung, Dienstbeteiligung und individuelle Leistungsübersichten.")+
+    '<section class="panel reports-filter-panel"><div class="panel-header"><h2>Auswertung filtern</h2><span class="stat-note">Filter gelten für die dargestellten Kennzahlen</span></div><div class="reports-filters">'+
+    '<label>Zeitraum<select id="reportsYear"><option value="all">Gesamter Zeitraum</option>'+years.map(y=>'<option value="'+y+'" '+(String(y)===selectedYear?'selected':'')+'>'+y+'</option>').join("")+'</select></label>'+
+    '<label>Mitglied<select id="reportsMember"><option value="all">Alle Mitglieder</option>'+membersOptions+'</select></label>'+
+    '</div></section><div id="reportsContent"></div>';
+}
+function reportsBarChart(title,labels,values,formatValue=(v)=>String(v)) {
+  const max=Math.max(1,...values);
+  return '<section class="panel reports-chart-panel"><div class="panel-header"><h2>'+escapeHtml(title)+'</h2></div><div class="reports-bars">'+
+    (labels.length?labels.map((label,i)=>'<div class="reports-bar-row"><span class="reports-bar-label" title="'+escapeHtml(label)+'">'+escapeHtml(label)+'</span><span class="reports-bar-track"><span class="reports-bar-fill" style="width:'+Math.max(values[i]>0?2:0,values[i]/max*100)+'%"></span></span><strong>'+escapeHtml(formatValue(values[i]))+'</strong></div>').join(""):'<p class="empty-note">Für diesen Zeitraum liegen keine Daten vor.</p>')+
+    '</div></section>';
+}
+function reportsStat(label,value,note,symbol) {
+  return '<div class="stat-card"><div class="stat-top"><span>'+escapeHtml(label)+'</span><span class="stat-symbol">'+symbol+'</span></div><div class="stat-value">'+escapeHtml(String(value))+'</div><div class="stat-note">'+escapeHtml(note)+'</div></div>';
+}
+function wireReports() {
+  const yearSelect=document.getElementById("reportsYear"),memberSelect=document.getElementById("reportsMember"),target=document.getElementById("reportsContent");
+  if(!yearSelect||!memberSelect||!target)return;
+  const draw=()=>{
+    const year=yearSelect.value,memberId=memberSelect.value;
+    const inYear=value=>{if(year==="all")return true;const d=new Date(value);return Number.isFinite(d.getTime())&&d.getFullYear()===Number(year);};
+    const scopedMembers=memberId==="all"?members:members.filter(m=>String(m.id)===memberId);
+    const scopedAttendance=attendanceRows.filter(r=>scopedMembers.some(m=>String(m.id)===String(r.member_id))&&inYear(r.events?.starts_at||r.created_at));
+    const scopedEvents=allEvents.filter(e=>inYear(e.starts_at)&&!e.cancelled_at);
+    const present=scopedAttendance.filter(r=>["present","late"].includes(r.status)).length;
+    const absent=scopedAttendance.filter(r=>r.status==="absent").length;
+    const excused=scopedAttendance.filter(r=>r.status==="excused").length;
+    const participation=scopedAttendance.length?Math.round(present/scopedAttendance.length*100):0;
+    const activeMembers=scopedMembers.filter(m=>!m.leave_date||new Date(m.leave_date)>new Date(year==="all"?"9999-12-31":year+"-12-31")).length;
+    const monthly=Array.from({length:12},(_,i)=>({label:new Date(2000,i,1).toLocaleDateString("de-DE",{month:"short"}),total:0,attended:0}));
+    scopedAttendance.forEach(r=>{const d=new Date(r.events?.starts_at||r.created_at);if(Number.isFinite(d.getTime())){monthly[d.getMonth()].total++;if(["present","late"].includes(r.status))monthly[d.getMonth()].attended++;}});
+    const ageGroups=[["Unter 10",0],["10–12",0],["13–15",0],["16–18",0],["Über 18",0],["Ohne Geburtsdatum",0]];
+    const referenceDate=year==="all"?new Date():new Date(Number(year),11,31);
+    scopedMembers.forEach(m=>{if(!m.birth_date){ageGroups[5][1]++;return;}const b=new Date(m.birth_date);let age=referenceDate.getFullYear()-b.getFullYear();if(referenceDate.getMonth()<b.getMonth()||(referenceDate.getMonth()===b.getMonth()&&referenceDate.getDate()<b.getDate()))age--;const index=age<10?0:age<=12?1:age<=15?2:age<=18?3:4;ageGroups[index][1]++;});
+    const groupCounts=serviceGroups.map(g=>({name:g.name,count:serviceGroupMembers.filter(x=>String(x.group_id)===String(g.id)&&scopedMembers.some(m=>String(m.id)===String(x.member_id))).length})).filter(g=>g.count);
+    let html='<div class="stats-grid reports-stats">'+reportsStat("Mitglieder",scopedMembers.length,"Ausgewählte Mitglieder","♙")+reportsStat("Dienste",scopedEvents.length,"Im gewählten Zeitraum","▦")+reportsStat("Dienstbeteiligung",participation+" %",present+" anwesend / verspätet","✓")+reportsStat("Fehlzeiten",absent+excused,absent+" unentschuldigt · "+excused+" entschuldigt","!")+ '</div>';
+    if(memberId!=="all"){
+      const m=scopedMembers[0],memberAttendance=scopedAttendance;
+      const memberAwards=awards.filter(a=>String(a.member_id)===memberId&&inYear(a.awarded_on));
+      const memberEvents=new Set(memberAttendance.map(r=>r.event_id)).size;
+      const joined=m?.join_date?formatDate(m.join_date):"Nicht hinterlegt";
+      html+='<section class="panel"><div class="panel-header"><h2>Mitgliederprofil · '+escapeHtml([m?.first_name,m?.last_name].filter(Boolean).join(" "))+'</h2></div><div class="reports-profile-grid"><div><span>Eintritt</span><strong>'+escapeHtml(joined)+'</strong></div><div><span>Geburtsdatum</span><strong>'+escapeHtml(m?.birth_date?formatDate(m.birth_date):"Nicht hinterlegt")+'</strong></div><div><span>Erfasste Dienste</span><strong>'+memberEvents+'</strong></div><div><span>Abzeichen / Nachweise</span><strong>'+memberAwards.length+'</strong></div></div></section>';
+      html+=reportsBarChart("Persönliche Dienstbeteiligung",["Anwesend","Verspätet","Entschuldigt","Unentschuldigt"],[memberAttendance.filter(r=>r.status==="present").length,memberAttendance.filter(r=>r.status==="late").length,excused,absent]);
+      html+='<section class="panel"><div class="panel-header"><h2>Erreichte Abzeichen und Leistungsnachweise</h2></div><div class="table-wrap"><table><thead><tr><th>BEZEICHNUNG</th><th>DATUM</th><th>BEMERKUNG</th></tr></thead><tbody>'+ (memberAwards.map(a=>'<tr><td>'+escapeHtml(a.title)+'</td><td>'+escapeHtml(a.awarded_on?formatDate(a.awarded_on):"—")+'</td><td>'+escapeHtml(a.notes||"—")+'</td></tr>').join("")||'<tr><td colspan="3">Keine Nachweise im gewählten Zeitraum.</td></tr>')+'</tbody></table></div></section>';
+      html+=reportsBarChart("Monatliche Dienstbeteiligung",monthly.map(x=>x.label),monthly.map(x=>x.total?Math.round(x.attended/x.total*100):0),v=>v+" %");
+    } else {
+      const entries=members.map(m=>{const rows=scopedAttendance.filter(r=>String(r.member_id)===String(m.id));const attended=rows.filter(r=>["present","late"].includes(r.status)).length;return {name:[m.first_name,m.last_name].filter(Boolean).join(" "),id:m.id,attended,total:rows.length,rate:rows.length?Math.round(attended/rows.length*100):0};}).sort((a,b)=>b.rate-a.rate);
+      html+='<div class="reports-chart-grid">'+reportsBarChart("Altersstruktur",ageGroups.map(x=>x[0]),ageGroups.map(x=>x[1]))+reportsBarChart("Mitglieder nach Dienstgruppe",groupCounts.map(x=>x.name),groupCounts.map(x=>x.count))+'</div>';
+      html+='<div class="reports-chart-grid">'+reportsBarChart("Dienstbeteiligung nach Monat",monthly.map(x=>x.label),monthly.map(x=>x.total?Math.round(x.attended/x.total*100):0),v=>v+" %")+reportsBarChart("Anwesenheitsstatus",["Anwesend","Verspätet","Entschuldigt","Unentschuldigt"],[scopedAttendance.filter(r=>r.status==="present").length,scopedAttendance.filter(r=>r.status==="late").length,excused,absent])+'</div>';
+      html+='<section class="panel"><div class="panel-header"><h2>Mitgliedervergleich · Dienstbeteiligung</h2></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>ANWESEND / VERSPÄTET</th><th>ERFASSTE DIENSTE</th><th>BETEILIGUNG</th></tr></thead><tbody>'+entries.map(x=>'<tr><td><button class="reports-member-link" type="button" data-report-member="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+'</button></td><td>'+x.attended+'</td><td>'+x.total+'</td><td><span class="reports-rate"><span style="width:'+x.rate+'%"></span></span> '+x.rate+' %</td></tr>').join("")+'</tbody></table></div></section>';
+    }
+    target.innerHTML=html;
+    target.querySelectorAll("[data-report-member]").forEach(button=>button.addEventListener("click",()=>{memberSelect.value=button.dataset.reportMember;draw();memberSelect.scrollIntoView({behavior:"smooth",block:"center"});}));
+  };
+  yearSelect.addEventListener("change",draw);memberSelect.addEventListener("change",draw);draw();
+}
+
 function simpleView(view) {
   const defaults = {
     equipment: ["ORGANISATION", "Material & Ausrüstung", "Materialbestand, Prüfungen und Ausgaben."],
@@ -1643,6 +1706,7 @@ function renderModule(view) {
   if (view === "reports") wireReports();
   if (view === "accounts") { wirePinManagement(); wireAccountsManagement(); }
   if (view === "settings") wireSettings();
+  if (view === "reports") wireReports();
   if (view === "roles") wireRolePermissions();
   wireCrudForms();
   if (view === "polls" || view === "messages") JF_COMMUNICATION.init({ supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager", type: view });
@@ -1678,7 +1742,7 @@ function render(view = "dashboard") {
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
     view === "organisation" ? organisationView() : view === "admin" ? adminHomeView() :
     view === "support" ? supportView() : view === "settings" ? settingsView() :
-    view === "modules" ? moduleView("modulesHome") : view === "eventManagement" ? eventManagementView() : view === "chat" ? chatView() : view === "releaseNotes" ? (heading("JF MANAGER","Release Notes","Veröffentlichte Neuerungen und Verbesserungen.") + '<section class="panel"><div class="empty-note">Release Notes werden geladen …</div></section>') : simpleView(view);
+    view === "modules" ? moduleView("modulesHome") : view === "reports" ? reportsView() : view === "eventManagement" ? eventManagementView() : view === "chat" ? chatView() : view === "releaseNotes" ? (heading("JF MANAGER","Release Notes","Veröffentlichte Neuerungen und Verbesserungen.") + '<section class="panel"><div class="empty-note">Release Notes werden geladen …</div></section>') : simpleView(view);
   wireView();
   wireCrudForms();
   wireCalendar();
