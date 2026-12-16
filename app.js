@@ -1062,7 +1062,7 @@ function wireReports() {
     const absent=scopedAttendance.filter(r=>r.status==="absent").length;
     const excused=scopedAttendance.filter(r=>r.status==="excused").length;
     const participation=scopedAttendance.length?Math.round(present/scopedAttendance.length*100):0;
-    const activeMembers=scopedMembers.filter(m=>!m.leave_date||new Date(m.leave_date)>new Date(year==="all"?"9999-12-31":year+"-12-31")).length;
+
     const monthly=Array.from({length:12},(_,i)=>({label:new Date(2000,i,1).toLocaleDateString("de-DE",{month:"short"}),total:0,attended:0}));
     scopedAttendance.forEach(r=>{const d=new Date(r.events?.starts_at||r.created_at);if(Number.isFinite(d.getTime())){monthly[d.getMonth()].total++;if(["present","late"].includes(r.status))monthly[d.getMonth()].attended++;}});
     const ageGroups=[["Unter 10",0],["10–12",0],["13–15",0],["16–18",0],["Über 18",0],["Ohne Geburtsdatum",0]];
@@ -1082,6 +1082,8 @@ function wireReports() {
     } else {
       const entries=members.map(m=>{const rows=scopedAttendance.filter(r=>String(r.member_id)===String(m.id));const attended=rows.filter(r=>["present","late"].includes(r.status)).length;return {name:[m.first_name,m.last_name].filter(Boolean).join(" "),id:m.id,attended,total:rows.length,rate:rows.length?Math.round(attended/rows.length*100):0};}).sort((a,b)=>b.rate-a.rate);
       html+='<div class="reports-chart-grid">'+reportsBarChart("Altersstruktur",ageGroups.map(x=>x[0]),ageGroups.map(x=>x[1]))+reportsBarChart("Mitglieder nach Dienstgruppe",groupCounts.map(x=>x.name),groupCounts.map(x=>x.count))+'</div>';
+      const memberYears=[...new Set(members.flatMap(m=>[m.join_date?new Date(m.join_date).getFullYear():null,m.leave_date?new Date(m.leave_date).getFullYear():null]).filter(y=>y&&Number.isFinite(y)))].sort((a,b)=>a-b).slice(-8);
+      html+=reportsBarChart("Mitgliederentwicklung · Ein- und Austritte",memberYears.map(String),memberYears.map(y=>members.filter(m=>m.join_date&&new Date(m.join_date).getFullYear()===y&&inYear(m.join_date)).length-members.filter(m=>m.leave_date&&new Date(m.leave_date).getFullYear()===y&&inYear(m.leave_date)).length),v=>(v>0?"+":"")+v);
       html+='<div class="reports-chart-grid">'+reportsBarChart("Dienstbeteiligung nach Monat",monthly.map(x=>x.label),monthly.map(x=>x.total?Math.round(x.attended/x.total*100):0),v=>v+" %")+reportsBarChart("Anwesenheitsstatus",["Anwesend","Verspätet","Entschuldigt","Unentschuldigt"],[scopedAttendance.filter(r=>r.status==="present").length,scopedAttendance.filter(r=>r.status==="late").length,excused,absent])+'</div>';
       html+='<section class="panel"><div class="panel-header"><h2>Mitgliedervergleich · Dienstbeteiligung</h2></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>ANWESEND / VERSPÄTET</th><th>ERFASSTE DIENSTE</th><th>BETEILIGUNG</th></tr></thead><tbody>'+entries.map(x=>'<tr><td><button class="reports-member-link" type="button" data-report-member="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+'</button></td><td>'+x.attended+'</td><td>'+x.total+'</td><td><span class="reports-rate"><span style="width:'+x.rate+'%"></span></span> '+x.rate+' %</td></tr>').join("")+'</tbody></table></div></section>';
     }
@@ -2277,6 +2279,14 @@ async function loadData() {
   for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
   members = mr.data || []; events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
   attendanceRows = ar.error ? [] : (ar.data || []);
+  if (!ar.error && attendanceRows.length === 1000) {
+    for (let offset = 1000; ; offset += 1000) {
+      const page = await supabase.from("attendance").select("id,event_id,member_id,status,notes,late_minutes,excuse_reason,excused_by,excused_at,created_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).range(offset, offset + 999);
+      if (page.error || !page.data?.length) break;
+      attendanceRows.push(...page.data);
+      if (page.data.length < 1000) break;
+    }
+  }
   awards = awr.error ? [] : (awr.data || []);
   serviceGroups = sgr.error ? [] : (sgr.data || []);
   serviceGroupMembers = sgmr.error ? [] : (sgmr.data || []);
