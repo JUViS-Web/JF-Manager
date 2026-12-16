@@ -280,7 +280,12 @@ function dashboard() {
     '<div><section class="panel"><div class="panel-header"><h2>Anstehende Termine</h2><button class="subtle-link" data-go="planning">Alle Termine →</button></div><div class="event-list">' + eventCards(events.slice(0, 5)) + '</div></section><section class="panel"><div class="panel-header"><h2>Datenverbindung</h2></div><div class="notice notice-success">Verbunden mit dem bestehenden JF Digital-Projekt. JF Manager liest dieselben Mitglieds- und Termindatensätze; es werden keine Kopien angelegt.</div></section></div></div>';
 }
 
-function memberIntakeView() {\n  const html = membersView();\n  return html.replace("STAMMDATEN", "MITGLIEDER & PERSONAL").replace(">Mitglieder<", ">Aufnahme<").replace("Mitglied hinzufügen", "Aufnahme starten");\n}\n\nfunction memberManagementView() {
+function memberIntakeView() {
+  const html = membersView();
+  return html.replace("STAMMDATEN", "MITGLIEDER & PERSONAL").replace(">Mitglieder<", ">Aufnahme<").replace("Mitglied hinzufügen", "Aufnahme starten");
+}
+
+function memberManagementView() {
   const canCreate=hasManagerActionPermission(currentProfile?.role,"members","verwalten",["admin","jf_wart","jf_stellvertreter"]);
   const active = members.filter(m => !m.leave_date).length;
   const former = members.length - active;
