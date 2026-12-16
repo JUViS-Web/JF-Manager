@@ -277,11 +277,12 @@ function dashboard() {
 }
 
 function memberManagementView() {
+  const canCreate=hasManagerActionPermission(currentProfile?.role,"members","verwalten",["admin","jf_wart","jf_stellvertreter"]);
   const active = members.filter(m => !m.leave_date).length;
   const former = members.length - active;
   const birthdayMonth = new Date().getMonth();
   const birthdays = members.filter(m => m.birth_date && !m.leave_date && new Date(m.birth_date + "T12:00:00").getMonth() === birthdayMonth).length;
-  return heading("MITGLIEDER & PERSONAL", "Mitgliederverwaltung", "Zentrale Verwaltung aller Mitglieder mit persönlichen Akten, Verlauf und Verknüpfungen zu den Fachbereichen.", '<button class="primary-btn" id="openMemberCreate">＋ Mitglied aufnehmen</button>') +
+  return heading("MITGLIEDER & PERSONAL", "Mitgliederverwaltung", "Zentrale Verwaltung aller Mitglieder mit persönlichen Akten, Verlauf und Verknüpfungen zu den Fachbereichen.", canCreate?'<button class="primary-btn" id="openMemberCreate">＋ Mitglied aufnehmen</button>':"") +
     '<div class="stats-grid">' + stat("Mitglieder gesamt", members.length, "Alle gespeicherten Mitgliedschaften", "♙") + stat("Aktive Mitglieder", active, "Derzeit ohne Austrittsdatum", "✓") + stat("Ausgeschieden", former, "Mitglieder mit Austrittsdatum", "↗") + stat("Geburtstage diesen Monat", birthdays, "Aktive Mitglieder", "◷") + '</div>' +
     '<section class="panel"><div class="panel-header"><div><h2>Mitgliederbestand</h2><p class="stat-note">Mitglied auswählen, um die vollständige digitale Mitgliederakte zu öffnen.</p></div><span class="status gray">'+members.length+' Datensätze</span></div>' +
     '<div class="toolbar"><input class="search-input" id="memberManagementSearch" placeholder="Name, E-Mail, Funktion oder Telefonnummer suchen …" aria-label="Mitglieder durchsuchen"><select class="filter-select" id="memberManagementStatus"><option value="">Alle Status</option><option value="active">Aktiv</option><option value="former">Ausgeschieden</option></select><select class="filter-select" id="memberManagementPosition"><option value="">Alle Funktionen</option>'+[...new Set(members.map(m=>m.known_position).filter(Boolean))].sort().map(p=>'<option value="'+escapeHtml(p)+'">'+escapeHtml(p)+'</option>').join("")+'</select></div>' +
@@ -1385,7 +1386,7 @@ function hasManagerActionPermission(role, moduleKey, action, fallbackRoles = [])
 }
 function managerModulePermission(view) {
   return ({
-    memberManagement:"members",members:"members",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
+    memberManagement:"members",memberProfile:"members",members:"members",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
     planning:"planning",serviceList:"planning",serviceYears:"planning",serviceGroups:"planning",
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
@@ -2249,6 +2250,7 @@ function wireSettings() {
 function wireView() {
   content.querySelectorAll("[data-open-member-profile]").forEach(button=>button.addEventListener("click",()=>{selectedMemberId=button.dataset.openMemberProfile;renderModule("memberProfile");}));
   content.querySelectorAll("[data-back-member-list]").forEach(button=>button.addEventListener("click",()=>renderModule("memberManagement")));
+  content.querySelectorAll("[data-edit-member]").forEach(button=>button.addEventListener("click",()=>{if(!document.getElementById("memberForm")){const id=button.dataset.editMember;renderModule("members");const target=[...content.querySelectorAll("[data-edit-member]")].find(x=>x.dataset.editMember===id);target?.click();}}));
   const memberSearchBox=document.getElementById("memberManagementSearch"),memberStatus=document.getElementById("memberManagementStatus"),memberPosition=document.getElementById("memberManagementPosition");
   const refreshMemberManagement=()=>{const q=(memberSearchBox?.value||"").trim().toLocaleLowerCase("de"),status=memberStatus?.value||"",position=memberPosition?.value||"";const filtered=members.filter(m=>{const hay=[m.first_name,m.last_name,m.email,m.phone,m.known_position].join(" ").toLocaleLowerCase("de");return (!q||hay.includes(q))&&(!status||(status==="active"?!m.leave_date:!!m.leave_date))&&(!position||m.known_position===position);});const body=document.getElementById("memberManagementTable");if(body)body.innerHTML=memberManagementRows(filtered);const count=document.getElementById("memberManagementCount");if(count)count.textContent=filtered.length+" von "+members.length+" Mitgliedern";content.querySelectorAll("[data-open-member-profile]").forEach(button=>button.addEventListener("click",()=>{selectedMemberId=button.dataset.openMemberProfile;renderModule("memberProfile");}));};
   [memberSearchBox,memberStatus,memberPosition].forEach(el=>el?.addEventListener(el===memberSearchBox?"input":"change",refreshMemberManagement));
