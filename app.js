@@ -1,6 +1,7 @@
 import "./messenger-ui.js";
 import "./locker-inspection.js";
 import "./pager-manager.js";
+import * as JF_MEMBER_MANAGEMENT from "./member-management.js";
 import * as JF_COMMUNICATION from "./communication-manager.js";
 window.JF_COMMUNICATION = JF_COMMUNICATION;
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
@@ -92,7 +93,7 @@ const titles = {
 };
 const sectionMenus = {
   dashboard: [],
-  members: [["members", "Mitglieder"], ["awards", "Auszeichnungen"], ["masterServices", "Dienste"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
+  members: [["members", "Stammdaten der Mitglieder"], ["memberManagement", "Mitgliederverwaltung"], ["awards", "Auszeichnungen"], ["masterServices", "Dienste"], ["groups", "Dienstgruppen"], ["lockers", "Spind"]],
   dienstverwaltung: [["planning", "Dienstplan"], ["serviceList", "Dienste"], ["serviceYears", "Dienstjahre"], ["serviceGroups", "Dienstgruppen"]],
   serviceBook: [["serviceBookEntries", "Einträge"], ["serviceBookAttendance", "Anwesenheit"], ["serviceBookAbsences", "Fehlzeiten"], ["serviceBookMemberEntries", "Mitglieder-Einträge"]],
   organisation: [["equipment", "Material & Ausrüstung"], ["documents", "Dokumente"], ["reports", "Auswertungen"]],
@@ -105,7 +106,7 @@ const sectionMenus = {
   system: [["systemOverview", "Systemübersicht"], ["systemOrganizations", "Jugendfeuerwehren"], ["systemRequests", "Anfragen"], ["systemReleases", "Release Notes verwalten"], ["systemStatus", "Systemstatus"]]
 };
 const moduleNames = {
-  members: "Mitglieder", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
+  members: "Stammdaten der Mitglieder", memberManagement: "Mitgliederverwaltung", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
   lockers: "Spind", planning: "Dienstplan", serviceList: "Dienste", serviceYears: "Dienstjahre", serviceGroups: "Dienstgruppen",
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
@@ -120,6 +121,7 @@ let currentOrganizationId = null;
     window.JF_ORGANIZATION_ID = null;
 let currentProfile = null;
 let members = [];
+let memberMainGroups = [];
 let events = [];
 let attendanceRows = [];
 let attendanceCount = 0;
@@ -160,7 +162,7 @@ let accountRows = [];
 let pinAssignments = [];
 const managerRoles = ["admin","leader","jf_wart","jf_stellvertreter","betreuer","jugendsprecher","stv_jugendsprecher"];
 const managerPermissionDefs = [
-  ["dashboard","Startseite"],["members","Stammdaten"],["planning","Dienstplanung"],["attendance","Anwesenheit"],["serviceBook","Dienstbuch"],
+  ["dashboard","Startseite"],["members","Stammdaten der Mitglieder"],["memberManagement","Mitgliederverwaltung"],["planning","Dienstplanung"],["attendance","Anwesenheit"],["serviceBook","Dienstbuch"],
   ["equipment","Material & Ausrüstung"],["reports","Auswertungen"],["support","Support"],["chat","Kommunikation"],
   ["awards","Auszeichnungen"],["groups","Dienstgruppen"],["lockers","Spindverwaltung"],
   ["admin.roles","Rechte & Rollen"],["admin.maintenance","Wartungsmodus"],["admin.accounts","Accounts"],
@@ -278,7 +280,7 @@ function membersView() {
   const canCreate = hasManagerActionPermission(role, "members", "verwalten", ['admin','jf_wart','jf_stellvertreter']);
   const canEdit = hasManagerActionPermission(role, "members", "bearbeiten", ['admin','leader','jf_wart','jf_stellvertreter','betreuer']);
   const action = canCreate ? '<button class="primary-btn" id="addMember">＋ Mitglied hinzufügen</button>' : '';
-  return heading("STAMMDATEN", "Mitglieder", "Mitgliederstammdaten direkt aus JF Digital. Änderungen werden in den gemeinsamen Datensätzen gespeichert.", action) +
+  return heading("STAMMDATEN", "Stammdaten der Mitglieder", "Wichtige Mitgliederdaten schnell erfassen und in den gemeinsamen JF Digital-Datensätzen speichern.", action) +
     (canEdit ? '<section class="panel event-create-panel" id="memberEditor" hidden><div class="panel-header"><h2 id="memberEditorTitle">Mitglied anlegen</h2><button class="secondary-btn" type="button" id="cancelMemberEdit">Schließen</button></div><form id="memberForm" class="event-form"><input type="hidden" name="id">' +
     '<label>Vorname<input name="first_name" required maxlength="100"></label><label>Nachname<input name="last_name" required maxlength="100"></label>' +
     '<label>E-Mail<input name="email" type="email" maxlength="255"></label><label>Telefon<input name="phone" type="tel" maxlength="60"></label>' +
@@ -291,6 +293,11 @@ function membersView() {
     '</select><select class="filter-select" id="statusFilter"><option value="">Alle Status</option><option value="active">Aktiv</option><option value="left">Ausgeschieden</option></select></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>FUNKTION</th><th>ALTER</th><th>STATUS</th><th>BEITRITT</th>' + (canEdit ? '<th>AKTION</th>' : '') + '</tr></thead><tbody id="memberTable">' +
     memberRows(members, canEdit) + '</tbody></table></div><div class="stat-note" style="margin:10px">Live-Daten aus public.members · Bearbeitung gemäß JF Digital-Rollenrechten</div></section>';
 }
+function memberManagementContext() {
+  return {supabase,content,members,mainGroups:memberMainGroups,groups:serviceGroups,groupMembers:serviceGroupMembers,attendance:attendanceRows,memberNotes:serviceBookMemberNotes,awards,clothing:clothingItems,documents,profile:currentProfile,activeUserId,requiredMemberFields,hasManagerActionPermission,loadData,renderModule,jfConfirm,jfAlert,formatDate,calculateAge,dateInputValue,escapeHtml,safeExternalUrl,badge,heading,stat,clothingStatusLabel};
+}
+function memberManagementView() { return JF_MEMBER_MANAGEMENT.view(memberManagementContext()); }
+function wireMemberManagement() { return JF_MEMBER_MANAGEMENT.wire(memberManagementContext()); }
 function planningView() {
   const d = calendarDate;
   const year = d.getFullYear(), month = d.getMonth();
@@ -1336,7 +1343,7 @@ function hasManagerActionPermission(role, moduleKey, action, fallbackRoles = [])
 }
 function managerModulePermission(view) {
   return ({
-    members:"members",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
+    members:"members",memberManagement:"memberManagement",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
     planning:"planning",serviceList:"planning",serviceYears:"planning",serviceGroups:"planning",
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
@@ -1348,6 +1355,7 @@ function canOpenManagerSection(section) {
   if(section === "system") return isSystemOwner();
   if(section === "releaseNotes") return true;
   if(currentProfile?.role==="admin") return true;
+  if(section==="members") return hasManagerPermission(currentProfile?.role,"members") || hasManagerPermission(currentProfile?.role,"memberManagement");
   if(section==="admin") return ["admin.roles","admin.maintenance","admin.accounts"].some(key=>hasManagerPermission(currentProfile?.role,key));
   const key=({dashboard:"dashboard",members:"members",planning:"planning",dienstverwaltung:"planning",attendance:"attendance",serviceBook:"serviceBook",organisation:"equipment",equipment:"equipment",support:"support",chat:"chat",settings:"dashboard",modules:"dashboard",eventManagement:"eventManagement"})[section] || "dashboard";
   return hasManagerPermission(currentProfile?.role,key);
@@ -1360,7 +1368,7 @@ function wireRolePermissions() {
   const state={step:"roles",role:null,scope:null,module:null};
   const groups={
     jf_manager:[
-      {title:"Start & Organisation",items:[["dashboard","Startseite"],["members","Stammdaten"],["groups","Dienstgruppen"],["awards","Auszeichnungen"]]},
+      {title:"Start & Organisation",items:[["dashboard","Startseite"],["members","Stammdaten der Mitglieder"],["memberManagement","Mitgliederverwaltung"],["groups","Dienstgruppen"],["awards","Auszeichnungen"]]},
       {title:"Dienstbetrieb",items:[["planning","Dienstverwaltung"],["attendance","Anwesenheit"],["serviceBook","Dienstbuch"]]},
       {title:"Ausstattung & Auswertung",items:[["equipment","Material & Ausrüstung"],["clothing","Bekleidung"],["lockers","Spindverwaltung"],["lockerInspection","Spindkontrolle"],["reports","Auswertungen"]]},
       {title:"Kommunikation & Module",items:[["chat","Kommunikation"],["pager","Pager"],["modules","Module"],["inventory","Material- und Inventarverwaltung"],["training","Ausbildungsverwaltung"],["maintenanceChecks","Prüf- und Wartungsverwaltung"],["achievements","Abzeichen und Leistungsnachweise"],["eventManagement","Veranstaltungsmanagement"],["support","Support"]]},
@@ -1701,7 +1709,7 @@ function renderModule(view) {
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
   const views = { moduleSettings: moduleSettingsView, eventManagement: eventManagementView, inventory: () => window.JF_NEW_MODULES.view("inventory"), training: () => window.JF_NEW_MODULES.view("training"), maintenanceChecks: () => window.JF_NEW_MODULES.view("maintenanceChecks"), achievements: () => window.JF_NEW_MODULES.view("achievements"), pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, adminHome: adminHomeView, moduleSettings: moduleSettingsView, jfInfo: () => adminConfigPlaceholderView("jfInfo"), requiredFields: () => adminConfigPlaceholderView("requiredFields"), settings: settingsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
-  content.innerHTML = view === "members" ? membersView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
+  content.innerHTML = view === "members" ? membersView() : view === "memberManagement" ? JF_MEMBER_MANAGEMENT.view(memberManagementContext()) : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "jfInfo" || view === "requiredFields") wireAdminSettings(view);
   if (view === "moduleSettings") wireModuleSettings();
@@ -1709,6 +1717,7 @@ function renderModule(view) {
   if (view === "pager") window.JF_PAGER_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, profiles });
   if (view === "lockerInspection") window.JF_LOCKER_INSPECTION.init({ supabase, user: currentUser, role: currentProfile?.role });
   if (view === "clothingReports") wireClothingReports();
+  if (view === "memberManagement") JF_MEMBER_MANAGEMENT.wire(memberManagementContext());
   if (view === "reports") wireReports();
   if (view === "accounts") { wirePinManagement(); wireAccountsManagement(); }
   if (view === "settings") wireSettings();
@@ -2255,7 +2264,7 @@ function wireView() {
 async function loadData() {
   const now = new Date().toISOString();
   const results = await Promise.all([
-    supabase.from("members").select("id,first_name,last_name,email,birth_date,join_date,leave_date,known_position,locker_number,phone,notes,auth_user_id").order("last_name", { ascending: true }),
+    supabase.from("members").select("*").order("last_name", { ascending: true }),
     supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").gte("starts_at", now).is("cancelled_at", null).order("starts_at", { ascending: true }).limit(8),
     supabase.from("attendance").select("id", { count: "exact", head: true }),
     supabase.from("events").select("id", { count: "exact", head: true }).gte("starts_at", now).is("cancelled_at", null),
@@ -2271,7 +2280,7 @@ async function loadData() {
     supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
     supabase.from("clothing_movements").select("id,clothing_item,action,previous_locker_number,new_locker_number,performed_by_label,created_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("clothing_reports").select("id,member_id,clothing_id,reason,description,status,resolution_note,created_by,reviewed_by,reviewed_at,created_at,updated_at,members(first_name,last_name),clothing(item,size,qr_code)").order("created_at", { ascending: false }).limit(300),
-    supabase.from("documents").select("id,title,url,description,audience,created_at").order("created_at", { ascending: false }),
+    supabase.from("documents").select("id,title,url,description,audience,created_at,member_id").order("created_at", { ascending: false }),
     supabase.from("locker_inspections").select("id,status,inspected_at,completed_at,notes").order("inspected_at", { ascending: false }).limit(50),
     supabase.from("locker_findings").select("id,locker_number,finding_type,description,status,created_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("service_years").select("id,year,title,is_archived,start_date,end_date,archived_at").order("year", { ascending: false }),
@@ -2281,7 +2290,11 @@ async function loadData() {
   ]);
   const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,crr,dr,lir,lfr,syr,sr,pr,chr] = results;
   for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
-  members = mr.data || []; events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
+  members = mr.data || [];
+  const mainGroupsResult = await supabase.from("member_main_groups").select("*").order("name");
+  if (mainGroupsResult.error) throw mainGroupsResult.error;
+  memberMainGroups = mainGroupsResult.data || [];
+  events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
   attendanceRows = ar.error ? [] : (ar.data || []);
   if (!ar.error && attendanceRows.length === 1000) {
     for (let offset = 1000; ; offset += 1000) {
