@@ -1494,7 +1494,7 @@ function hasManagerPermission(role, key) {
     p.permission_key.startsWith("jf_manager." + key + "."));
   if (configured) return rolePermissions.some(p => p.role === role &&
     p.permission_key === "jf_manager." + key + ".sehen" && p.enabled === true);
-  const legacyKey = ({awards:"members",groups:"members",lockers:"equipment",modules:"dashboard",clothing:"dashboard",lockerInspection:"dashboard",pager:"dashboard"})[key] || key;
+  const legacyKey = ({awards:"members",groups:"members",lockers:"equipment",modules:"dashboard",tasks:"dashboard",inventory:"dashboard",training:"dashboard",maintenanceChecks:"dashboard",achievements:"dashboard",eventManagement:"dashboard",clothing:"dashboard",lockerInspection:"dashboard",pager:"dashboard"})[key] || key;
   return rolePermissions.some(p => p.role === role && p.permission_key === legacyKey && p.enabled === true);
 }
 function hasManagerActionPermission(role, moduleKey, action, fallbackRoles = []) {
