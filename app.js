@@ -1419,23 +1419,8 @@ function zeltlagerSubmoduleView(key) {
     '<div class="empty-note">Dieser Bereich ist in der Navigation vorbereitet. Die Datenerfassung und Speicherung wird im nächsten Umsetzungsschritt ergänzt.</div></section>';
 }
 
-function eventManagementView() {
-  const rows = [...(allEvents || events || [])].sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
-  const upcoming = rows.filter(row=>new Date(row.starts_at)>=new Date());
-  const fmt = value => value ? new Date(value).toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"}) : "–";
-  return heading("JF MANAGER · VERANSTALTUNGEN","Zeltlager","Alle Organisationsbereiche für das Zeltlager zentral aufrufen und verwalten.") +
-    '<section class="panel"><div class="panel-header"><div><h2>Zeltlager organisieren</h2><p class="stat-note">Wähle einen Bereich aus, um die Planung zu öffnen.</p></div></div><div class="module-grid">' +
-    Object.entries(zeltlagerSections).map(([key,item])=>'<button type="button" class="module-card" data-camp-module="'+key+'"><strong>'+escapeHtml(item[0])+'</strong><span>'+escapeHtml(item[1])+'</span></button>').join("") +
-    '</div></section>' +
-    '<div class="stats-grid">' + stat("Veranstaltungen",rows.length,"Gesamt in der Datenbasis","▦") +
-    stat("Anstehend",upcoming.length,"Kommende Termine","◷") +
-    stat("Anmeldungen","Über JF Digital","Bestehende Teilnehmer- und Rückmeldefunktionen","✓") + '</div>' +
-    '<section class="panel"><div class="panel-header"><div><h2>Veranstaltungen</h2><p class="stat-note">Die Veranstaltungen werden mit dem vorhandenen JF-Digital-Terminkalender synchron genutzt.</p></div><button class="primary-btn" id="openEventPlanning" type="button">Veranstaltung planen</button></div>' +
-    '<div class="table-wrap"><table><thead><tr><th>VERANSTALTUNG</th><th>BEGINN</th><th>ENDE</th><th>ORT</th><th>STATUS</th></tr></thead><tbody>' +
-    (rows.length ? rows.map(row=>'<tr><td><strong>'+escapeHtml(row.title)+'</strong><br><small>'+escapeHtml(row.description||"")+'</small></td><td>'+escapeHtml(fmt(row.starts_at))+'</td><td>'+escapeHtml(fmt(row.ends_at))+'</td><td>'+escapeHtml(row.location||"–")+'</td><td>'+(row.cancelled_at?'<span class="status amber">Abgesagt</span>':'<span class="status green">Geplant</span>')+'</td></tr>').join("") : '<tr><td colspan="5" class="empty-note">Noch keine Veranstaltungen vorhanden.</td></tr>') +
-    '</tbody></table></div></section>' +
-    '<section class="panel"><div class="panel-header"><h2>Organisationshinweis</h2></div><p class="stat-note">Die vorhandenen Anmeldungen und Teilnehmerzuordnungen bleiben in den bestehenden Tabellen event_participants und event_registrations. Es werden keine parallelen Veranstaltungsdaten angelegt.</p></section>';
-}
+function eventManagementView() { return '<div id="zeltlagerMount"></div>'; }
+function zeltlagerSubmodulesView(key) { return '<div id="zeltlagerMount"></div>'; }
 
 function moduleView(view) {
   const descriptions = {
@@ -1890,6 +1875,7 @@ function renderModule(view) {
   const views = { betreuer: () => window.JF_STAFF_PLANNER.view(), staffTraining: () => window.JF_TRAINING_PLAN.view(), memberManagement: memberManagementView, memberIntake: memberIntakeView, memberProfile: memberProfileView, guardians: memberGuardiansView, moduleSettings: moduleSettingsView, eventManagement: eventManagementView, campParticipants: () => zeltlagerSubmoduleView("campParticipants"), campAccommodation: () => zeltlagerSubmoduleView("campAccommodation"), campStaff: () => zeltlagerSubmoduleView("campStaff"), campPacking: () => zeltlagerSubmoduleView("campPacking"), campMeals: () => zeltlagerSubmoduleView("campMeals"), campConsents: () => zeltlagerSubmoduleView("campConsents"), campContacts: () => zeltlagerSubmoduleView("campContacts"), campCosts: () => zeltlagerSubmoduleView("campCosts"), tasks: () => window.JF_NEW_MODULES.view("tasks", { canCreate: hasManagerActionPermission(currentProfile?.role,"tasks","verwalten",["admin","jf_wart","jf_stellvertreter"]) }), inventory: () => window.JF_NEW_MODULES.view("inventory"), training: () => window.JF_NEW_MODULES.view("training"), maintenanceChecks: () => window.JF_NEW_MODULES.view("maintenanceChecks"), achievements: () => window.JF_NEW_MODULES.view("achievements"), pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, adminHome: adminHomeView, moduleSettings: moduleSettingsView, jfInfo: () => adminConfigPlaceholderView("jfInfo"), requiredFields: () => adminConfigPlaceholderView("requiredFields"), settings: settingsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
   content.innerHTML = (view === "members" || view === "memberIntake") ? (view === "memberIntake" ? memberIntakeView() : membersView()) : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   content.querySelectorAll("[data-camp-module]").forEach(button => button.addEventListener("click", () => renderModule(button.dataset.campModule)));
+  if (view === "eventManagement" || Object.prototype.hasOwnProperty.call(zeltlagerSections, view)) window.JF_ZELTLAGER?.init(view === "eventManagement" ? null : view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId, members, profiles, navigate: renderModule });
   wireView();
   if (view === "jfInfo" || view === "requiredFields") wireAdminSettings(view);
   if (view === "moduleSettings") wireModuleSettings();
