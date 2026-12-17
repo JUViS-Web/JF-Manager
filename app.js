@@ -162,7 +162,8 @@ const configurableModules = [
   ["clothing","Bekleidungsverwaltung","Bekleidung und Ausstattungszuordnungen verwalten."],
   ["clothingReports","Bekleidungsanfragen","Bekleidungsanfragen erfassen und bearbeiten."],
   ["lockerInspection","Spindkontrolle","Spindprüfungen und Feststellungen verwalten."],
-  ["pager","Pager","Pager und Alarmierungsfunktionen verwalten."]
+  ["pager","Pager","Pager und Alarmierungsfunktionen verwalten."],
+  ["annualReport","Jugendfeuerwehr-Jahresbericht","Jahresbericht mit Mitgliederentwicklung, Dienststunden, Veranstaltungen und Ausbildungsleistungen erstellen."]
 ];
 function isModuleEnabled(key) { return appSettings?.module_visibility?.[key] !== false; }
 let requiredMemberFields = ['first_name','last_name'];
