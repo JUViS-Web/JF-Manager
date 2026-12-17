@@ -429,35 +429,28 @@ function planningView() {
   const first = new Date(year, month, 1);
   const start = new Date(year, month, 1 - ((first.getDay() + 6) % 7));
   const days = Array.from({length:42}, (_,n) => new Date(start.getFullYear(), start.getMonth(), start.getDate()+n));
-  const monthEvents = allEvents.filter(e => {
-    const x = new Date(e.starts_at); return x.getFullYear() === year && x.getMonth() === month;
-  });
+  const monthEvents = allEvents.filter(e => {const x=new Date(e.starts_at);return x.getFullYear()===year&&x.getMonth()===month;});
   const cells = days.map(day => {
-    const dayEvents = monthEvents.filter(e => new Date(e.starts_at).toDateString() === day.toDateString());
-    return '<div class="calendar-day ' + (day.getMonth()===month?'':'outside-month') + (day.toDateString()===new Date().toDateString()?' today':'') + '">' +
-      '<div class="calendar-day-number">' + day.getDate() + '</div>' +
-      dayEvents.map(e => '<div class="calendar-event" title="' + escapeHtml(e.title) + ' · ' + formatTime(e.starts_at) + '"><strong>' + escapeHtml(e.title) + '</strong><small>' + formatTime(e.starts_at) + (e.location ? ' · '+escapeHtml(e.location) : '') + '</small></div>').join('') +
-      '</div>';
+    const dayEvents=monthEvents.filter(e=>new Date(e.starts_at).toDateString()===day.toDateString());
+    return '<div class="calendar-day '+(day.getMonth()===month?'':'outside-month')+(day.toDateString()===new Date().toDateString()?' today':'')+'"><div class="calendar-day-number">'+day.getDate()+'</div>'+
+      dayEvents.map(e=>'<div class="calendar-event" title="'+escapeHtml(e.title)+' · '+formatTime(e.starts_at)+'"><strong>'+escapeHtml(e.title)+'</strong><small>'+formatTime(e.starts_at)+(e.location?' · '+escapeHtml(e.location):'')+'</small></div>').join('')+'</div>';
   }).join('');
-  const canCreate = hasManagerActionPermission(currentProfile?.role, "planning", "verwalten", ['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher']);
-  return heading("DIENSTVERWALTUNG", "Grafischer Dienstplan", "Monatsübersicht aller geplanten Dienste aus der gemeinsamen JF Digital-Terminverwaltung.",
-    (canCreate ? '<button class="primary-btn" id="toggleEventForm">＋ Dienst anlegen</button>' : '')) +
-    '<section class="panel calendar-panel"><div class="calendar-toolbar"><button class="secondary-btn" id="calendarPrev">‹</button><strong>' +
-    new Intl.DateTimeFormat("de-DE",{month:"long",year:"numeric"}).format(d) +
-    '</strong><button class="secondary-btn" id="calendarNext">›</button><button class="subtle-link" id="calendarToday">Heute</button></div>' +
-    '<div class="calendar-grid calendar-weekdays">' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>'<div>'+x+'</div>').join('') + '</div>' +
-    '<div class="calendar-grid">' + cells + '</div></section>' +
-    (canCreate ? '<section class="panel event-create-panel" id="eventCreatePanel" hidden><div class="panel-header"><h2>Neuen Dienst erstellen</h2></div>' +
-      '<form id="eventCreateForm" class="event-form">' +
-      '<label>Bezeichnung<input name="title" required maxlength="160" placeholder="z. B. Übungsdienst"></label>' +
-      '<label>Datum<input name="date" type="date" required value="' + year+'-'+String(month+1).padStart(2,'0')+'-01"></label>' +
-      '<label>Beginn<input name="start" type="time" required value="18:00"></label>' +
-      '<label>Ende<input name="end" type="time"></label>' +
-      '<label>Ort<input name="location" maxlength="160" placeholder="Feuerwehrhaus"></label>' +
-      '<label class="event-form-wide">Beschreibung<textarea name="description" rows="3" maxlength="4000" placeholder="Weitere Informationen zum Dienst"></textarea></label>' +
-      '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveEventButton">Dienst speichern</button> <span id="eventFormMessage" class="stat-note" role="status"></span></div></form></section>' : '') +
-    '<section class="panel"><div class="panel-header"><h2>Dienste im ausgewählten Monat</h2><span class="status gray">'+monthEvents.length+' Termine</span></div>' +
-    '<div class="event-list">' + eventCards(monthEvents.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))) + '</div></section>';
+  const canCreate=hasManagerActionPermission(currentProfile?.role,"planning","verwalten",['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher']);
+  const annualEvents=allEvents.filter(e=>new Date(e.starts_at).getFullYear()===year);
+  return heading("DIENSTVERWALTUNG","Jahresdienstplan","Jahresplanung und Monatsübersicht aller Termine aus der gemeinsamen JF Digital-Terminverwaltung.",
+    (canCreate?'<button class="primary-btn" id="toggleEventForm">＋ Dienst anlegen</button>':'')+
+    '<button class="secondary-btn" id="exportYearPdf">Jahresplan als PDF</button> <button class="secondary-btn" id="exportYearIcs">Kalenderdatei (ICS)</button>')+
+    '<section class="panel"><div class="panel-header"><h2>Jahresübersicht '+year+'</h2><span class="status gray">'+annualEvents.length+' Termine</span></div><div class="calendar-toolbar"><button class="secondary-btn" id="calendarPrev">‹</button><strong>'+new Intl.DateTimeFormat("de-DE",{month:"long",year:"numeric"}).format(d)+'</strong><button class="secondary-btn" id="calendarNext">›</button><button class="subtle-link" id="calendarToday">Heute</button></div>'+
+    '<div class="calendar-grid calendar-weekdays">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>'<div>'+x+'</div>').join('')+'</div><div class="calendar-grid">'+cells+'</div></section>'+
+    (canCreate?'<section class="panel event-create-panel" id="eventCreatePanel" hidden><div class="panel-header"><h2>Neuen Dienst erstellen</h2></div><form id="eventCreateForm" class="event-form">'+
+      '<label>Bezeichnung<input name="title" required maxlength="160" placeholder="z. B. Übungsdienst"></label>'+
+      '<label>Datum<input name="date" type="date" required value="'+year+'-'+String(month+1).padStart(2,'0')+'-01"></label>'+
+      '<label>Beginn<input name="start" type="time" required value="18:00"></label><label>Ende<input name="end" type="time"></label>'+
+      '<label>Ort<input name="location" maxlength="160" placeholder="Feuerwehrhaus"></label>'+
+      '<label>Wiederholung<select name="repeat"><option value="none">Einmaliger Termin</option><option value="weekly">Wöchentlich bis Jahresende</option><option value="biweekly">Alle zwei Wochen bis Jahresende</option><option value="monthly">Monatlich bis Jahresende</option></select></label>'+
+      '<label class="event-form-wide">Beschreibung<textarea name="description" rows="3" maxlength="4000" placeholder="Weitere Informationen zum Dienst"></textarea></label>'+
+      '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveEventButton">Dienst speichern</button> <span id="eventFormMessage" class="stat-note" role="status"></span></div></form></section>':'')+
+    '<section class="panel"><div class="panel-header"><h2>Dienste im ausgewählten Monat</h2><span class="status gray">'+monthEvents.length+' Termine</span></div><div class="event-list">'+eventCards(monthEvents.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at)))+'</div></section>';
 }
 function attendanceRowsMarkup(list = attendanceRows) {
   const labels = { present: "Anwesend", absent: "Abwesend", excused: "Entschuldigt", late: "Verspätet" };
