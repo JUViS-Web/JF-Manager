@@ -7,7 +7,7 @@ const inYear=(v,y)=>{if(!v)return false;const d=new Date(v);return !Number.isNaN
 const activeAt=(m,date)=>{const start=m.join_date?new Date(m.join_date+"T00:00:00"):null,end=m.leave_date?new Date(m.leave_date+"T00:00:00"):null;return(!start||start<=date)&&(!end||end>date);};
 const metric=(label,value,note)=>'<article class="annual-stat"><span>'+label+'</span><strong>'+value+'</strong><small>'+note+'</small></article>';
 function calculate(year){
- const {members=[],attendanceRows=[],allEvents=[],serviceBookEntries=[],exercises=[],awards=[]}=reportData,start=new Date(year,0,1),end=new Date(year+1,0,1);
+ const {members=[],attendanceRows=[],allEvents=[],serviceBookEntries=[],exercises=[],awards=[]}=reportData,start=new Date(year,0,1),end=new Date(year,11,31,23,59,59,999);
  const startCount=members.filter(m=>activeAt(m,start)).length,endCount=members.filter(m=>activeAt(m,end)).length;
  const joined=members.filter(m=>inYear(m.join_date,year)).length,left=members.filter(m=>inYear(m.leave_date,year)).length;
  const events=allEvents.filter(e=>inYear(e.starts_at,year)&&!e.cancelled_at);
