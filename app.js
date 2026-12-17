@@ -150,7 +150,8 @@ let lockerInspections = [];
 let lockerFindings = [];
 let serviceYears = [];
 let appSettings = null;
-const configurableModules = [\n  ["tasks","Aufgaben- und Maßnahmenverwaltung","Aufgaben, Zuständigkeiten, Prioritäten und Fristen verwalten."],
+const configurableModules = [
+  ["tasks","Aufgaben- und Maßnahmenverwaltung","Aufgaben, Zuständigkeiten, Prioritäten und Fristen verwalten."],
   ["inventory","Material- und Inventarverwaltung","Materialbestände und Inventargegenstände verwalten."],
   ["training","Ausbildungsverwaltung","Ausbildungsthemen und Teilnahmen dokumentieren."],
   ["maintenanceChecks","Prüf- und Wartungsverwaltung","Prüfungen, Wartungen und Mängel verwalten."],
