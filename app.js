@@ -1507,7 +1507,7 @@ function managerModulePermission(view) {
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",cashbooks:"cashbooks",contributions:"contributions",financeDocuments:"financeDocuments",reports:"reports",tickets:"support",supportHome:"support",
     roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",adminHome:"admin.roles",jfInfo:"admin.roles",requiredFields:"admin.roles",moduleSettings:"admin.roles",settings:"dashboard",
-    modulesHome:"modules",tasks:"tasks",inventory:"inventory",training:"training",maintenanceChecks:"maintenanceChecks",achievements:"achievements",competition:"tasks",eventManagement:"eventManagement",finance:"cashbooks",campParticipants:"eventManagement",campAccommodation:"eventManagement",campStaff:"eventManagement",campPacking:"eventManagement",campMeals:"eventManagement",campConsents:"eventManagement",campContacts:"eventManagement",campCosts:"eventManagement",betreuer:"planning",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
+    modulesHome:"modules",tasks:"tasks",inventory:"inventory",training:"training",maintenanceChecks:"maintenanceChecks",achievements:"achievements",competition:"tasks",eventManagement:"eventManagement",finance:"cashbooks",cashbooks:"cashbooks",contributions:"contributions",financeDocuments:"financeDocuments",campParticipants:"eventManagement",campAccommodation:"eventManagement",campStaff:"eventManagement",campPacking:"eventManagement",campMeals:"eventManagement",campConsents:"eventManagement",campContacts:"eventManagement",campCosts:"eventManagement",betreuer:"planning",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
   })[view] || "dashboard";
 }
 function canOpenManagerSection(section) {
@@ -1911,13 +1911,14 @@ function render(view = "dashboard") {
   const selected = view === "serviceBook" ? "serviceBookEntries" : view === "memberManagement" ? "memberManagement" : view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
     view === "equipment" || view === "documents" || view === "reports" ? view : view === "settings" ? "settings" :
     view === "chat" ? "chatHome" : view === "releaseNotes" ? "releaseNotes" : view === "support" ? "tickets" :
-    view === "admin" ? "adminHome" : view === "betreuer" ? "betreuer" : view === "modules" ? "modulesHome" : view === "eventManagement" ? "eventManagement" : view === "system" ? "systemOverview" : null;
+    view === "admin" ? "adminHome" : view === "betreuer" ? "betreuer" : view === "modules" ? "modulesHome" : view === "eventManagement" ? "eventManagement" : view === "finance" ? "cashbooks" : view === "system" ? "systemOverview" : null;
   navButtons.forEach(button => { button.hidden = !canOpenManagerSection(button.dataset.view); });
   renderSectionNav(view, selected);
   if (!canOpenManagerSection(view)) { content.innerHTML = heading("ZUGRIFF GESPERRT",titles[view] || view,"Deine Rolle ist für diesen Bereich nicht freigeschaltet."); return; }
   if (view === "system") { renderModule("systemOverview"); return; }
   if (view === "serviceBook") { renderModule("serviceBookEntries"); return; }
   if (view === "betreuer") { renderModule("betreuer"); return; }
+  if (view === "finance") { renderModule("cashbooks"); return; }
   content.innerHTML = view === "dashboard" ? dashboard() : view === "memberManagement" ? memberManagementView() : view === "members" ? membersView() :
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
     view === "organisation" ? organisationView() : view === "admin" ? adminHomeView() :
