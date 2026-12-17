@@ -1937,21 +1937,58 @@ function wireCalendar() {
   if(next)next.addEventListener("click",()=>{calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+1,1);renderModule("planning");});
   if(today)today.addEventListener("click",()=>{calendarDate=new Date();renderModule("planning");});
   if(open)open.addEventListener("click",()=>{const p=document.querySelector("#eventCreatePanel");if(p)p.hidden=!p.hidden;});
+  document.querySelector("#exportYearIcs")?.addEventListener("click",exportAnnualCalendarIcs);
+  document.querySelector("#exportYearPdf")?.addEventListener("click",exportAnnualCalendarPdf);
   const form=document.querySelector("#eventCreateForm");
   if(form)form.addEventListener("submit",async e=>{
     e.preventDefault();const f=new FormData(form),msg=document.querySelector("#eventFormMessage"),btn=document.querySelector("#saveEventButton");
-    const date=f.get("date"),start=f.get("start"),end=f.get("end");
-    const starts_at=new Date(date+"T"+start).toISOString(),ends_at=end?new Date(date+"T"+end).toISOString():null;
-    if(ends_at && new Date(ends_at)<=new Date(starts_at)){msg.textContent="Das Ende muss nach dem Beginn liegen.";return;}
-    btn.disabled=true;msg.textContent="Dienst wird gespeichert …";
+    const date=f.get("date"),start=f.get("start"),end=f.get("end"),repeat=f.get("repeat")||"none";
+    const baseStart=new Date(date+"T"+start),baseEnd=end?new Date(date+"T"+end):null;
+    if(Number.isNaN(baseStart.getTime())){msg.textContent="Bitte ein gültiges Datum und eine Beginnzeit angeben.";return;}
+    if(baseEnd && baseEnd<=baseStart){msg.textContent="Das Ende muss nach dem Beginn liegen.";return;}
     const editId=form.dataset.editId;
-    const payload={title:String(f.get("title")).trim(),starts_at,ends_at,location:String(f.get("location")||"").trim()||null,description:String(f.get("description")||"").trim()||null};
-    if(!editId)payload.created_by=activeUserId;
-    const {error}=editId?await supabase.from("events").update(payload).eq("id",editId):await supabase.from("events").insert(payload);
-    if(error)msg.textContent="Speichern fehlgeschlagen: "+error.message;
-    else{await loadData();renderModule("planning");}
-    btn.disabled=false;
+    const dates=[new Date(baseStart)];
+    if(!editId && repeat!=="none"){
+      const year=baseStart.getFullYear(),last=new Date(year,11,31);
+      const step=repeat==="weekly"?7:repeat==="biweekly"?14:0;
+      if(step){for(let d=new Date(baseStart);;){d.setDate(d.getDate()+step);if(d>last)break;dates.push(new Date(d));}}
+      else {for(let n=1;n<12;n++){const d=new Date(year,baseStart.getMonth()+n,baseStart.getDate());if(d.getFullYear()===year)dates.push(d);}}
+    }
+    btn.disabled=true;msg.textContent=editId?"Dienst wird gespeichert …":dates.length>1?dates.length+" Termine werden angelegt …":"Dienst wird gespeichert …";
+    const payloadFor=d=>{
+      const starts_at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),baseStart.getHours(),baseStart.getMinutes()).toISOString();
+      const ends_at=baseEnd?new Date(d.getFullYear(),d.getMonth(),d.getDate(),baseEnd.getHours(),baseEnd.getMinutes()).toISOString():null;
+      return {title:String(f.get("title")).trim(),starts_at,ends_at,location:String(f.get("location")||"").trim()||null,description:String(f.get("description")||"").trim()||null};
+    };
+    let error=null;
+    if(editId){const result=await supabase.from("events").update(payloadFor(baseStart)).eq("id",editId);error=result.error;}
+    else {
+      const rows=dates.map(d=>({...payloadFor(d),created_by:activeUserId}));
+      const result=await supabase.from("events").insert(rows);error=result.error;
+    }
+    if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;btn.disabled=false;return;}
+    delete form.dataset.editId;
+    await loadData();renderModule("planning");
   });
+}
+function exportAnnualCalendarIcs(){
+  const year=calendarDate.getFullYear();
+  const events=allEvents.filter(e=>new Date(e.starts_at).getFullYear()===year&&!e.cancelled_at).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+  const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\\.\\d{3}Z$/,"Z");
+  const esc=v=>String(v||"").replace(/\\\\/g,"\\\\\\\\").replace(/\\n/g,"\\\\n").replace(/,/g,"\\\\,").replace(/;/g,"\\\\;");
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//JF Manager//Jahresdienstplan//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+  events.forEach(e=>{lines.push("BEGIN:VEVENT","UID:"+esc(e.id)+"@jf-manager","DTSTAMP:"+stamp(new Date()),"DTSTART:"+stamp(e.starts_at));if(e.ends_at)lines.push("DTEND:"+stamp(e.ends_at));lines.push("SUMMARY:"+esc(e.title),"DESCRIPTION:"+esc(e.description),"LOCATION:"+esc(e.location),"END:VEVENT");});
+  lines.push("END:VCALENDAR");
+  const blob=new Blob([lines.join("\r\n")],{type:"text/calendar;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="JF-Dienstplan-"+year+".ics";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function exportAnnualCalendarPdf(){
+  const year=calendarDate.getFullYear();
+  const events=allEvents.filter(e=>new Date(e.starts_at).getFullYear()===year).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+  const rows=events.map(e=>"<tr><td>"+escapeHtml(formatDate(e.starts_at))+"</td><td>"+escapeHtml(formatTime(e.starts_at)+(e.ends_at?"–"+formatTime(e.ends_at):""))+"</td><td>"+escapeHtml(e.title)+"</td><td>"+escapeHtml(e.location||"—")+"</td><td>"+escapeHtml(e.cancelled_at?"Abgesagt":e.description||"")+"</td></tr>").join("");
+  const w=window.open("","_blank");if(!w){showAppDialog("Der PDF-Export wurde vom Browser blockiert. Bitte Pop-ups für den JF Manager erlauben.");return;}
+  w.document.write("<!doctype html><html lang='de'><head><meta charset='utf-8'><title>Dienstplan "+year+"</title><style>body{font:12px Arial,sans-serif;color:#14243a;padding:24px}h1{font-size:22px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #d8e0e9}th{background:#edf2f8}@media print{body{padding:0}}</style></head><body><h1>Jahresdienstplan "+year+"</h1><p>JF Manager · "+events.length+" Termine</p><table><thead><tr><th>Datum</th><th>Uhrzeit</th><th>Dienst</th><th>Ort</th><th>Hinweise</th></tr></thead><tbody>"+(rows||"<tr><td colspan='5'>Keine Termine vorhanden.</td></tr>")+"</tbody></table><script>window.onload=()=>window.print()<\\/script></body></html>");
+  w.document.close();
 }
 async function wireMaintenancePeriods() {
   const table=document.querySelector("#maintenancePeriodsTable"),form=document.querySelector("#maintenancePeriodForm");
