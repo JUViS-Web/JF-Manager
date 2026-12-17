@@ -121,6 +121,8 @@ let currentOrganizationId = null;
     window.JF_ORGANIZATION_ID = null;
 let currentProfile = null;
 let members = [];
+let memberApplications = [];
+let memberHistory = [];
 let selectedMemberId = null;
 let events = [];
 let attendanceRows = [];
@@ -281,8 +283,25 @@ function dashboard() {
 }
 
 function memberIntakeView() {
-  const html = membersView();
-  return html.replace("STAMMDATEN", "MITGLIEDER & PERSONAL").replace(">Mitglieder<", ">Aufnahme<").replace("Mitglied hinzufügen", "Aufnahme starten");
+  const canManage=["admin","leader","jf_wart","jf_stellvertreter","betreuer"].includes(currentProfile?.role);
+  const link=new URL("./aufnahme.html",location.href);link.searchParams.set("org",currentOrganizationId||"");
+  const pending=memberApplications.filter(x=>x.status==="anfrage").length;
+  const reviewing=memberApplications.filter(x=>x.status==="pruefung").length;
+  const accepted=memberApplications.filter(x=>x.status==="aufgenommen").length;
+  const statusLabel={anfrage:"Anfrage",pruefung:"In Prüfung",aufgenommen:"Aufgenommen",abgelehnt:"Abgelehnt"};
+  const rows=memberApplications.map(a=>'<tr><td><strong>'+escapeHtml(a.first_name+' '+a.last_name)+'</strong><small>'+escapeHtml(a.email||a.phone||"Keine Kontaktdaten")+'</small><small>'+escapeHtml([a.birth_date?("Geboren: "+formatDate(a.birth_date)):"", [a.street,a.postal_code,a.city].filter(Boolean).join(" ")].filter(Boolean).join(" · ")||"Keine weiteren Angaben")+'</small><small>'+escapeHtml(a.notes||"")+'</small></td><td>'+formatDate(a.submitted_at)+'</td><td>'+badge(statusLabel[a.status]||a.status,a.status==="aufgenommen"?"green":a.status==="pruefung"?"blue":"gray")+'</td><td>'+escapeHtml([a.guardian_name,a.guardian_phone,a.guardian_email].filter(Boolean).join(" · ")||"—")+'</td><td>'+ (a.member_id?'<button class="secondary-btn" data-open-member-profile="'+escapeHtml(a.member_id)+'">Mitgliederakte</button>':a.status==="abgelehnt"?"—":'<button class="secondary-btn" data-application-status="'+escapeHtml(a.id)+'" data-status="pruefung">Prüfen</button> <button class="primary-btn" data-accept-application="'+escapeHtml(a.id)+'">Aufnehmen</button>')+'</td></tr>').join("")||'<tr><td colspan="5">Noch keine digitalen Aufnahmeanfragen vorhanden.</td></tr>';
+  return heading("MITGLIEDER & PERSONAL","Digitale Aufnahmen","Neue Aufnahmeanfragen verwalten und nach erfolgreicher Prüfung in den gemeinsamen Mitgliederbestand übernehmen.",canManage?'<button class="primary-btn" id="downloadIntakeGuide">QR-Code & Anleitung als PDF</button>':"")+
+    '<div class="stats-grid">'+stat("Neue Anfragen",pending,"Noch nicht bearbeitet","✉")+stat("In Prüfung",reviewing,"Wird derzeit geprüft","◷")+stat("Aufgenommen",accepted,"In den Mitgliederbestand übernommen","✓")+stat("Gesamt",memberApplications.length,"Alle Aufnahmeanfragen","♙")+'</div>'+
+    '<section class="panel"><div class="panel-header"><div><h2>Anmeldeformular teilen</h2><p class="stat-note">Der Link kann an Interessierte weitergegeben oder als QR-Code ausgedruckt werden.</p></div></div><div class="toolbar"><input class="search-input" id="publicIntakeLink" readonly value="'+escapeHtml(link.href)+'"><button class="secondary-btn" id="copyIntakeLink">Link kopieren</button></div><p class="stat-note">Der Link öffnet das öffentliche Anmeldeformular. Die eingereichten Angaben sind nur für berechtigte Verwaltungsrollen sichtbar.</p></section>'+
+    '<section class="panel"><div class="panel-header"><div><h2>Aufnahmeanfragen</h2><p class="stat-note">Status ändern, Angaben prüfen und bestätigte Anträge in Mitgliederprofile übernehmen.</p></div><span class="status gray">'+memberApplications.length+' Anträge</span></div><div class="toolbar"><select id="intakeStatusFilter" class="filter-select"><option value="">Alle Status</option><option value="anfrage">Anfrage</option><option value="pruefung">In Prüfung</option><option value="aufgenommen">Aufgenommen</option><option value="abgelehnt">Abgelehnt</option></select></div><div class="table-wrap"><table><thead><tr><th>ANTRAG</th><th>EINGANG</th><th>STATUS</th><th>ERZIEHUNGSBERECHTIGTE</th><th>AKTION</th></tr></thead><tbody id="intakeApplicationsTable">'+rows+'</tbody></table></div></section>'+
+    '<section class="panel"><div class="panel-header"><h2>Aufnahmeprozess</h2></div><div class="quick-grid"><div class="notice"><strong>1 · Anfrage</strong><br>Das Formular wird online ausgefüllt und übermittelt.</div><div class="notice"><strong>2 · Prüfung</strong><br>Die Leitung prüft Angaben und stimmt die Aufnahme ab.</div><div class="notice"><strong>3 · Aufnahme</strong><br>Ein Mitgliederprofil wird im bestehenden Bestand erstellt.</div></div></section>';
+}
+function openIntakeGuidePdf() {
+  const link=new URL("./aufnahme.html",location.href);link.searchParams.set("org",currentOrganizationId||"");
+  const qr="https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&data="+encodeURIComponent(link.href);
+  const popup=window.open("","_blank","width=820,height=900");if(!popup){window.alert("Bitte Pop-ups für den JF Manager erlauben, um die PDF-Anleitung zu erstellen.");return;}
+  popup.document.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Anleitung digitale Mitgliederaufnahme</title><style>body{font:15px Arial;color:#14243b;padding:42px;max-width:760px;margin:auto}h1{color:#071a33}.qr{display:block;width:230px;height:230px;margin:22px auto}.url{overflow-wrap:anywhere;background:#eef2f7;padding:12px;border-radius:8px}li{margin:12px 0;line-height:1.5}.brand{font-weight:bold;letter-spacing:3px;color:#245b9d}@media print{body{padding:18mm}}</style></head><body><div class="brand">JF MANAGER</div><h1>Digitale Mitgliederaufnahme</h1><p>Mit diesem QR-Code können Interessierte das Anmeldeformular der Jugendfeuerwehr direkt auf dem Smartphone öffnen.</p><img class="qr" src="'+qr+'" alt="QR-Code zum Anmeldeformular"><h2>So funktioniert die Anmeldung</h2><ol><li>QR-Code mit der Smartphone-Kamera scannen oder den Link öffnen.</li><li>Angaben zum neuen Mitglied und – bei Minderjährigen – zu den Erziehungsberechtigten eintragen.</li><li>Aufnahmeanfrage absenden. Die Leitung erhält den Antrag im JF Manager.</li><li>Die Jugendfeuerwehr prüft die Angaben und meldet sich anschließend.</li></ol><h2>Direktlink</h2><p class="url">'+escapeHtml(link.href)+'</p><p>Nach Eingang wird die Anfrage im Bereich <strong>Mitgliederverwaltung → Aufnahme</strong> bearbeitet. Erst nach Bestätigung wird ein reguläres Mitgliederprofil angelegt.</p><script>window.onload=()=>setTimeout(()=>window.print(),500)<\/script></body></html>');
+  popup.document.close();
 }
 
 function memberManagementView() {
@@ -318,6 +337,7 @@ function memberProfileView() {
   const groups=serviceGroupMembers.filter(x=>String(x.member_id)===String(m.id));
   const clothes=clothingItems.filter(x=>String(x.member_id)===String(m.id));
   const notes=serviceBookMemberNotes.filter(x=>String(x.member_id)===String(m.id));
+  const history=memberHistory.filter(x=>String(x.member_id)===String(m.id));
   const guardianLinks=jfGuardianMembers.filter(x=>String(x.member_id)===String(m.id));
   const guardiansForMember=guardianLinks.map(link=>({guardian:jfGuardians.find(g=>String(g.id)===String(link.guardian_id)),link})).filter(x=>x.guardian);
   const portalGuardians=guardianAccountLinks.filter(x=>String(x.member_id)===String(m.id)).map(x=>({link:x,profile:profiles.find(p=>String(p.id)===String(x.guardian_user_id))})).filter(x=>x.profile);
@@ -339,7 +359,9 @@ function memberProfileView() {
     '<div><section class="panel"><div class="panel-header"><h2>Abzeichen & Leistungsnachweise</h2><span class="status gray">'+awardsForMember.length+'</span></div>'+(awardsForMember.length?'<ul>'+awardsForMember.map(a=>'<li><strong>'+escapeHtml(a.title)+'</strong> · '+formatDate(a.awarded_on)+(a.notes?" · "+escapeHtml(a.notes):"")+'</li>').join("")+'</ul>':'<p class="stat-note">Keine Abzeichen oder Leistungsnachweise hinterlegt.</p>')+'</section>'+
     '<section class="panel"><div class="panel-header"><h2>Dienstgruppen</h2><span class="status gray">'+groups.length+'</span></div>'+(groups.length?'<ul>'+groups.map(g=>'<li>'+escapeHtml(serviceGroups.find(x=>String(x.id)===String(g.group_id))?.name||"Dienstgruppe")+'</li>').join("")+'</ul>':'<p class="stat-note">Keine Dienstgruppe zugeordnet.</p>')+'</section>'+
     '<section class="panel"><div class="panel-header"><h2>Kleidung & Ausrüstung</h2><span class="status gray">'+clothes.length+'</span></div>'+(clothes.length?'<div class="table-wrap"><table><thead><tr><th>ARTIKEL</th><th>GRÖSSE</th><th>STATUS</th><th>SPIND</th></tr></thead><tbody>'+clothes.map(c=>'<tr><td>'+escapeHtml(c.item)+'</td><td>'+escapeHtml(c.size||"—")+'</td><td>'+escapeHtml(({issued:"Ausgegeben",available:"Verfügbar",disposed:"Ausgesondert",cleaning:"Reinigung",defective:"Defekt",not_at_fire_station:"Nicht am Standort"})[c.status]||c.status||"—")+'</td><td>'+escapeHtml(c.locker_number||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<p class="stat-note">Keine Kleidung zugeordnet.</p>')+'</section>'+
-    '<section class="panel"><div class="panel-header"><h2>Mitgliederverlauf</h2><span class="status gray">'+notes.length+'</span></div>'+(notes.length?notes.map(n=>'<article class="event"><div class="event-info"><strong>'+escapeHtml(n.events?.title||"Mitgliedereintrag")+'</strong><small>'+formatDate(n.created_at)+' · '+escapeHtml(n.note||"")+'</small></div></article>').join(""):'<p class="stat-note">Keine zusätzlichen Verlaufseinträge vorhanden.</p>')+'</section></div></div>';
+    '<section class="panel"><div class="panel-header"><h2>Mitgliedschaftsverlauf</h2><span class="status gray">'+history.length+' Vorgänge</span></div>'+(history.length?history.map(h=>'<article class="event"><div class="event-info"><strong>'+escapeHtml(({aufnahme:"Aufnahme",austritt:"Austritt",uebertritt_einsatzabteilung:"Übertritt in die Einsatzabteilung",korrektur:"Korrektur"})[h.event_type]||h.event_type)+'</strong><small>'+formatDate(h.event_date)+' · '+escapeHtml(h.notes||"Keine Bemerkung")+'</small></div></article>').join(""):'<p class="stat-note">Noch keine Aufnahme-, Austritts- oder Übertrittsvorgänge dokumentiert.</p>')+'</section>'+
+    '<section class="panel"><div class="panel-header"><h2>Mitgliedschaft dokumentieren</h2></div><form id="memberTransitionForm" class="event-form"><label>Vorgang<select name="event_type" required><option value="austritt">Austritt aus der Jugendfeuerwehr</option><option value="uebertritt_einsatzabteilung">Übertritt in die Einsatzabteilung</option></select></label><label>Datum<input name="event_date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></label><label class="event-form-wide">Bemerkung<textarea name="notes" rows="2" maxlength="2000"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit">Vorgang speichern</button> <span id="memberTransitionMessage" class="stat-note" role="status"></span></div></form></section>'+
+    '<section class="panel"><div class="panel-header"><h2>Interne Bemerkungen & Dienstbucheinträge</h2><span class="status gray">'+notes.length+'</span></div>'+(notes.length?notes.map(n=>'<article class="event"><div class="event-info"><strong>'+escapeHtml(n.events?.title||"Mitgliedereintrag")+'</strong><small>'+formatDate(n.created_at)+' · '+escapeHtml(n.note||"")+'</small></div></article>').join(""):'<p class="stat-note">Keine zusätzlichen Verlaufseinträge vorhanden.</p>')+'</section></div></div>';
 }
 function memberGuardiansView() {
   const canManage=hasManagerActionPermission(currentProfile?.role,"members","bearbeiten",['admin','leader','jf_wart','jf_stellvertreter','betreuer']);
@@ -1445,7 +1467,7 @@ function hasManagerActionPermission(role, moduleKey, action, fallbackRoles = [])
 }
 function managerModulePermission(view) {
   return ({
-    memberManagement:"members",memberProfile:"members",guardians:"members",members:"members",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
+    memberManagement:"members",memberIntake:"members",memberProfile:"members",guardians:"members",members:"members",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
     planning:"planning",serviceList:"planning",serviceYears:"planning",serviceGroups:"planning",
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
@@ -2308,9 +2330,16 @@ function wireSettings() {
 }
 function wireView() {
   content.querySelectorAll("[data-open-member-profile]").forEach(button=>button.addEventListener("click",()=>{selectedMemberId=button.dataset.openMemberProfile;renderModule("memberProfile");}));
+  document.getElementById("copyIntakeLink")?.addEventListener("click",async()=>{const input=document.getElementById("publicIntakeLink");try{await navigator.clipboard.writeText(input.value);window.alert("Anmeldelink wurde kopiert.");}catch{input.select();document.execCommand("copy");window.alert("Anmeldelink wurde kopiert.");}});
+  document.getElementById("downloadIntakeGuide")?.addEventListener("click",openIntakeGuidePdf);
+  document.getElementById("intakeStatusFilter")?.addEventListener("change",event=>{const filter=event.target.value;content.querySelectorAll("#intakeApplicationsTable tr").forEach(row=>{const status=row.querySelector(".status")?.textContent||"";row.hidden=!!filter&&status!==({anfrage:"Anfrage",pruefung:"In Prüfung",aufgenommen:"Aufgenommen",abgelehnt:"Abgelehnt"}[filter]);});});
+  content.querySelectorAll("[data-application-status]").forEach(button=>button.addEventListener("click",async()=>{const {error}=await supabase.from("jf_member_applications").update({status:button.dataset.status,reviewed_at:new Date().toISOString(),reviewed_by:activeUserId,updated_at:new Date().toISOString()}).eq("id",button.dataset.applicationStatus);if(error){window.alert("Status konnte nicht geändert werden: "+error.message);return;}await loadData();renderModule("memberIntake");}));
+  content.querySelectorAll("[data-accept-application]").forEach(button=>button.addEventListener("click",async()=>{if(!await window.jfConfirm("Diese Aufnahmeanfrage in den regulären Mitgliederbestand übernehmen und ein Mitgliederprofil erstellen?"))return;button.disabled=true;const {data,error}=await supabase.rpc("jf_accept_member_application",{p_application_id:button.dataset.acceptApplication});if(error){window.alert("Aufnahme fehlgeschlagen: "+error.message);button.disabled=false;return;}await loadData();selectedMemberId=data;renderModule("memberProfile");}));
   content.querySelectorAll("[data-back-member-list]").forEach(button=>button.addEventListener("click",()=>renderModule("memberManagement")));
 
   content.querySelectorAll("[data-export-member-pdf]").forEach(button=>button.addEventListener("click",exportMemberProfilePdf));
+  const transitionForm=document.getElementById("memberTransitionForm");
+  if(transitionForm)transitionForm.addEventListener("submit",async event=>{event.preventDefault();const values=new FormData(transitionForm),message=document.getElementById("memberTransitionMessage"),eventType=String(values.get("event_type")),eventDate=String(values.get("event_date")||"");if(!eventDate){message.textContent="Bitte ein Datum auswählen.";return;}if(!await window.jfConfirm(eventType==="austritt"?"Austritt dokumentieren? Das Mitglied wird als ausgeschieden markiert.":"Übertritt in die Einsatzabteilung dokumentieren?"))return;const {error}=await supabase.rpc("jf_record_member_transition",{p_member_id:selectedMemberId,p_event_type:eventType,p_event_date:eventDate,p_notes:String(values.get("notes")||"").trim()||null});if(error){message.textContent="Speichern fehlgeschlagen: "+error.message;return;}await loadData();renderModule("memberProfile");});
   const guardianPanel=document.getElementById("guardianEditor"),guardianForm=document.getElementById("guardianForm");
   const addGuardian=document.getElementById("addGuardian"),cancelGuardian=document.getElementById("cancelGuardianEdit");
   if(addGuardian&&guardianForm&&guardianPanel)addGuardian.addEventListener("click",()=>{guardianForm.reset();guardianForm.elements.id.value="";document.getElementById("guardianEditorTitle").textContent="Erziehungsberechtigten anlegen";guardianPanel.hidden=false;guardianPanel.scrollIntoView({behavior:"smooth",block:"start"});});
@@ -2408,9 +2437,11 @@ async function loadData() {
     supabase.from("exercise_participants").select("id,exercise_id,member_id,attendance_status,notes,created_at").order("created_at", { ascending: false }),
     supabase.from("app_settings").select("id,maintenance_mode,maintenance_message,updated_at,updated_by,jf_name,jf_short_name,street,postal_code,city,phone,email,website,logo_url,required_member_fields,module_visibility").eq("organization_id",currentOrganizationId).limit(1),
     supabase.from("profiles").select("id,display_name,username,role,phone,is_active").order("display_name"),
-    supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false })
+    supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false }),
+    supabase.from("jf_member_applications").select("id,first_name,last_name,birth_date,email,phone,street,postal_code,city,guardian_name,guardian_email,guardian_phone,notes,status,submitted_at,reviewed_at,member_id,decision_note").order("submitted_at",{ascending:false}),
+    supabase.from("jf_member_history").select("id,member_id,event_type,event_date,notes,created_at").order("event_date",{ascending:false})
   ]);
-  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,crr,dr,lir,lfr,syr,jgr,jgmr,gplr,epr,sr,pr,chr] = results;
+  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,crr,dr,lir,lfr,syr,jgr,jgmr,gplr,epr,sr,pr,chr,jar,jhr] = results;
   for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
   members = mr.data || []; events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
   attendanceRows = ar.error ? [] : (ar.data || []);
@@ -2457,6 +2488,8 @@ async function loadData() {
   const permissionResult = await supabase.from("jf_manager_role_permissions").select("role,permission_key,enabled");
   rolePermissions = permissionResult.error ? [] : (permissionResult.data || []);
   conversations = chr.error ? [] : (chr.data || []);
+  memberApplications = jar.error ? [] : (jar.data || []);
+  memberHistory = jhr.error ? [] : (jhr.data || []);
 }
 async function refreshAllData() {
   const button = document.querySelector("#refreshDataButton");
