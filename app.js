@@ -88,7 +88,7 @@ const titles = {
   dashboard: "Start", betreuer: "Betreuer", members: "Stammdaten", memberManagement: "Mitgliederverwaltung", planning: "Dienstplanung", attendance: "Anwesenheit", serviceBook: "Dienstbuch",
   equipment: "Material & Ausrüstung", reports: "Auswertungen", settings: "Einstellungen",
   dienstverwaltung: "Dienstverwaltung", organisation: "Organisation", support: "Support",
-  admin: "Admin", modules: "Module", chat: "Kommunikation", system: "System", releaseNotes: "Release Notes", eventManagement: "Veranstaltungsmanagement"
+  admin: "Admin", modules: "Module", chat: "Kommunikation", system: "System", releaseNotes: "Release Notes", eventManagement: "Veranstaltungsmanagement", finance: "Verwaltung und Finanzen"
 };
 const sectionMenus = {
   dashboard: [],
@@ -102,6 +102,7 @@ const sectionMenus = {
   admin: [["adminHome", "Übersicht"], ["roles", "Rechte & Rollen"], ["accounts", "Accounts"], ["maintenance", "Wartungsmodus"], ["jfInfo", "JF-Informationen"], ["requiredFields", "Pflichtfelder"], ["moduleSettings", "Module verwalten"]],
   settings: [["settings", "Einstellungen"]],
   eventManagement: [["eventManagement", "Zeltlager"], ["campParticipants", "Teilnehmeranmeldung"], ["campAccommodation", "Zimmer- & Zeltaufteilung"], ["campStaff", "Betreuerplanung"], ["campPacking", "Packlisten"], ["campMeals", "Essensplanung"], ["campConsents", "Einverständniserklärungen"], ["campContacts", "Notfallkontakte"], ["campCosts", "Kostenübersicht"]],
+  finance: [["cashbooks","Kassen- und Budgetverwaltung"],["contributions","Beitrags- und Kostenverwaltung"],["financeDocuments","Dokumentenmanagement"]],
   modules: [["modulesHome", "Modulübersicht"], ["tasks","Aufgaben- und Maßnahmenverwaltung"], ["inventory", "Material- und Inventarverwaltung"], ["training", "Ausbildungsverwaltung"], ["maintenanceChecks", "Prüf- und Wartungsverwaltung"], ["achievements", "Abzeichen und Leistungsnachweise"], ["competition", "Wettbewerbsmanagement"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
   chat: [["polls", "Umfragen"], ["messages", "Mitteilung versenden"], ["chatHome", "Chat"]],
   system: [["systemOverview", "Systemübersicht"], ["systemOrganizations", "Jugendfeuerwehren"], ["systemRequests", "Anfragen"], ["systemReleases", "Release Notes verwalten"], ["systemStatus", "Systemstatus"]]
@@ -112,7 +113,7 @@ const moduleNames = {
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
   serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten", serviceBookMemberEntries: "Mitglieder-Einträge",
-  accounts: "Accounts", adminHome: "Administration", jfInfo: "JF-Informationen", requiredFields: "Pflichtfelder", moduleSettings: "Module verwalten", settings: "Einstellungen", modulesHome: "Modulübersicht", tasks:"Aufgaben- und Maßnahmenverwaltung", inventory: "Material- und Inventarverwaltung", training: "Ausbildungsverwaltung", maintenanceChecks: "Prüf- und Wartungsverwaltung", achievements: "Abzeichen und Leistungsnachweise", competition: "Wettbewerbsmanagement", eventManagement: "Zeltlager", campParticipants: "Teilnehmeranmeldung", campAccommodation: "Zimmer- & Zeltaufteilung", campStaff: "Betreuerplanung", campPacking: "Packlisten", campMeals: "Essensplanung", campConsents: "Einverständniserklärungen", campContacts: "Notfallkontakte", campCosts: "Kostenübersicht", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden", systemOrganizations: "Jugendfeuerwehren", systemRequests: "Anfragen", systemReleases: "Release Notes verwalten", systemStatus: "Systemstatus", releaseNotes: "Release Notes"
+  accounts: "Accounts", adminHome: "Administration", jfInfo: "JF-Informationen", requiredFields: "Pflichtfelder", moduleSettings: "Module verwalten", settings: "Einstellungen", modulesHome: "Modulübersicht", tasks:"Aufgaben- und Maßnahmenverwaltung", inventory: "Material- und Inventarverwaltung", training: "Ausbildungsverwaltung", maintenanceChecks: "Prüf- und Wartungsverwaltung", achievements: "Abzeichen und Leistungsnachweise", competition: "Wettbewerbsmanagement", eventManagement: "Zeltlager", campParticipants: "Teilnehmeranmeldung", campAccommodation: "Zimmer- & Zeltaufteilung", campStaff: "Betreuerplanung", campPacking: "Packlisten", campMeals: "Essensplanung", campConsents: "Einverständniserklärungen", campContacts: "Notfallkontakte", campCosts: "Kostenübersicht", cashbooks:"Kassen- und Budgetverwaltung", contributions:"Beitrags- und Kostenverwaltung", financeDocuments:"Dokumentenmanagement", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden", systemOrganizations: "Jugendfeuerwehren", systemRequests: "Anfragen", systemReleases: "Release Notes verwalten", systemStatus: "Systemstatus", releaseNotes: "Release Notes"
 };
 
 let currentSection = "dashboard";
@@ -1504,9 +1505,9 @@ function managerModulePermission(view) {
     memberManagement:"members",memberIntake:"members",memberProfile:"members",guardians:"members",members:"members",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
     planning:"planning",betreuer:"planning",staffTraining:"planning",serviceList:"planning",serviceYears:"planning",serviceGroups:"planning",
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
-    equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
+    equipment:"equipment",documents:"equipment",cashbooks:"cashbooks",contributions:"contributions",financeDocuments:"financeDocuments",reports:"reports",tickets:"support",supportHome:"support",
     roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",adminHome:"admin.roles",jfInfo:"admin.roles",requiredFields:"admin.roles",moduleSettings:"admin.roles",settings:"dashboard",
-    modulesHome:"modules",tasks:"tasks",inventory:"inventory",training:"training",maintenanceChecks:"maintenanceChecks",achievements:"achievements",competition:"tasks",eventManagement:"eventManagement",campParticipants:"eventManagement",campAccommodation:"eventManagement",campStaff:"eventManagement",campPacking:"eventManagement",campMeals:"eventManagement",campConsents:"eventManagement",campContacts:"eventManagement",campCosts:"eventManagement",betreuer:"planning",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
+    modulesHome:"modules",tasks:"tasks",inventory:"inventory",training:"training",maintenanceChecks:"maintenanceChecks",achievements:"achievements",competition:"tasks",eventManagement:"eventManagement",finance:"cashbooks",campParticipants:"eventManagement",campAccommodation:"eventManagement",campStaff:"eventManagement",campPacking:"eventManagement",campMeals:"eventManagement",campConsents:"eventManagement",campContacts:"eventManagement",campCosts:"eventManagement",betreuer:"planning",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
   })[view] || "dashboard";
 }
 function canOpenManagerSection(section) {
@@ -1872,6 +1873,7 @@ function renderModule(view) {
   wireView();
   if (view === "jfInfo" || view === "requiredFields") wireAdminSettings(view);
   if (view === "moduleSettings") wireModuleSettings();
+  if (["cashbooks","contributions","financeDocuments"].includes(view)) window.JF_FINANCE.init(view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
   if (view === "competition") window.JF_COMPETITION_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
   if (["tasks","inventory","training","maintenanceChecks","achievements"].includes(view)) window.JF_NEW_MODULES.init(view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId, canCreate: hasManagerActionPermission(currentProfile?.role,"tasks","verwalten",["admin","jf_wart","jf_stellvertreter"]), canEdit: hasManagerActionPermission(currentProfile?.role,"tasks","bearbeiten",["admin","leader","jf_wart","jf_stellvertreter","betreuer"]), canDelete: hasManagerActionPermission(currentProfile?.role,"tasks","löschen",["admin","jf_wart","jf_stellvertreter"]) });
   if (view === "betreuer") window.JF_STAFF_PLANNER.init({ supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
