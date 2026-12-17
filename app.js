@@ -176,7 +176,7 @@ const managerPermissionDefs = [
   ["equipment","Material & Ausrüstung"],["reports","Auswertungen"],["support","Support"],["chat","Kommunikation"],
   ["awards","Auszeichnungen"],["groups","Dienstgruppen"],["lockers","Spindverwaltung"],
   ["admin.roles","Rechte & Rollen"],["admin.maintenance","Wartungsmodus"],["admin.accounts","Accounts"],
-  ["modules","Module"],["tasks","Aufgaben- und Maßnahmenverwaltung"],["inventory","Material- und Inventarverwaltung"],["training","Ausbildungsverwaltung"],["maintenanceChecks","Prüf- und Wartungsverwaltung"],["achievements","Abzeichen und Leistungsnachweise"],["eventManagement","Veranstaltungsmanagement"],["clothing","Bekleidung"],["lockerInspection","Spindkontrolle"],["pager","Pager"]
+  ["modules","Module"],["cashbooks","Kassen- und Budgetverwaltung"],["contributions","Beitrags- und Kostenverwaltung"],["financeDocuments","Dokumentenmanagement"],["tasks","Aufgaben- und Maßnahmenverwaltung"],["inventory","Material- und Inventarverwaltung"],["training","Ausbildungsverwaltung"],["maintenanceChecks","Prüf- und Wartungsverwaltung"],["achievements","Abzeichen und Leistungsnachweise"],["eventManagement","Veranstaltungsmanagement"],["clothing","Bekleidung"],["lockerInspection","Spindkontrolle"],["pager","Pager"]
 ];
 const digitalPermissionDefs = [
   ["profile","Profil"],["members","Mitglieder"],["services","Dienste"],["attendance","Anwesenheit"],["lockers","Spinde"],
@@ -1529,6 +1529,7 @@ function wireRolePermissions() {
       {title:"Start & Organisation",items:[["dashboard","Startseite"],["members","Stammdaten"],["groups","Dienstgruppen"],["awards","Auszeichnungen"]]},
       {title:"Dienstbetrieb",items:[["planning","Dienstverwaltung"],["attendance","Anwesenheit"],["serviceBook","Dienstbuch"]]},
       {title:"Ausstattung & Auswertung",items:[["equipment","Material & Ausrüstung"],["clothing","Bekleidung"],["lockers","Spindverwaltung"],["lockerInspection","Spindkontrolle"],["reports","Auswertungen"]]},
+      {title:"Verwaltung & Finanzen",items:[["cashbooks","Kassen- und Budgetverwaltung"],["contributions","Beitrags- und Kostenverwaltung"],["financeDocuments","Dokumentenmanagement"]]},
       {title:"Kommunikation & Module",items:[["chat","Kommunikation"],["pager","Pager"],["modules","Module"],["inventory","Material- und Inventarverwaltung"],["training","Ausbildungsverwaltung"],["maintenanceChecks","Prüf- und Wartungsverwaltung"],["achievements","Abzeichen und Leistungsnachweise"],["eventManagement","Veranstaltungsmanagement"],["support","Support"]]},
       {title:"Administration",items:[["admin.roles","Rechte & Rollen"],["admin.accounts","Accounts"],["admin.maintenance","Wartungsmodus"]]}
     ],
