@@ -1090,7 +1090,7 @@ function buildPermissionMatrix(scope, roles, modules, labels) {
     const cells = permissionActions.map(([actionKey,actionLabel]) => {
       const key = scope + "." + moduleKey + "." + actionKey;
       const row = rolePermissions.find(p => p.role === role && p.permission_key === key);
-      const legacyKey = ({awards:"members",groups:"members",lockers:"equipment",modules:"dashboard",clothing:"dashboard",lockerInspection:"dashboard",pager:"dashboard"})[moduleKey] || moduleKey;
+      const legacyKey = ({awards:"members",groups:"members",lockers:"equipment",modules:"dashboard",tasks:"dashboard",clothing:"dashboard",lockerInspection:"dashboard",pager:"dashboard"})[moduleKey] || moduleKey;
       const legacy = scope === "jf_manager" && actionKey === "sehen"
         ? rolePermissions.find(p => p.role === role && p.permission_key === legacyKey && p.enabled === true)
         : null;
@@ -1442,6 +1442,7 @@ function moduleView(view) {
     '<section class="panel"><div class="panel-header"><h2>' + escapeHtml(title) + '</h2><span class="status gray">Modul vorbereitet</span></div><div class="empty-note">Die Datenstruktur wird vor der Aktivierung mit den bestehenden JF Digital-Tabellen und Berechtigungen abgeglichen.</div></section>';
 }
 const sectionMenuIcons = {
+  tasks: '<path d="M5 4h14v16H5z"/><path d="m8 9 2 2 4-4M8 15h8"/><path d="M8 2v4M16 2v4"/>',
   members: '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 9h16M4 13h16M4 17h16M8 5v14M12 5v14M16 5v14"/>',
   awards: '<path d="m12 3 2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7L12 3Z"/><path d="m8 16-1 5 5-2 5 2-1-5"/>',
   masterServices: '<path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
