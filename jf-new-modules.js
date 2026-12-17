@@ -135,7 +135,7 @@ async function loadTasks(){
  const filter=()=>host.querySelectorAll("[data-task-row]").forEach(el=>{const q=$("jfTaskSearch")?.value.toLocaleLowerCase("de")||"",st=$("jfTaskStatus")?.value||"",pr=$("jfTaskPriority")?.value||"";el.hidden=!(el.dataset.search.includes(q)&&(!st||el.dataset.status===st)&&(!pr||el.dataset.priority===pr));});
  ["jfTaskSearch","jfTaskStatus","jfTaskPriority"].forEach(id=>$(id)?.addEventListener(id==="jfTaskSearch"?"input":"change",filter));
 }
-\nasync function init(key,options){
+\nasync async function init(key,options){
  db=options.supabase;user=options.user;role=options.role||"member";orgId=options.organizationId||window.JF_ORGANIZATION_ID;if(!db||!user)return;
  const loaders={tasks:loadTasks,inventory:loadInventory,training:loadTraining,maintenanceChecks:loadMaintenance,achievements:loadAchievements};
  try{await loaders[key]();}catch(error){const host=$("jfModuleTableHost");if(host)host.innerHTML='<div class="notice">Das Modul konnte nicht geladen werden: '+esc(error.message||"Unbekannter Fehler")+'</div>';console.error(error);}
