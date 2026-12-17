@@ -1904,12 +1904,13 @@ function render(view = "dashboard") {
   const selected = view === "serviceBook" ? "serviceBookEntries" : view === "memberManagement" ? "memberManagement" : view === "members" ? "members" : view === "planning" || view === "dienstverwaltung" ? "planning" :
     view === "equipment" || view === "documents" || view === "reports" ? view : view === "settings" ? "settings" :
     view === "chat" ? "chatHome" : view === "releaseNotes" ? "releaseNotes" : view === "support" ? "tickets" :
-    view === "admin" ? "adminHome" : view === "modules" ? "modulesHome" : view === "eventManagement" ? "eventManagement" : view === "system" ? "systemOverview" : null;
+    view === "admin" ? "adminHome" : view === "betreuer" ? "betreuer" : view === "modules" ? "modulesHome" : view === "eventManagement" ? "eventManagement" : view === "system" ? "systemOverview" : null;
   navButtons.forEach(button => { button.hidden = !canOpenManagerSection(button.dataset.view); });
   renderSectionNav(view, selected);
   if (!canOpenManagerSection(view)) { content.innerHTML = heading("ZUGRIFF GESPERRT",titles[view] || view,"Deine Rolle ist für diesen Bereich nicht freigeschaltet."); return; }
   if (view === "system") { renderModule("systemOverview"); return; }
   if (view === "serviceBook") { renderModule("serviceBookEntries"); return; }
+  if (view === "betreuer") { renderModule("betreuer"); return; }
   content.innerHTML = view === "dashboard" ? dashboard() : view === "memberManagement" ? memberManagementView() : view === "members" ? membersView() :
     view === "planning" || view === "dienstverwaltung" ? planningView() : view === "attendance" ? attendanceView() :
     view === "organisation" ? organisationView() : view === "admin" ? adminHomeView() :
