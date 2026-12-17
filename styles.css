@@ -782,3 +782,26 @@ body.jf-theme-dark .disabled svg{color:#8293a8!important;opacity:.85}
 body.jf-theme-dark #serviceEntryForm label{color:#d5dfeb}
 body.jf-theme-dark #serviceEntryForm input,body.jf-theme-dark #serviceEntryForm select,body.jf-theme-dark #serviceEntryForm textarea{background:#172335;color:#e5eaf1;border-color:#52657a}
 @media(max-width:620px){#serviceEntryForm{grid-template-columns:1fr}#serviceEntryForm .event-form-wide{grid-column:auto}}
+
+/* Zeltlager – responsive JF Manager Oberfläche */
+.camp-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+.camp-module-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:13px 14px;border:1px solid #b8c5d3;border-radius:3px;background:linear-gradient(#fff,#edf2f7);color:#263f5b;text-align:left;box-shadow:0 1px 2px #1c355015}
+.camp-module-card:hover{border-color:#7896b5;background:#f8fbff}
+.camp-module-card strong{font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.camp-module-card>span{font-size:11px;line-height:1.45;color:#718195}
+.camp-module-card .camp-card-link{margin-top:auto;color:#315d91;font-weight:600}
+.camp-form{padding:14px;border-bottom:1px solid #c5d0dc;background:#f4f7fa}
+.camp-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.camp-field{display:flex;flex-direction:column;gap:5px;min-width:0;color:#40566e;font-size:12px;font-weight:600}
+.camp-field>span{overflow-wrap:anywhere}
+.camp-field input,.camp-field select,.camp-field textarea{width:100%;min-width:0;padding:9px 10px;border:1px solid #b8c5d3;border-radius:3px;background:#fff;color:#263445;font:inherit;font-weight:400}
+.camp-field-wide{grid-column:1/-1}
+.camp-form-actions,.camp-row-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;margin-top:12px}
+.camp-list-host{padding:12px}
+.camp-empty,.camp-loading,.camp-error{padding:22px 14px;text-align:center;color:#718195;font-size:13px}
+.camp-error{color:#a52d35}
+.camp-status{display:inline-block;padding:4px 7px;border:1px solid #c1ccd8;border-radius:3px;background:#edf2f7;color:#40566e;font-size:11px;white-space:nowrap}
+.camp-record-table td small{display:block;margin-top:4px;color:#718195}
+.camp-backline{margin-top:10px}
+.camp-feedback{margin:8px 0 0;color:#a52d35;font-size:12px}
+@media(max-width:600px){.camp-module-grid{grid-template-columns:1fr;padding:9px}.camp-module-card{padding:12px}.camp-form-grid{grid-template-columns:1fr}.camp-field-wide{grid-column:auto}.camp-form-actions{flex-direction:column-reverse}.camp-form-actions button{width:100%}.camp-row-actions{justify-content:flex-start}.camp-record-table{min-width:620px}}
