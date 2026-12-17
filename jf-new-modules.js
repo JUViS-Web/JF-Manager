@@ -13,7 +13,8 @@ const modal=(title,body,wide=false)=>{
  document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close();});d.addEventListener("close",()=>d.remove());d.showModal();return d;
 };
 const shell=(key,title,desc,icon,action,table)=>'<section class="panel jf-new-module"><header class="jf-module-header"><div class="jf-module-heading"><span class="jf-module-icon" aria-hidden="true">'+icon+'</span><div><span class="eyebrow">MODULE · VERWALTUNG</span><h2>'+title+'</h2><p class="stat-note">'+desc+'</p></div></div>'+(staff()?'<button class="primary-btn jf-module-create" data-create="'+key+'">＋ Erstellen</button>':"")+'</header><section class="jf-module-table-wrap"><div class="jf-module-table-toolbar"><strong>'+table+'</strong><span class="jf-module-count" id="jfModuleCount">Wird geladen …</span></div><div id="jfModuleTableHost" class="jf-module-table-host"><div class="empty-note">Wird geladen …</div></div></section></section>';
-function view(key){\n if(key==="tasks")return shell(key,"Aufgaben- und Maßnahmenverwaltung","Aufgaben verteilen, Fristen verfolgen und Verantwortlichkeiten koordinieren.","☑","create","Aufgabenübersicht");
+function view(key){
+ if(key==="tasks")return shell(key,"Aufgaben- und Maßnahmenverwaltung","Aufgaben verteilen, Fristen verfolgen und Verantwortlichkeiten koordinieren.","☑","create","Aufgabenübersicht");
  if(key==="inventory")return shell(key,"Material- und Inventarverwaltung","Material, Ausrüstung und Bestände zentral verwalten.","▤","create","Inventarübersicht");
  if(key==="training")return shell(key,"Ausbildungsverwaltung","Ausbildungsthemen planen und die Teilnahme der Mitglieder dokumentieren.","▣","create","Ausbildungsübersicht");
  if(key==="maintenanceChecks")return shell(key,"Prüf- und Wartungsverwaltung","Prüfungen direkt einem Inventargegenstand zuordnen und Fristen im Blick behalten.","✓","create","Prüf- und Wartungsübersicht");
@@ -135,7 +136,8 @@ async function loadTasks(){
  const filter=()=>host.querySelectorAll("[data-task-row]").forEach(el=>{const q=$("jfTaskSearch")?.value.toLocaleLowerCase("de")||"",st=$("jfTaskStatus")?.value||"",pr=$("jfTaskPriority")?.value||"";el.hidden=!(el.dataset.search.includes(q)&&(!st||el.dataset.status===st)&&(!pr||el.dataset.priority===pr));});
  ["jfTaskSearch","jfTaskStatus","jfTaskPriority"].forEach(id=>$(id)?.addEventListener(id==="jfTaskSearch"?"input":"change",filter));
 }
-\nasync function init(key,options){
+
+async function init(key,options){
  db=options.supabase;user=options.user;role=options.role||"member";orgId=options.organizationId||window.JF_ORGANIZATION_ID;if(!db||!user)return;
  const loaders={tasks:loadTasks,inventory:loadInventory,training:loadTraining,maintenanceChecks:loadMaintenance,achievements:loadAchievements};
  try{await loaders[key]();}catch(error){const host=$("jfModuleTableHost");if(host)host.innerHTML='<div class="notice">Das Modul konnte nicht geladen werden: '+esc(error.message||"Unbekannter Fehler")+'</div>';console.error(error);}
