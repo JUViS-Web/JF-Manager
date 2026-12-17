@@ -101,7 +101,7 @@ const sectionMenus = {
   admin: [["adminHome", "Übersicht"], ["roles", "Rechte & Rollen"], ["accounts", "Accounts"], ["maintenance", "Wartungsmodus"], ["jfInfo", "JF-Informationen"], ["requiredFields", "Pflichtfelder"], ["moduleSettings", "Module verwalten"]],
   settings: [["settings", "Einstellungen"]],
   eventManagement: [["eventManagement", "Veranstaltungsmanagement"]],
-  modules: [["modulesHome", "Modulübersicht"], ["inventory", "Material- und Inventarverwaltung"], ["training", "Ausbildungsverwaltung"], ["maintenanceChecks", "Prüf- und Wartungsverwaltung"], ["achievements", "Abzeichen und Leistungsnachweise"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
+  modules: [["modulesHome", "Modulübersicht"], ["tasks","Aufgaben- und Maßnahmenverwaltung"], ["inventory", "Material- und Inventarverwaltung"], ["training", "Ausbildungsverwaltung"], ["maintenanceChecks", "Prüf- und Wartungsverwaltung"], ["achievements", "Abzeichen und Leistungsnachweise"], ["clothing", "Bekleidung"], ["clothingReports", "Bekleidungsanfragen"], ["lockerInspection", "Spindkontrolle"], ["pager", "Pager"]],
   chat: [["polls", "Umfragen"], ["messages", "Mitteilung versenden"], ["chatHome", "Chat"]],
   system: [["systemOverview", "Systemübersicht"], ["systemOrganizations", "Jugendfeuerwehren"], ["systemRequests", "Anfragen"], ["systemReleases", "Release Notes verwalten"], ["systemStatus", "Systemstatus"]]
 };
@@ -111,7 +111,7 @@ const moduleNames = {
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
   serviceBookEntries: "Einträge", serviceBookAttendance: "Anwesenheit", serviceBookAbsences: "Fehlzeiten", serviceBookMemberEntries: "Mitglieder-Einträge",
-  accounts: "Accounts", adminHome: "Administration", jfInfo: "JF-Informationen", requiredFields: "Pflichtfelder", moduleSettings: "Module verwalten", settings: "Einstellungen", modulesHome: "Modulübersicht", inventory: "Material- und Inventarverwaltung", training: "Ausbildungsverwaltung", maintenanceChecks: "Prüf- und Wartungsverwaltung", achievements: "Abzeichen und Leistungsnachweise", eventManagement: "Veranstaltungsmanagement", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden", systemOrganizations: "Jugendfeuerwehren", systemRequests: "Anfragen", systemReleases: "Release Notes verwalten", systemStatus: "Systemstatus", releaseNotes: "Release Notes"
+  accounts: "Accounts", adminHome: "Administration", jfInfo: "JF-Informationen", requiredFields: "Pflichtfelder", moduleSettings: "Module verwalten", settings: "Einstellungen", modulesHome: "Modulübersicht", tasks:"Aufgaben- und Maßnahmenverwaltung", inventory: "Material- und Inventarverwaltung", training: "Ausbildungsverwaltung", maintenanceChecks: "Prüf- und Wartungsverwaltung", achievements: "Abzeichen und Leistungsnachweise", eventManagement: "Veranstaltungsmanagement", clothing: "Bekleidung", clothingReports: "Bekleidungsanfragen", lockerInspection: "Spindkontrolle", pager: "Pager", chatHome: "Chat", polls: "Umfragen", messages: "Mitteilung versenden", systemOrganizations: "Jugendfeuerwehren", systemRequests: "Anfragen", systemReleases: "Release Notes verwalten", systemStatus: "Systemstatus", releaseNotes: "Release Notes"
 };
 
 let currentSection = "dashboard";
@@ -150,7 +150,7 @@ let lockerInspections = [];
 let lockerFindings = [];
 let serviceYears = [];
 let appSettings = null;
-const configurableModules = [
+const configurableModules = [\n  ["tasks","Aufgaben- und Maßnahmenverwaltung","Aufgaben, Zuständigkeiten, Prioritäten und Fristen verwalten."],
   ["inventory","Material- und Inventarverwaltung","Materialbestände und Inventargegenstände verwalten."],
   ["training","Ausbildungsverwaltung","Ausbildungsthemen und Teilnahmen dokumentieren."],
   ["maintenanceChecks","Prüf- und Wartungsverwaltung","Prüfungen, Wartungen und Mängel verwalten."],
@@ -172,7 +172,7 @@ const managerPermissionDefs = [
   ["equipment","Material & Ausrüstung"],["reports","Auswertungen"],["support","Support"],["chat","Kommunikation"],
   ["awards","Auszeichnungen"],["groups","Dienstgruppen"],["lockers","Spindverwaltung"],
   ["admin.roles","Rechte & Rollen"],["admin.maintenance","Wartungsmodus"],["admin.accounts","Accounts"],
-  ["modules","Module"],["inventory","Material- und Inventarverwaltung"],["training","Ausbildungsverwaltung"],["maintenanceChecks","Prüf- und Wartungsverwaltung"],["achievements","Abzeichen und Leistungsnachweise"],["eventManagement","Veranstaltungsmanagement"],["clothing","Bekleidung"],["lockerInspection","Spindkontrolle"],["pager","Pager"]
+  ["modules","Module"],["tasks","Aufgaben- und Maßnahmenverwaltung"],["inventory","Material- und Inventarverwaltung"],["training","Ausbildungsverwaltung"],["maintenanceChecks","Prüf- und Wartungsverwaltung"],["achievements","Abzeichen und Leistungsnachweise"],["eventManagement","Veranstaltungsmanagement"],["clothing","Bekleidung"],["lockerInspection","Spindkontrolle"],["pager","Pager"]
 ];
 const digitalPermissionDefs = [
   ["profile","Profil"],["members","Mitglieder"],["services","Dienste"],["attendance","Anwesenheit"],["lockers","Spinde"],
@@ -1510,7 +1510,7 @@ function managerModulePermission(view) {
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
     roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",adminHome:"admin.roles",jfInfo:"admin.roles",requiredFields:"admin.roles",moduleSettings:"admin.roles",settings:"dashboard",
-    modulesHome:"modules",inventory:"inventory",training:"training",maintenanceChecks:"maintenanceChecks",achievements:"achievements",eventManagement:"eventManagement",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
+    modulesHome:"modules",tasks:"tasks",inventory:"inventory",training:"training",maintenanceChecks:"maintenanceChecks",achievements:"achievements",eventManagement:"eventManagement",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
   })[view] || "dashboard";
 }
 function canOpenManagerSection(section) {
@@ -1869,12 +1869,12 @@ function renderModule(view) {
   }
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
-  const views = { memberManagement: memberManagementView, memberIntake: memberIntakeView, memberProfile: memberProfileView, guardians: memberGuardiansView, moduleSettings: moduleSettingsView, eventManagement: eventManagementView, inventory: () => window.JF_NEW_MODULES.view("inventory"), training: () => window.JF_NEW_MODULES.view("training"), maintenanceChecks: () => window.JF_NEW_MODULES.view("maintenanceChecks"), achievements: () => window.JF_NEW_MODULES.view("achievements"), pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, adminHome: adminHomeView, moduleSettings: moduleSettingsView, jfInfo: () => adminConfigPlaceholderView("jfInfo"), requiredFields: () => adminConfigPlaceholderView("requiredFields"), settings: settingsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
+  const views = { memberManagement: memberManagementView, memberIntake: memberIntakeView, memberProfile: memberProfileView, guardians: memberGuardiansView, moduleSettings: moduleSettingsView, eventManagement: eventManagementView, tasks: () => window.JF_NEW_MODULES.view("tasks"), inventory: () => window.JF_NEW_MODULES.view("inventory"), training: () => window.JF_NEW_MODULES.view("training"), maintenanceChecks: () => window.JF_NEW_MODULES.view("maintenanceChecks"), achievements: () => window.JF_NEW_MODULES.view("achievements"), pager: () => window.JF_PAGER_MANAGER.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, adminHome: adminHomeView, moduleSettings: moduleSettingsView, jfInfo: () => adminConfigPlaceholderView("jfInfo"), requiredFields: () => adminConfigPlaceholderView("requiredFields"), settings: settingsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
   content.innerHTML = (view === "members" || view === "memberIntake") ? (view === "memberIntake" ? memberIntakeView() : membersView()) : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   wireView();
   if (view === "jfInfo" || view === "requiredFields") wireAdminSettings(view);
   if (view === "moduleSettings") wireModuleSettings();
-  if (["inventory","training","maintenanceChecks","achievements"].includes(view)) window.JF_NEW_MODULES.init(view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
+  if (["tasks","inventory","training","maintenanceChecks","achievements"].includes(view)) window.JF_NEW_MODULES.init(view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
   if (view === "pager") window.JF_PAGER_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, profiles });
   if (view === "lockerInspection") window.JF_LOCKER_INSPECTION.init({ supabase, user: currentUser, role: currentProfile?.role });
   if (view === "clothingReports") wireClothingReports();
