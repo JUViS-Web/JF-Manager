@@ -1506,7 +1506,7 @@ function managerModulePermission(view) {
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",reports:"reports",tickets:"support",supportHome:"support",
     roles:"admin.roles",maintenance:"admin.maintenance",accounts:"admin.accounts",adminHome:"admin.roles",jfInfo:"admin.roles",requiredFields:"admin.roles",moduleSettings:"admin.roles",settings:"dashboard",
-    modulesHome:"modules",tasks:"tasks",inventory:"inventory",training:"training",maintenanceChecks:"maintenanceChecks",achievements:"achievements",eventManagement:"eventManagement",campParticipants:"eventManagement",campAccommodation:"eventManagement",campStaff:"eventManagement",campPacking:"eventManagement",campMeals:"eventManagement",campConsents:"eventManagement",campContacts:"eventManagement",campCosts:"eventManagement",betreuer:"planning",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
+    modulesHome:"modules",tasks:"tasks",inventory:"inventory",training:"training",maintenanceChecks:"maintenanceChecks",achievements:"achievements",competition:"tasks",eventManagement:"eventManagement",campParticipants:"eventManagement",campAccommodation:"eventManagement",campStaff:"eventManagement",campPacking:"eventManagement",campMeals:"eventManagement",campConsents:"eventManagement",campContacts:"eventManagement",campCosts:"eventManagement",betreuer:"planning",clothing:"clothing",clothingReports:"clothing",lockerInspection:"lockers",pager:"pager",chatHome:"chat",polls:"chat",messages:"chat"
   })[view] || "dashboard";
 }
 function canOpenManagerSection(section) {
