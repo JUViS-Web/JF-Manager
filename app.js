@@ -1480,7 +1480,27 @@ const sectionMenuIcons = {
   systemOrganizations: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 16a4.5 4.5 0 0 1 6.5 4"/>',
   systemRequests: '<path d="M3 5h18v14H3z"/><path d="m3 7 9 6 9-6"/>',
   systemReleases: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
-  systemStatus: '<path d="M3 12h4l3-7 4 14 3-7h4"/>'
+  systemStatus: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  // Betreuer- und Mitgliederverwaltung
+  betreuer: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1H3Z"/><path d="M16 11h5M18.5 8.5v5"/>',
+  staffTraining: '<path d="m2 8 10-5 10 5-10 5L2 8Z"/><path d="M6 10v5c3.5 3 8.5 3 12 0v-5M22 8v6"/>',
+  memberManagement: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5M8 17h8"/>',
+  memberIntake: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1H3Z"/><path d="M19 8v6M16 11h6"/>',
+  guardians: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20v-1a7 7 0 0 1 14 0v1H2ZM16 15a5 5 0 0 1 6 5"/>',
+  // Finanzen
+  cashbooks: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 14h4M16 14h1"/>',
+  contributions: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5c-.7-.8-1.8-1.2-3.2-1.2-1.7 0-2.8.8-2.8 2s1.1 1.8 2.8 2.2 2.7 1 2.7 2.2-1.1 2.1-3 2.1c-1.3 0-2.5-.5-3.3-1.4M12 5v14"/>',
+  financeDocuments: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/>',
+  // Wettbewerb und Zeltlager
+  competition: '<path d="M8 4h8v4a4 4 0 0 1-8 0V4Z"/><path d="M8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 12v5M8 21h8M10 17h4"/>',
+  campParticipants: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20a7 7 0 0 1 14 0M16 15a5 5 0 0 1 6 5"/>',
+  campAccommodation: '<path d="M3 20 12 4l9 16H3Z"/><path d="M8 20v-5a4 4 0 0 1 8 0v5"/>',
+  campStaff: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1H3Z"/><path d="m17 11 2 2 3-4"/>',
+  campPacking: '<path d="M7 7V5a5 5 0 0 1 10 0v2M5 7h14l1 14H4L5 7Z"/><path d="M9 11v2M15 11v2"/>',
+  campMeals: '<path d="M4 3v7M7 3v7M4 7h3M5.5 10v11M15 3v18M15 3c4 2 4 7 0 9"/>',
+  campConsents: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h3M9 16l2 2 4-5"/>',
+  campContacts: '<path d="M7 3h10v18H7z"/><path d="M10 6h4M10 17h4"/><path d="m9 11 2 2 4-4"/>',
+  campCosts: '<path d="M4 20V4M4 20h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M17 6h3v3"/>'
 };
 function hasManagerPermission(role, key) {
   if (role === "admin") return true;
