@@ -1500,7 +1500,8 @@ const sectionMenuIcons = {
   campMeals: '<path d="M4 3v7M7 3v7M4 7h3M5.5 10v11M15 3v18M15 3c4 2 4 7 0 9"/>',
   campConsents: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h3M9 16l2 2 4-5"/>',
   campContacts: '<path d="M7 3h10v18H7z"/><path d="M10 6h4M10 17h4"/><path d="m9 11 2 2 4-4"/>',
-  campCosts: '<path d="M4 20V4M4 20h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M17 6h3v3"/>'
+  campCosts: '<path d="M4 20V4M4 20h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M17 6h3v3"/>',
+  moduleSettings: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><path d="M17 13v8M13 17h8"/>'
 };
 function hasManagerPermission(role, key) {
   if (role === "admin") return true;
