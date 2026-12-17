@@ -481,19 +481,57 @@ function serviceEventOptions(selected = "") {
     escapeHtml(formatDate(event.starts_at) + " · " + event.title) + '</option>'
   ).join("");
 }
+function serviceBookStaffOptions(selected = []) {
+  const selectedIds = new Set((selected || []).map(String));
+  const staff = profiles.filter(profile => profile.is_active !== false && ["admin","leader","jf_wart","jf_stellvertreter","betreuer"].includes(profile.role));
+  return staff.map(profile => '<option value="' + profile.id + '" ' + (selectedIds.has(String(profile.id)) ? "selected" : "") + '>' +
+    escapeHtml(profile.display_name || profile.username || "Betreuer") + '</option>').join("");
+}
 function serviceBookEntriesView() {
   const canEdit = canManageServiceBook();
-  const rows = serviceBookEntries.map(entry => [
-    formatDate(entry.events?.starts_at || entry.created_at),
-    escapeHtml(entry.events?.title || "—"),
-    escapeHtml(entry.entry || "—"),
-    ...(canEdit ? ['<button class="secondary-btn" data-edit-service-entry="' + entry.id + '">Bearbeiten</button>'] : [])
-  ]);
-  const editor = canEdit ? '<section class="panel event-create-panel" id="serviceEntryEditor" hidden><div class="panel-header"><h2 id="serviceEntryEditorTitle">Dienstbucheintrag erstellen</h2><button class="secondary-btn" type="button" id="cancelServiceEntry">Schließen</button></div><form id="serviceEntryForm" class="event-form"><input type="hidden" name="id"><label>Dienst<select name="event_id" required>' + serviceEventOptions() + '</select></label><label class="event-form-wide">Eintrag<textarea name="entry" rows="5" maxlength="8000" required placeholder="Was wurde beim Dienst durchgeführt oder besprochen?"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveServiceEntry">Eintrag speichern</button> <span id="serviceEntryMessage" class="stat-note" role="status"></span></div></form></section>' : "";
-  return heading("DIENSTBUCH", "Einträge", "Dienstbezogene Dokumentation erstellen und nachträglich bearbeiten.", canEdit ? '<button class="primary-btn" id="addServiceEntry">＋ Eintrag erstellen</button>' : '') +
-    editor + '<section class="panel"><div class="panel-header"><h2>Dienstbucheinträge</h2><span class="status gray">' + serviceBookEntries.length + ' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>DIENST</th><th>BEZEICHNUNG</th><th>DOKUMENTATION</th>' + (canEdit?'<th>AKTION</th>':'') + '</tr></thead><tbody>' +
-    (rows.length?rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="' + (canEdit?4:3) + '">Noch keine Dienstbucheinträge vorhanden.</td></tr>') +
-    '</tbody></table></div></section>';
+  const rows = serviceBookEntries.map(entry => {
+    const responsible = (entry.responsible_user_ids || []).map(id => profiles.find(p => String(p.id) === String(id))).filter(Boolean)
+      .map(p => p.display_name || p.username).join(", ");
+    return '<tr><td>' + formatDate(entry.events?.starts_at || entry.created_at) + '</td><td><strong>' + escapeHtml(entry.topic || entry.events?.title || "—") +
+      '</strong><small>' + escapeHtml(entry.events?.title || "") + '</small></td><td>' + escapeHtml(entry.entry || "—") +
+      (entry.learning_objectives ? '<small><strong>Lernziele:</strong> ' + escapeHtml(entry.learning_objectives) + '</small>' : '') +
+      (entry.activities ? '<small><strong>Durchführung:</strong> ' + escapeHtml(entry.activities) + '</small>' : '') +
+      (entry.notes ? '<small><strong>Bemerkungen:</strong> ' + escapeHtml(entry.notes) + '</small>' : '') +
+      '</td><td>' + escapeHtml(responsible || "—") + '</td><td class="service-book-actions"><button class="secondary-btn" type="button" data-export-service-entry="' + entry.id + '">PDF</button>' +
+      (canEdit ? ' <button class="secondary-btn" type="button" data-edit-service-entry="' + entry.id + '">Bearbeiten</button>' : '') + '</td></tr>';
+  }).join("");
+  const editor = canEdit ? '<section class="panel event-create-panel" id="serviceEntryEditor" hidden><div class="panel-header"><h2 id="serviceEntryEditorTitle">Dienstbericht erstellen</h2><button class="secondary-btn" type="button" id="cancelServiceEntry">Schließen</button></div>' +
+    '<form id="serviceEntryForm" class="event-form"><input type="hidden" name="id">' +
+    '<label>Dienst<select name="event_id" required>' + serviceEventOptions() + '</select></label>' +
+    '<label>Thema des Dienstes<input name="topic" maxlength="180" placeholder="z. B. Fahrzeugkunde und Gerätekunde"></label>' +
+    '<label class="event-form-wide">Dienstthema und Inhalte<textarea name="entry" rows="4" maxlength="8000" required placeholder="Behandelte Themen, Inhalte und Schwerpunkte …"></textarea></label>' +
+    '<label class="event-form-wide">Lernziele<textarea name="learning_objectives" rows="3" maxlength="4000" placeholder="Was sollten die Mitglieder lernen oder können?"></textarea></label>' +
+    '<label class="event-form-wide">Durchgeführte Übungen und Aktivitäten<textarea name="activities" rows="3" maxlength="4000" placeholder="Übungen, Stationen und praktische Tätigkeiten …"></textarea></label>' +
+    '<label class="event-form-wide">Betreuer und verantwortliche Ausbilder<select name="responsible_user_ids" multiple size="5">' + serviceBookStaffOptions() + '</select><small>Mehrere Personen mit Strg (Windows) bzw. Cmd (Mac) auswählen.</small></label>' +
+    '<label class="event-form-wide">Bemerkungen und besondere Vorkommnisse<textarea name="notes" rows="3" maxlength="4000"></textarea></label>' +
+    '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveServiceEntry">Dienstbericht speichern</button> <span id="serviceEntryMessage" class="stat-note" role="status"></span></div></form></section>' : "";
+  return heading("DIENSTBUCH", "Digitales Dienstbuch", "Dienstinhalte, Lernziele, verantwortliche Ausbilder und Dienstberichte dokumentieren.", canEdit ? '<button class="primary-btn" id="addServiceEntry">＋ Dienstbericht erstellen</button>' : '') +
+    editor + '<section class="panel"><div class="panel-header"><h2>Dienstberichte</h2><span class="status gray">' + serviceBookEntries.length + ' Einträge</span></div><div class="table-wrap"><table><thead><tr><th>DATUM</th><th>DIENST / THEMA</th><th>INHALTE</th><th>VERANTWORTLICHE</th><th>AKTION</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="5">Noch keine Dienstberichte vorhanden.</td></tr>') + '</tbody></table></div></section>';
+}
+function exportServiceBookPdf(entryId) {
+  const entry = serviceBookEntries.find(item => String(item.id) === String(entryId));
+  if (!entry) return;
+  const event = allEvents.find(item => String(item.id) === String(entry.event_id)) || entry.events || {};
+  const responsible = (entry.responsible_user_ids || []).map(id => profiles.find(p => String(p.id) === String(id)))
+    .filter(Boolean).map(p => p.display_name || p.username).join(", ");
+  const present = attendanceRows.filter(row => String(row.event_id) === String(entry.event_id) && ["present","late"].includes(row.status))
+    .map(row => [row.members?.first_name, row.members?.last_name].filter(Boolean).join(" ")).filter(Boolean);
+  const esc = value => escapeHtml(String(value || "—")).replace(/\n/g, "<br>");
+  const popup = window.open("", "_blank");
+  if (!popup) { window.alert("Der PDF-Export wurde vom Browser blockiert. Bitte Pop-ups für JF Manager erlauben."); return; }
+  const section = (label, value) => value ? '<section><h2>' + label + '</h2><p>' + esc(value) + '</p></section>' : "";
+  popup.document.open();
+  popup.document.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Dienstbericht – ' + escapeHtml(entry.topic || event.title || "Dienst") + '</title><style>body{font:14px Arial,sans-serif;color:#1f2937;max-width:850px;margin:36px auto;padding:0 28px}header{border-bottom:3px solid #315d91;padding-bottom:16px;margin-bottom:24px}h1{font-size:25px;margin:0 0 8px}h2{font-size:15px;color:#315d91;border-bottom:1px solid #d5deea;padding-bottom:5px}p{line-height:1.6;white-space:normal}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}.meta div{background:#f3f6fa;padding:10px}.meta strong{display:block;font-size:11px;color:#64748b;margin-bottom:4px}section{margin:22px 0}.foot{margin-top:42px;border-top:1px solid #cbd5e1;padding-top:12px;color:#64748b;font-size:11px}@media print{body{margin:0 auto;padding:0 10mm}button{display:none}}</style></head><body><header><h1>Dienstbericht – Jugendfeuerwehr</h1><div>' + escapeHtml(entry.topic || event.title || "Dienst") + '</div></header>' +
+    '<div class="meta"><div><strong>DATUM</strong>' + escapeHtml(formatDate(event.starts_at || entry.created_at)) + '</div><div><strong>DIENST</strong>' + escapeHtml(event.title || "—") + '</div><div><strong>VERANTWORTLICHE</strong>' + escapeHtml(responsible || "—") + '</div><div><strong>TEILNEHMENDE</strong>' + present.length + ' anwesend / verspätet</div></div>' +
+    section("Dienstthemen und Inhalte", entry.entry) + section("Lernziele", entry.learning_objectives) + section("Durchgeführte Übungen und Aktivitäten", entry.activities) + section("Bemerkungen und besondere Vorkommnisse", entry.notes) +
+    (present.length ? section("Anwesende Mitglieder", present.join(", ")) : "") + '<div class="foot">Erstellt mit JF Manager · ' + escapeHtml(new Date().toLocaleString("de-DE")) + '</div><script>window.addEventListener("load",()=>window.print());<\/script></body></html>');
+  popup.document.close();
 }
 function attendanceStatusButtons(memberId, selectedStatus = "") {
   const choices = [["present","Anwesend"],["late","Verspätet"],["absent","Abwesend"],["excused","Entschuldigt"]];
@@ -2208,18 +2246,21 @@ function wireServiceBook(view) {
   const cancelEntry=document.getElementById("cancelServiceEntry");if(cancelEntry&&entryPanel)cancelEntry.addEventListener("click",()=>entryPanel.hidden=true);
   if(entryForm)entryForm.addEventListener("submit",async e=>{
     e.preventDefault();const f=new FormData(entryForm),id=f.get("id"),msg=document.getElementById("serviceEntryMessage"),button=document.getElementById("saveServiceEntry");
-    const payload={event_id:f.get("event_id"),entry:String(f.get("entry")||"").trim(),updated_at:new Date().toISOString()};
+    const payload={event_id:f.get("event_id"),topic:String(f.get("topic")||"").trim()||null,entry:String(f.get("entry")||"").trim(),learning_objectives:String(f.get("learning_objectives")||"").trim()||null,activities:String(f.get("activities")||"").trim()||null,responsible_user_ids:f.getAll("responsible_user_ids"),notes:String(f.get("notes")||"").trim()||null,updated_at:new Date().toISOString()};
     if(!id)payload.created_by=activeUserId;
-    button.disabled=true;msg.textContent="Eintrag wird gespeichert …";
+    button.disabled=true;msg.textContent="Dienstbericht wird gespeichert …";
     const {error}=id?await supabase.from("service_book_entries").update(payload).eq("id",id):await supabase.from("service_book_entries").insert(payload);
     if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;button.disabled=false;return;}
     await loadData();renderModule("serviceBookEntries");
   });
   content.querySelectorAll("[data-edit-service-entry]").forEach(button=>button.addEventListener("click",()=>{
     const row=serviceBookEntries.find(item=>item.id===button.dataset.editServiceEntry);if(!row||!entryForm||!entryPanel)return;
-    setFormValues(entryForm,{id:row.id,event_id:row.event_id,entry:row.entry});
-    document.getElementById("serviceEntryEditorTitle").textContent="Dienstbucheintrag bearbeiten";entryPanel.hidden=false;entryPanel.scrollIntoView({behavior:"smooth",block:"start"});
+    setFormValues(entryForm,{id:row.id,event_id:row.event_id,topic:row.topic||"",entry:row.entry,learning_objectives:row.learning_objectives||"",activities:row.activities||"",notes:row.notes||""});
+    const assigned=new Set((row.responsible_user_ids||[]).map(String));
+    [...entryForm.elements.responsible_user_ids.options].forEach(option=>option.selected=assigned.has(String(option.value)));
+    document.getElementById("serviceEntryEditorTitle").textContent="Dienstbericht bearbeiten";entryPanel.hidden=false;entryPanel.scrollIntoView({behavior:"smooth",block:"start"});
   }));
+  content.querySelectorAll("[data-export-service-entry]").forEach(button=>button.addEventListener("click",()=>exportServiceBookPdf(button.dataset.exportServiceEntry)));
   const excuseAllButton=document.getElementById("excuseAllAbsences");
   if(excuseAllButton)excuseAllButton.addEventListener("click",async()=>{
     const count=attendanceRows.filter(row=>row.status==="absent").length;
@@ -2422,7 +2463,7 @@ async function loadData() {
     supabase.from("lockers").select("id,locker_number,qr_code,notes,is_active").order("locker_number"),
     supabase.from("exercises").select("id,title,notes,planned_date,service_year_id").order("planned_date", { ascending: false }),
     supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").order("starts_at", { ascending: false }).limit(500),
-    supabase.from("service_book_entries").select("id,event_id,entry,created_at,updated_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(500),
+    supabase.from("service_book_entries").select("id,event_id,topic,entry,learning_objectives,activities,responsible_user_ids,notes,created_at,updated_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(500),
     supabase.from("service_book_member_notes").select("id,event_id,member_id,note,sentiment,created_by,updated_by,created_at,updated_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(500),
     supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
     supabase.from("clothing_movements").select("id,clothing_item,action,previous_locker_number,new_locker_number,performed_by_label,created_at").order("created_at", { ascending: false }).limit(100),
