@@ -39,7 +39,7 @@ async function wireRowActions(key){
  host.querySelectorAll("[data-delete-row]").forEach(b=>b.addEventListener("click",()=>deleteRow(key,b.dataset.deleteRow)));
 }
 async function deleteRow(key,id){
- if(!window.confirm("Möchtest du diesen Eintrag wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden."))return;
+ if(!await window.jfConfirm("Möchtest du diesen Eintrag wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",{title:"Eintrag löschen",confirmLabel:"Löschen",danger:true}))return;
  try{const {error}=await db.from(moduleTables[key]).delete().eq("id",id);if(error)throw error;await moduleLoaders[key]();}
  catch(error){window.alert("Löschen fehlgeschlagen: "+(error.message||"Unbekannter Fehler"));}
 }
