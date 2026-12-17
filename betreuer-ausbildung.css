@@ -1,1 +1,15 @@
 .jf-training-plan{display:grid;gap:16px;min-width:0}.jf-training-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.jf-training-stat{display:flex;flex-direction:column;gap:4px;padding:13px 15px;border:1px solid var(--line,#d5dee8);border-radius:8px;background:var(--surface,#f6f8fb)}.jf-training-stat strong{font-size:23px;color:var(--ink,#203b58)}.jf-training-stat span,.jf-training-sub,.jf-training-cell,.jf-training-plan small{font-size:11px;color:var(--muted,#718096);line-height:1.45}.jf-training-cell{max-width:330px;white-space:pre-line}.jf-training-progress{width:100px;height:7px;margin:5px 0;border-radius:10px;background:var(--line,#d5dee8);overflow:hidden}.jf-training-progress span{display:block;height:100%;background:#347fc6;border-radius:10px}.jf-training-progress-list{max-width:100%;overflow:auto}.jf-training-add-progress{display:flex;justify-content:flex-end;margin-top:14px}.jf-training-add-progress button{min-height:36px}body.jf-theme-dark .jf-training-stat{background:#26374c;border-color:#465a72}body.jf-theme-dark .jf-training-stat strong{color:#e6edf7}@media(max-width:700px){.jf-training-summary{grid-template-columns:1fr}.jf-training-cell{max-width:240px}}
+.jf-training-plan{color:var(--ink,#26384d)}
+.jf-training-plan .jf-module-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:4px 2px 15px;border-bottom:1px solid var(--line,#c8d2df)}
+.jf-training-plan .jf-module-heading{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.jf-training-plan .jf-module-heading h2{margin:4px 0;color:var(--ink,#203b58);font-size:24px}
+.jf-training-plan .jf-module-heading .stat-note{margin:0;color:var(--muted,#718096);font-size:12px;line-height:1.5}
+.jf-training-plan .jf-module-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border:1px solid var(--line,#c8d2df);border-radius:8px;background:var(--surface,#f5f8fc);color:#29486b;font-size:20px}
+.jf-training-plan .jf-module-create{min-height:40px}
+.jf-training-plan .jf-training-stat{border-radius:7px}
+.jf-training-plan .jf-module-table-wrap{border-radius:8px}
+.jf-training-plan .jf-data-table{min-width:980px}
+.jf-training-plan .jf-module-message{padding-top:4px}
+.jf-training-plan .jf-module-dialog{z-index:10020}
+.jf-training-plan .jf-module-dialog-body{background:var(--panel,#fff)}
+@media(max-width:700px){.jf-training-plan .jf-module-header{display:grid}.jf-training-plan .jf-module-create{width:100%}.jf-training-plan .jf-module-heading h2{font-size:21px}.jf-training-plan .jf-training-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.jf-training-plan .jf-training-stat{padding:10px}.jf-training-plan .jf-training-stat strong{font-size:19px}.jf-training-plan .jf-training-stat span{font-size:10px}}
