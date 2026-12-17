@@ -1923,6 +1923,15 @@ function render(view = "dashboard") {
   if (view === "support") loadSupportTickets();
   if (view === "chat") { window.JUVIS_MESSENGER_UI?.init({ getSupabase: () => supabase, getUser: () => ({ id: activeUserId }), getRole: () => currentProfile?.role }); window.JUVIS_MESSENGER_UI?.load(); }
 }
+async function publishServicePlanNotice(title, body) {
+  const target_roles=["admin","leader","jf_wart","jf_stellvertreter","betreuer","jugendsprecher","stv_jugendsprecher","member","erziehungsberechtigte","sonstige_funktion"];
+  const {error}=await supabase.from("messages").insert({
+    title,body,target_roles,sender_id:activeUserId,
+    sender_name:currentProfile?.display_name||currentProfile?.username||"JF Manager",
+    sender_role:currentProfile?.role||""
+  });
+  return error;
+}
 function wireCalendar() {
   const prev=document.querySelector("#calendarPrev"),next=document.querySelector("#calendarNext");
   const today=document.querySelector("#calendarToday"),open=document.querySelector("#toggleEventForm");
@@ -1960,8 +1969,12 @@ function wireCalendar() {
       const result=await supabase.from("events").insert(rows);error=result.error;
     }
     if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;btn.disabled=false;return;}
+    const actionLabel=editId?"Terminänderung":"Neue Dienstplanung";
+    const dateLabel=dates.length>1?formatDate(dates[0].toISOString())+" bis "+formatDate(dates[dates.length-1].toISOString()):formatDate(baseStart.toISOString());
+    const noticeError=await publishServicePlanNotice(actionLabel+": "+String(f.get("title")).trim(),(editId?"Ein Diensttermin wurde geändert.":"Es wurde ein neuer Dienstplantermin angelegt.")+"\\n\\nDienst: "+String(f.get("title")).trim()+"\\nZeitraum: "+dateLabel+"\\nBeginn: "+String(start)+(end?" bis "+String(end):"")+"\\nOrt: "+(String(f.get("location")||"").trim()||"—")+"\\n\\nBitte den aktuellen Dienstplan im JF Manager beachten.");
     delete form.dataset.editId;
     await loadData();renderModule("planning");
+    if(noticeError)showAppDialog("Der Dienst wurde gespeichert, aber die automatische Bekanntgabe konnte nicht veröffentlicht werden: "+noticeError.message,{title:"Bekanntgabe fehlgeschlagen"});
   });
 }
 function exportAnnualCalendarIcs(){
