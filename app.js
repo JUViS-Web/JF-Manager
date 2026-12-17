@@ -1411,14 +1411,6 @@ const zeltlagerSections = {
   campContacts: ["Notfallkontakte","Erreichbarkeiten und wichtige Notfallinformationen hinterlegen.","Kontaktpersonen und Erreichbarkeit"],
   campCosts: ["Kostenübersicht","Teilnahmebeiträge, Ausgaben und Zahlstatus überblicken.","Kostenpositionen, Beiträge und Zahlstatus"]
 };
-function zeltlagerSubmodulesView(key) {
-  const item = zeltlagerSections[key];
-  if (!item) return eventManagementView();
-  return heading("JF MANAGER · ZELTLAGER", item[0], item[1]) +
-    '<section class="panel"><div class="panel-header"><div><h2>' + item[0] + '</h2><p class="stat-note">' + item[2] + '</p></div></div>' +
-    '<div class="empty-note">Dieser Bereich ist in der Navigation vorbereitet. Die Datenerfassung und Speicherung wird im nächsten Umsetzungsschritt ergänzt.</div></section>';
-}
-
 function eventManagementView() { return '<div id="zeltlagerMount"></div>'; }
 function zeltlagerSubmodulesView(key) { return '<div id="zeltlagerMount"></div>'; }
 
