@@ -1925,12 +1925,14 @@ function render(view = "dashboard") {
 }
 async function publishServicePlanNotice(title, body) {
   const target_roles=["admin","leader","jf_wart","jf_stellvertreter","betreuer","jugendsprecher","stv_jugendsprecher","member","erziehungsberechtigte","sonstige_funktion"];
-  const {error}=await supabase.from("messages").insert({
-    title,body,target_roles,sender_id:activeUserId,
-    sender_name:currentProfile?.display_name||currentProfile?.username||"JF Manager",
-    sender_role:currentProfile?.role||""
-  });
-  return error;
+  try {
+    const {error}=await supabase.from("messages").insert({
+      title,body,target_roles,sender_id:activeUserId,
+      sender_name:currentProfile?.display_name||currentProfile?.username||"JF Manager",
+      sender_role:currentProfile?.role||""
+    });
+    return error;
+  } catch(error) { return error; }
 }
 function wireCalendar() {
   const prev=document.querySelector("#calendarPrev"),next=document.querySelector("#calendarNext");
@@ -1954,7 +1956,7 @@ function wireCalendar() {
       const year=baseStart.getFullYear(),last=new Date(year,11,31);
       const step=repeat==="weekly"?7:repeat==="biweekly"?14:0;
       if(step){for(let d=new Date(baseStart);;){d.setDate(d.getDate()+step);if(d>last)break;dates.push(new Date(d));}}
-      else {for(let n=1;n<12;n++){const d=new Date(year,baseStart.getMonth()+n,baseStart.getDate());if(d.getFullYear()===year)dates.push(d);}}
+      else {for(let n=1;n<12;n++){const targetMonth=baseStart.getMonth()+n,lastDay=new Date(year,targetMonth+1,0).getDate();const d=new Date(year,targetMonth,Math.min(baseStart.getDate(),lastDay));if(d.getFullYear()===year)dates.push(d);}}
     }
     btn.disabled=true;msg.textContent=editId?"Dienst wird gespeichert …":dates.length>1?dates.length+" Termine werden angelegt …":"Dienst wird gespeichert …";
     const payloadFor=d=>{
