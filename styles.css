@@ -805,3 +805,11 @@ body.jf-theme-dark #serviceEntryForm input,body.jf-theme-dark #serviceEntryForm 
 .camp-backline{margin-top:10px}
 .camp-feedback{margin:8px 0 0;color:#a52d35;font-size:12px}
 @media(max-width:600px){.camp-module-grid{grid-template-columns:1fr;padding:9px}.camp-module-card{padding:12px}.camp-form-grid{grid-template-columns:1fr}.camp-field-wide{grid-column:auto}.camp-form-actions{flex-direction:column-reverse}.camp-form-actions button{width:100%}.camp-row-actions{justify-content:flex-start}.camp-record-table{min-width:620px}}
+
+
+/* Parent event registration management */
+.camp-registration-tools{margin-bottom:14px}
+.camp-link-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.camp-link-row input{flex:1;min-width:0;padding:10px;border:1px solid #bdc9d7;border-radius:4px;background:#f7f9fc;color:#243b59}
+.camp-registration-tools .camp-feedback{overflow-wrap:anywhere}
+@media(max-width:600px){.camp-link-row{flex-direction:column;align-items:stretch}.camp-link-row button{width:100%}}
