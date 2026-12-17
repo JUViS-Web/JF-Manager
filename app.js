@@ -1968,7 +1968,7 @@ function exportAnnualCalendarIcs(){
   const year=calendarDate.getFullYear();
   const events=allEvents.filter(e=>new Date(e.starts_at).getFullYear()===year&&!e.cancelled_at).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
   const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
-  const esc=v=>String(v||"").replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/,/g,"\\\\,").replace(/;/g,"\\\\;");
+  const esc=v=>String(v||"").replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/,/g,"\\,").replace(/;/g,"\\;");
   const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//JF Manager//Jahresdienstplan//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
   events.forEach(e=>{lines.push("BEGIN:VEVENT","UID:"+esc(e.id)+"@jf-manager","DTSTAMP:"+stamp(new Date()),"DTSTART:"+stamp(e.starts_at));if(e.ends_at)lines.push("DTEND:"+stamp(e.ends_at));lines.push("SUMMARY:"+esc(e.title),"DESCRIPTION:"+esc(e.description),"LOCATION:"+esc(e.location),"END:VEVENT");});
   lines.push("END:VCALENDAR");
