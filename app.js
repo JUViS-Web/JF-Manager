@@ -1875,7 +1875,6 @@ function renderModule(view) {
   if (view === "jfInfo" || view === "requiredFields") wireAdminSettings(view);
   if (view === "moduleSettings") wireModuleSettings();
   if (["cashbooks","contributions","financeDocuments"].includes(view)) window.JF_FINANCE.init(view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
-  if (["cashbooks","contributions","financeDocuments"].includes(view)) window.JF_FINANCE.init(view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
   if (view === "competition") window.JF_COMPETITION_MANAGER.init({ supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
   if (["tasks","inventory","training","maintenanceChecks","achievements"].includes(view)) window.JF_NEW_MODULES.init(view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId, canCreate: hasManagerActionPermission(currentProfile?.role,"tasks","verwalten",["admin","jf_wart","jf_stellvertreter"]), canEdit: hasManagerActionPermission(currentProfile?.role,"tasks","bearbeiten",["admin","leader","jf_wart","jf_stellvertreter","betreuer"]), canDelete: hasManagerActionPermission(currentProfile?.role,"tasks","löschen",["admin","jf_wart","jf_stellvertreter"]) });
   if (view === "betreuer") window.JF_STAFF_PLANNER.init({ supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId });
