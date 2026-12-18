@@ -3,6 +3,7 @@ importScripts("./precache-manifest.js");
 const MANIFEST = self.JF_PRECACHE_MANIFEST || { version: "jf-manager-shell-fallback", assets: ["./", "./index.html", "./offline.html"] };
 const CACHE_NAME = MANIFEST.version;
 const CACHE_PREFIX = "jf-manager-";
+const CDN_CACHE = "jf-manager-cdn-v1";
 const OFFLINE_URL = new URL("./offline.html", self.location.href).toString();
 const PRECACHE_URLS = [...new Set(MANIFEST.assets.map(path => new URL(path, self.location.href).toString()))];
 
@@ -18,7 +19,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME && key !== CDN_CACHE).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -28,8 +29,22 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  // Never cache Supabase/API traffic, authentication responses, or third-party resources.
-  if (url.origin !== self.location.origin) return;
+
+  // Cache only static files from the explicitly used jsDelivr CDN. API traffic is never cached.
+  if (url.origin !== self.location.origin) {
+    if (url.hostname !== "cdn.jsdelivr.net") return;
+    event.respondWith((async () => {
+      const cache = await caches.open(CDN_CACHE);
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type !== "opaque") await cache.put(request, response.clone());
+        return response;
+      } catch {
+        return (await cache.match(request)) || new Response("Offline: CDN-Datei wurde noch nicht geladen.", { status: 503, statusText: "Offline" });
+      }
+    })());
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
@@ -50,7 +65,7 @@ self.addEventListener("fetch", event => {
 
   // Static same-origin assets use cache-first. The manifest guarantees that all
   // shipped local modules and styles are available after a successful install.
-  if (PRECACHE_URLS.includes(url.toString()) || /\\.(?:html|js|css|webmanifest|png|svg|jpe?g|webp|ico|woff2?)$/i.test(url.pathname)) {
+  if (PRECACHE_URLS.includes(url.toString()) || /\.(?:html|js|css|webmanifest|png|svg|jpe?g|webp|ico|woff2?)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       const cached = await cache.match(request, { ignoreSearch: true });
