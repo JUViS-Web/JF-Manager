@@ -201,6 +201,7 @@ let calendarCompetitions = [];
 let calendarTasks = [];
 let calendarTrainingPlans = [];
 let calendarLastRefreshAt = 0;
+let calendarAutoRefreshStarted = false;
 let supportTickets = [];
 let activeSupportTicket = null;
 let activeMaintenancePeriod = null;
@@ -435,8 +436,8 @@ function membersView() {
     '</select><select class="filter-select" id="statusFilter"><option value="">Alle Status</option><option value="active">Aktiv</option><option value="left">Ausgeschieden</option></select></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>FUNKTION</th><th>ALTER</th><th>STATUS</th><th>BEITRITT</th>' + (canEdit ? '<th>AKTION</th>' : '') + '</tr></thead><tbody id="memberTable">' +
     memberRows(members, canEdit) + '</tbody></table></div><div class="stat-note" style="margin:10px">Live-Daten aus public.members · Bearbeitung gemäß JF Digital-Rollenrechten</div></section>';
 }
-async function refreshCentralCalendarSources() {
-  if(Date.now()-calendarLastRefreshAt<30000)return;
+async function refreshCentralCalendarSources(force=false) {
+  if(!force && Date.now()-calendarLastRefreshAt<30000)return;
   calendarLastRefreshAt=Date.now();
   const [eventResult,competitionResult,taskResult,trainingResult]=await Promise.all([
     supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").order("starts_at",{ascending:false}).limit(1000),
@@ -450,6 +451,12 @@ async function refreshCentralCalendarSources() {
   calendarTasks=taskResult.error?[]:(taskResult.data||[]);
   calendarTrainingPlans=trainingResult.error?[]:(trainingResult.data||[]);
   if(currentModule==="planning")renderModule("planning");
+}
+function startCentralCalendarAutoRefresh() {
+  if(calendarAutoRefreshStarted)return;
+  calendarAutoRefreshStarted=true;
+  window.setInterval(()=>{if(currentModule==="planning" && document.visibilityState==="visible")void refreshCentralCalendarSources(true);},60000);
+  window.addEventListener("focus",()=>{if(currentModule==="planning")void refreshCentralCalendarSources(true);});
 }
 function planningView() {
   const d = calendarDate;
@@ -1936,7 +1943,7 @@ function renderModule(view) {
   if (view === "chatHome") { window.JUVIS_MESSENGER_UI?.init({ getSupabase: () => supabase, getUser: () => ({ id: activeUserId }), getRole: () => currentProfile?.role }); window.JUVIS_MESSENGER_UI?.load(); }
   if (["serviceBookEntries","serviceBookAttendance","serviceBookAbsences","serviceBookMemberEntries"].includes(view)) wireServiceBook(view);
   wireCalendar();
-  if(view==="planning")void refreshCentralCalendarSources();
+  if(view==="planning"){startCentralCalendarAutoRefresh();void refreshCentralCalendarSources();}
   const toggle = document.querySelector("#toggleMaintenance");
   if (toggle) toggle.addEventListener("click", async () => {
     toggle.disabled = true;
@@ -2004,7 +2011,7 @@ function wireCalendar() {
   document.querySelectorAll("[data-calendar-view]").forEach(button=>button.addEventListener("click",()=>{calendarViewMode=button.dataset.calendarView;renderModule("planning");}));
   document.querySelectorAll("[data-calendar-filter]").forEach(input=>input.addEventListener("change",()=>{
     const checked=[...document.querySelectorAll("[data-calendar-filter]:checked")].map(x=>x.dataset.calendarFilter);
-    calendarTypeFilters=checked.length===Object.keys({service:1,event:1,competition:1,birthday:1,task:1,training:1,deadline:1}).length?[]:checked;
+    calendarTypeFilters=checked.length===7?[]:(checked.length?checked:["__none__"]);
     renderModule("planning");
   }));
   document.querySelectorAll("[data-calendar-date]").forEach(button=>button.addEventListener("click",()=>{
