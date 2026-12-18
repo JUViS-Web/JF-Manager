@@ -72,11 +72,11 @@ CREATE POLICY jf_generated_document_members_tenant_boundary ON public.jf_generat
     organization_id = (SELECT private.current_organization_id())
     AND EXISTS (
       SELECT 1 FROM public.jf_generated_documents d
-      WHERE d.id = document_id AND d.organization_id = organization_id
+      WHERE d.id = document_id AND d.organization_id = jf_generated_document_members.organization_id
     )
     AND EXISTS (
       SELECT 1 FROM public.members m
-      WHERE m.id = member_id AND m.organization_id = organization_id
+      WHERE m.id = member_id AND m.organization_id = jf_generated_document_members.organization_id
     )
   );
 
