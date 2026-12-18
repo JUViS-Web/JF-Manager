@@ -200,6 +200,7 @@ let calendarDisplayEvents = [];
 let calendarCompetitions = [];
 let calendarTasks = [];
 let calendarTrainingPlans = [];
+let calendarLastRefreshAt = 0;
 let supportTickets = [];
 let activeSupportTicket = null;
 let activeMaintenancePeriod = null;
@@ -433,6 +434,22 @@ function membersView() {
     [...new Set(members.map(m => m.known_position).filter(Boolean))].sort().map(position => '<option value="' + escapeHtml(position) + '">' + escapeHtml(position) + '</option>').join("") +
     '</select><select class="filter-select" id="statusFilter"><option value="">Alle Status</option><option value="active">Aktiv</option><option value="left">Ausgeschieden</option></select></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>FUNKTION</th><th>ALTER</th><th>STATUS</th><th>BEITRITT</th>' + (canEdit ? '<th>AKTION</th>' : '') + '</tr></thead><tbody id="memberTable">' +
     memberRows(members, canEdit) + '</tbody></table></div><div class="stat-note" style="margin:10px">Live-Daten aus public.members · Bearbeitung gemäß JF Digital-Rollenrechten</div></section>';
+}
+async function refreshCentralCalendarSources() {
+  if(Date.now()-calendarLastRefreshAt<30000)return;
+  calendarLastRefreshAt=Date.now();
+  const [eventResult,competitionResult,taskResult,trainingResult]=await Promise.all([
+    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").order("starts_at",{ascending:false}).limit(1000),
+    supabase.from("jf_competitions").select("id,title,competition_date,location,notes,status").order("competition_date",{ascending:true}).limit(1000),
+    supabase.from("jf_tasks").select("id,title,description,status,due_date").order("due_date",{ascending:true}).limit(1000),
+    supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500)
+  ]);
+  if(eventResult.error)return;
+  allEvents=eventResult.data||[];
+  calendarCompetitions=competitionResult.error?[]:(competitionResult.data||[]);
+  calendarTasks=taskResult.error?[]:(taskResult.data||[]);
+  calendarTrainingPlans=trainingResult.error?[]:(trainingResult.data||[]);
+  if(currentModule==="planning")renderModule("planning");
 }
 function planningView() {
   const d = calendarDate;
@@ -1919,6 +1936,7 @@ function renderModule(view) {
   if (view === "chatHome") { window.JUVIS_MESSENGER_UI?.init({ getSupabase: () => supabase, getUser: () => ({ id: activeUserId }), getRole: () => currentProfile?.role }); window.JUVIS_MESSENGER_UI?.load(); }
   if (["serviceBookEntries","serviceBookAttendance","serviceBookAbsences","serviceBookMemberEntries"].includes(view)) wireServiceBook(view);
   wireCalendar();
+  if(view==="planning")void refreshCentralCalendarSources();
   const toggle = document.querySelector("#toggleMaintenance");
   if (toggle) toggle.addEventListener("click", async () => {
     toggle.disabled = true;
