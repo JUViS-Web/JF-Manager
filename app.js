@@ -451,6 +451,7 @@ function planningView() {
       '<label>Datum<input name="date" type="date" required value="'+year+'-'+String(month+1).padStart(2,'0')+'-01"></label>'+
       '<label>Beginn<input name="start" type="time" required value="18:00"></label><label>Ende<input name="end" type="time"></label>'+
       '<label>Ort<input name="location" maxlength="160" placeholder="Feuerwehrhaus"></label>'+
+      '<label>Terminart<select name="calendar_category"><option value="service">Jugendfeuerwehrdienst</option><option value="event">Veranstaltung / Sondertermin</option></select></label>'+
       '<label>Wiederholung<select name="repeat"><option value="none">Einmaliger Termin</option><option value="weekly">Wöchentlich bis Jahresende</option><option value="biweekly">Alle zwei Wochen bis Jahresende</option><option value="monthly">Monatlich bis Jahresende</option></select></label>'+
       '<label class="event-form-wide">Beschreibung<textarea name="description" rows="3" maxlength="4000" placeholder="Weitere Informationen zum Termin"></textarea></label>'+
       '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveEventButton">Termin speichern</button> <span id="eventFormMessage" class="stat-note" role="status"></span></div></form></section>':'');
@@ -2021,7 +2022,7 @@ function wireCalendar() {
     const payloadFor=d=>{
       const starts_at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),baseStart.getHours(),baseStart.getMinutes()).toISOString();
       const ends_at=baseEnd?new Date(d.getFullYear(),d.getMonth(),d.getDate(),baseEnd.getHours(),baseEnd.getMinutes()).toISOString():null;
-      return {title:String(f.get("title")).trim(),starts_at,ends_at,location:String(f.get("location")||"").trim()||null,description:String(f.get("description")||"").trim()||null};
+      return {title:String(f.get("title")).trim(),calendar_category:String(f.get("calendar_category")||"service"),starts_at,ends_at,location:String(f.get("location")||"").trim()||null,description:String(f.get("description")||"").trim()||null};
     };
     let error=null;
     if(editId){const result=await supabase.from("events").update(payloadFor(baseStart)).eq("id",editId);error=result.error;}
@@ -2565,7 +2566,7 @@ async function loadData() {
   const now = new Date().toISOString();
   const results = await Promise.all([
     supabase.from("members").select("id,first_name,last_name,email,birth_date,join_date,leave_date,known_position,locker_number,phone,notes,auth_user_id").order("last_name", { ascending: true }),
-    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").gte("starts_at", now).is("cancelled_at", null).order("starts_at", { ascending: true }).limit(8),
+    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").gte("starts_at", now).is("cancelled_at", null).order("starts_at", { ascending: true }).limit(8),
     supabase.from("attendance").select("id", { count: "exact", head: true }),
     supabase.from("events").select("id", { count: "exact", head: true }).gte("starts_at", now).is("cancelled_at", null),
     supabase.from("attendance").select("id,event_id,member_id,status,notes,late_minutes,excuse_reason,excused_by,excused_at,created_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(1000),
@@ -2574,7 +2575,7 @@ async function loadData() {
     supabase.from("service_group_members").select("id,group_id,member_id,members(first_name,last_name)"),
     supabase.from("lockers").select("id,locker_number,qr_code,notes,is_active").order("locker_number"),
     supabase.from("exercises").select("id,title,notes,planned_date,service_year_id").order("planned_date", { ascending: false }),
-    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").order("starts_at", { ascending: false }).limit(500),
+    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").order("starts_at", { ascending: false }).limit(500),
     supabase.from("service_book_entries").select("id,event_id,topic,entry,learning_objectives,activities,responsible_user_ids,notes,created_at,updated_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(500),
     supabase.from("service_book_member_notes").select("id,event_id,member_id,note,sentiment,created_by,updated_by,created_at,updated_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(500),
     supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
@@ -2620,7 +2621,7 @@ async function loadData() {
   allEvents = aer.error ? [] : (aer.data || []);
   if (!aer.error && allEvents.length === 500) {
     for (let offset = 500; ; offset += 500) {
-      const page = await supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").order("starts_at", { ascending: false }).range(offset, offset + 499);
+      const page = await supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").order("starts_at", { ascending: false }).range(offset, offset + 499);
       if (page.error || !page.data?.length) break;
       allEvents.push(...page.data);
       if (page.data.length < 500) break;
