@@ -74,3 +74,15 @@ Die Tabellen `jf_platform_organizations`, `jf_platform_organization_routes`, `jf
 - Der Systeminhaber verwaltet Organisations-Metadaten zentral, besitzt aber keine Mitgliedschaft in anderen Jugendfeuerwehren und erhält dadurch keinen Zugriff auf deren Betriebsdaten.
 
 Die Freischaltung weiterer Jugendfeuerwehren erfolgt über die Einrichtung eines ersten Administrators. Dieser erhält eine eigene Mitgliedschaft, einen eigenen PIN-Zugang, eigene Einstellungen und kopierte Standardberechtigungen. Die Organisation wird erst danach auf aktiv gesetzt.
+
+
+## Offline-Fähigkeit (PWA)
+
+- Die lokale App-Oberfläche wird über einen generierten Precache-Manifest-Eintrag vollständig vorgeladen. Neue lokale HTML-, JavaScript-, CSS-, Webmanifest-, Bild- und Font-Dateien werden durch `scripts/generate-precache-manifest.mjs` automatisch erkannt.
+- GitHub Actions aktualisiert `precache-manifest.js` nach Änderungen auf `main`. Der Service Worker installiert eine neue Version nur, wenn alle gelisteten Dateien erfolgreich zwischengespeichert wurden.
+- Statische Dateien des verwendeten jsDelivr-CDNs werden nach erfolgreichem Online-Abruf lokal zwischengespeichert. Andere externe Hosts und sämtliche API-/Supabase-Datenverkehr werden nicht gecacht.
+- Bei fehlender Verbindung wird die gespeicherte App-Oberfläche bereitgestellt; für nicht erreichbare Seiten gibt es eine Offline-Fallback-Seite.
+- **Derzeitiger Umfang: Offline-App-Shell, keine Offline-Fachdaten.** Mitglieder-, Anwesenheits-, Dienst-, Finanz- und sonstige Verwaltungsdaten werden nicht lokal gespiegelt. Anmeldung, Datenabrufe und Änderungen benötigen weiterhin eine Internetverbindung.
+- Offline-Bearbeitung bleibt deaktiviert, bis eine getrennte lokale Datenhaltung, Benutzer-/Organisationsbindung, Konflikterkennung und sichere Synchronisation umgesetzt und getestet sind.
+
+Zum lokalen Aktualisieren des Manifests: `node scripts/generate-precache-manifest.mjs`.
