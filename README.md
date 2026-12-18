@@ -74,3 +74,18 @@ Die Tabellen `jf_platform_organizations`, `jf_platform_organization_routes`, `jf
 - Der Systeminhaber verwaltet Organisations-Metadaten zentral, besitzt aber keine Mitgliedschaft in anderen Jugendfeuerwehren und erhält dadurch keinen Zugriff auf deren Betriebsdaten.
 
 Die Freischaltung weiterer Jugendfeuerwehren erfolgt über die Einrichtung eines ersten Administrators. Dieser erhält eine eigene Mitgliedschaft, einen eigenen PIN-Zugang, eigene Einstellungen und kopierte Standardberechtigungen. Die Organisation wird erst danach auf aktiv gesetzt.
+
+
+## Zentraler Veranstaltungskalender
+
+Der Dienstplan wird als zentraler Veranstaltungskalender dargestellt. Die Kalenderansicht aggregiert vorhandene Fachdaten, ohne die Datensätze in eine zweite Kalendertabelle zu kopieren:
+
+- `events`: Jugendfeuerwehrdienste und Veranstaltungen. Die Spalte `calendar_category` unterscheidet `service` und `event`; bestehende Termine erhalten den Standardwert `service`.
+- `members.birth_date`: jährliche Geburtstage werden zur Anzeige berechnet und nicht dauerhaft dupliziert. Sichtbarkeit folgt der Mitgliederberechtigung.
+- `jf_competitions.competition_date`: geplante Wettbewerbe.
+- `jf_tasks.due_date`: offene Aufgabenfristen.
+- `jf_training_plans.next_review_on`: nächste Ausbildungs-/Wiederholungstermine.
+
+Die Adapter- und Darstellungslogik liegt in `central-calendar.js`. Die Ansicht unterstützt Monat, Woche und Tag, Terminartenfilter, Termindetails sowie ICS-Export und Druck/PDF. Quelldaten werden beim Öffnen und während geöffneter Kalenderansicht regelmäßig aktualisiert. Die Erstellung und Bearbeitung der Fachdaten bleibt in den jeweiligen Modulen.
+
+Noch nicht angebunden bzw. nicht Teil dieses ersten Umsetzungsschritts: Anmeldefristen aus dem Eltern-Anmeldelink (die Frist liegt derzeit in der serverseitigen Registrierungsfunktion und wird nicht als lesbare Kalenderquelle bereitgestellt), Dokumentenablaufdaten (das Dokumentenarchiv führt derzeit kein Ablaufdatum), Erinnerungs-/Push-Benachrichtigungen und Offline-Fachdaten. Der Kalender kann die lokal gecachte App-Oberfläche anzeigen; die Kalenderdaten selbst benötigen weiterhin eine Online-Verbindung.
