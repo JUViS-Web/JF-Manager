@@ -27,12 +27,18 @@ export function collect({ events=[], competitions=[], tasks=[], training=[], mem
   for (const e of events) {
     if (!e.starts_at || e.cancelled_at) continue;
     const start = localDate(e.starts_at); if (!start) continue;
-    result.push({ id:"event:"+e.id, sourceId:e.id, source:"event", type:"service", title:e.title||"Dienst", startsAt:start, endsAt:localDate(e.ends_at), location:e.location||"", description:e.description||"", allDay:false, editable:true });
+    result.push({ id:"event:"+e.id, sourceId:e.id, source:"event", type:e.calendar_category==="event"?"event":"service", title:e.title||"Dienst", startsAt:start, endsAt:localDate(e.ends_at), location:e.location||"", description:e.description||"", allDay:false, editable:true });
   }
   for (const e of competitions) {
-    if (!e.competition_date || e.status==="cancelled") continue;
-    const start=localDate(e.competition_date); if(!start)continue;
-    result.push({id:"competition:"+e.id,sourceId:e.id,source:"competition",type:"competition",title:e.title||"Wettbewerb",startsAt:start,endsAt:null,location:e.location||"",description:e.notes||"",allDay:true,editable:false});
+    if (!e.starts_at || e.status==="cancelled") continue;
+    const start=localDate(e.starts_at); if(!start)continue;
+    const category=String(e.category||"").toLowerCase();
+    const isCompetition=category.includes("wettbewerb")||category.includes("competition");
+    result.push({id:"manager-event:"+e.id,sourceId:e.id,source:"manager-event",type:isCompetition?"competition":"event",title:e.title||"Veranstaltung",startsAt:start,endsAt:localDate(e.ends_at),location:e.location||"",description:e.description||"",allDay:false,editable:false});
+    if(e.registration_deadline){
+      const deadline=localDate(e.registration_deadline);
+      if(deadline)result.push({id:"registration-deadline:"+e.id,sourceId:e.id,source:"manager-event",type:"deadline",title:"Anmeldeschluss: "+(e.title||"Veranstaltung"),startsAt:deadline,endsAt:null,location:"",description:"Anmeldeschluss für "+(e.title||"Veranstaltung"),allDay:true,editable:false});
+    }
   }
   for (const t of tasks) {
     if (!t.due_date || ["done","cancelled"].includes(t.status)) continue;
