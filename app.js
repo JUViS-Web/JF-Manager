@@ -1,3 +1,4 @@
+import * as JF_CALENDAR from "./central-calendar.js";
 import "./messenger-ui.js";
 import "./locker-inspection.js";
 import "./pager-manager.js";
@@ -193,6 +194,12 @@ const juvisAccountRoles = [
 ];
 let conversations = [];
 let calendarDate = new Date();
+let calendarViewMode = "month";
+let calendarTypeFilters = [];
+let calendarDisplayEvents = [];
+let calendarCompetitions = [];
+let calendarTasks = [];
+let calendarTrainingPlans = [];
 let supportTickets = [];
 let activeSupportTicket = null;
 let activeMaintenancePeriod = null;
@@ -430,31 +437,23 @@ function membersView() {
 function planningView() {
   const d = calendarDate;
   const year = d.getFullYear(), month = d.getMonth();
-  const first = new Date(year, month, 1);
-  const start = new Date(year, month, 1 - ((first.getDay() + 6) % 7));
-  const days = Array.from({length:42}, (_,n) => new Date(start.getFullYear(), start.getMonth(), start.getDate()+n));
-  const monthEvents = allEvents.filter(e => {const x=new Date(e.starts_at);return x.getFullYear()===year&&x.getMonth()===month;});
-  const cells = days.map(day => {
-    const dayEvents=monthEvents.filter(e=>new Date(e.starts_at).toDateString()===day.toDateString());
-    return '<div class="calendar-day '+(day.getMonth()===month?'':'outside-month')+(day.toDateString()===new Date().toDateString()?' today':'')+'"><div class="calendar-day-number">'+day.getDate()+'</div>'+
-      dayEvents.map(e=>'<div class="calendar-event" title="'+escapeHtml(e.title)+' · '+formatTime(e.starts_at)+'"><strong>'+escapeHtml(e.title)+'</strong><small>'+formatTime(e.starts_at)+(e.location?' · '+escapeHtml(e.location):'')+'</small></div>').join('')+'</div>';
-  }).join('');
   const canCreate=hasManagerActionPermission(currentProfile?.role,"planning","verwalten",['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher']);
-  const annualEvents=allEvents.filter(e=>new Date(e.starts_at).getFullYear()===year);
-  return heading("DIENSTVERWALTUNG","Jahresdienstplan","Jahresplanung und Monatsübersicht aller Termine aus der gemeinsamen JF Digital-Terminverwaltung.",
-    (canCreate?'<button class="primary-btn" id="toggleEventForm">＋ Dienst anlegen</button>':'')+
-    '<button class="secondary-btn" id="exportYearPdf">Jahresplan als PDF</button> <button class="secondary-btn" id="exportYearIcs">Kalenderdatei (ICS)</button>')+
-    '<section class="panel"><div class="panel-header"><h2>Jahresübersicht '+year+'</h2><span class="status gray">'+annualEvents.length+' Termine</span></div><div class="calendar-toolbar"><button class="secondary-btn" id="calendarPrev">‹</button><strong>'+new Intl.DateTimeFormat("de-DE",{month:"long",year:"numeric"}).format(d)+'</strong><button class="secondary-btn" id="calendarNext">›</button><button class="subtle-link" id="calendarToday">Heute</button></div>'+
-    '<div class="calendar-grid calendar-weekdays">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>'<div>'+x+'</div>').join('')+'</div><div class="calendar-grid">'+cells+'</div></section>'+
-    (canCreate?'<section class="panel event-create-panel" id="eventCreatePanel" hidden><div class="panel-header"><h2>Neuen Dienst erstellen</h2></div><form id="eventCreateForm" class="event-form">'+
+  const canViewBirthdays=hasManagerActionPermission(currentProfile?.role,"members","sehen",["admin","leader","jf_wart","jf_stellvertreter","betreuer"]);
+  calendarDisplayEvents=JF_CALENDAR.collect({events:allEvents,competitions:calendarCompetitions,tasks:calendarTasks,training:calendarTrainingPlans,members,year,canViewBirthdays});
+  const annualEvents=calendarDisplayEvents.filter(e=>e.startsAt.getFullYear()===year);
+  return heading("DIENSTVERWALTUNG","Zentraler Veranstaltungskalender","Alle wichtigen Termine aus Dienstplanung, Wettbewerben, Aufgaben, Ausbildungsplanung und Mitgliederverwaltung an einem zentralen Ort.",
+    (canCreate?'<button class="primary-btn" id="toggleEventForm">＋ Dienst / Termin anlegen</button>':'')+
+    '<button class="secondary-btn" id="exportYearPdf">Kalender drucken / PDF</button> <button class="secondary-btn" id="exportYearIcs">Kalenderdatei (ICS)</button>')+
+    '<div class="jf-calendar-summary"><span><strong>'+annualEvents.length+'</strong> Termine im Jahr '+year+'</span><span>Automatisch aus den angebundenen Modulen</span></div>'+
+    JF_CALENDAR.render({events:calendarDisplayEvents,date:d,view:calendarViewMode,filters:calendarTypeFilters})+
+    (canCreate?'<section class="panel event-create-panel" id="eventCreatePanel" hidden><div class="panel-header"><h2>Neuen Dienst / Termin erstellen</h2></div><form id="eventCreateForm" class="event-form">'+
       '<label>Bezeichnung<input name="title" required maxlength="160" placeholder="z. B. Übungsdienst"></label>'+
       '<label>Datum<input name="date" type="date" required value="'+year+'-'+String(month+1).padStart(2,'0')+'-01"></label>'+
       '<label>Beginn<input name="start" type="time" required value="18:00"></label><label>Ende<input name="end" type="time"></label>'+
       '<label>Ort<input name="location" maxlength="160" placeholder="Feuerwehrhaus"></label>'+
       '<label>Wiederholung<select name="repeat"><option value="none">Einmaliger Termin</option><option value="weekly">Wöchentlich bis Jahresende</option><option value="biweekly">Alle zwei Wochen bis Jahresende</option><option value="monthly">Monatlich bis Jahresende</option></select></label>'+
-      '<label class="event-form-wide">Beschreibung<textarea name="description" rows="3" maxlength="4000" placeholder="Weitere Informationen zum Dienst"></textarea></label>'+
-      '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveEventButton">Dienst speichern</button> <span id="eventFormMessage" class="stat-note" role="status"></span></div></form></section>':'')+
-    '<section class="panel"><div class="panel-header"><h2>Dienste im ausgewählten Monat</h2><span class="status gray">'+monthEvents.length+' Termine</span></div><div class="event-list">'+eventCards(monthEvents.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at)))+'</div></section>';
+      '<label class="event-form-wide">Beschreibung<textarea name="description" rows="3" maxlength="4000" placeholder="Weitere Informationen zum Termin"></textarea></label>'+
+      '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveEventButton">Termin speichern</button> <span id="eventFormMessage" class="stat-note" role="status"></span></div></form></section>':'');
 }
 function attendanceRowsMarkup(list = attendanceRows) {
   const labels = { present: "Anwesend", absent: "Abwesend", excused: "Entschuldigt", late: "Verspätet" };
@@ -2563,11 +2562,17 @@ async function loadData() {
     supabase.from("profiles").select("id,display_name,username,role,phone,is_active").order("display_name"),
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false }),
     supabase.from("jf_member_applications").select("id,first_name,last_name,birth_date,email,phone,street,postal_code,city,guardian_name,guardian_email,guardian_phone,notes,status,submitted_at,reviewed_at,member_id,decision_note").order("submitted_at",{ascending:false}),
-    supabase.from("jf_member_history").select("id,member_id,event_type,event_date,notes,created_at").order("event_date",{ascending:false})
+    supabase.from("jf_member_history").select("id,member_id,event_type,event_date,notes,created_at").order("event_date",{ascending:false}),
+    supabase.from("jf_competitions").select("id,title,competition_date,location,notes,status").order("competition_date",{ascending:true}).limit(1000),
+    supabase.from("jf_tasks").select("id,title,description,status,due_date").order("due_date",{ascending:true}).limit(1000),
+    supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500)
   ]);
-  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,crr,dr,lir,lfr,syr,jgr,jgmr,gplr,epr,sr,pr,chr,jar,jhr] = results;
+  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,crr,dr,lir,lfr,syr,jgr,jgmr,gplr,epr,sr,pr,chr,jar,jhr,ccr,ctr,tpr] = results;
   for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
   members = mr.data || []; events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
+  calendarCompetitions = ccr.error ? [] : (ccr.data || []);
+  calendarTasks = ctr.error ? [] : (ctr.data || []);
+  calendarTrainingPlans = tpr.error ? [] : (tpr.data || []);
   attendanceRows = ar.error ? [] : (ar.data || []);
   if (!ar.error && attendanceRows.length === 1000) {
     for (let offset = 1000; ; offset += 1000) {
