@@ -1,0 +1,38 @@
+name: Refresh PWA precache manifest
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "precache-manifest.js"
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate asset manifest
+        run: node scripts/generate-precache-manifest.mjs
+      - name: Commit updated manifest
+        run: |
+          if git diff --quiet -- precache-manifest.js; then
+            echo "Precache manifest is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add precache-manifest.js
+          git commit -m "chore: refresh PWA precache manifest [skip ci]"
+          git push
