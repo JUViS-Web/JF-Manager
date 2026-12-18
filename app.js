@@ -1,3 +1,4 @@
+import * as JF_CALENDAR from "./central-calendar.js";
 import "./messenger-ui.js";
 import "./locker-inspection.js";
 import "./pager-manager.js";
@@ -193,6 +194,14 @@ const juvisAccountRoles = [
 ];
 let conversations = [];
 let calendarDate = new Date();
+let calendarViewMode = "month";
+let calendarTypeFilters = [];
+let calendarDisplayEvents = [];
+let calendarCompetitions = [];
+let calendarTasks = [];
+let calendarTrainingPlans = [];
+let calendarLastRefreshAt = 0;
+let calendarAutoRefreshStarted = false;
 let supportTickets = [];
 let activeSupportTicket = null;
 let activeMaintenancePeriod = null;
@@ -427,34 +436,49 @@ function membersView() {
     '</select><select class="filter-select" id="statusFilter"><option value="">Alle Status</option><option value="active">Aktiv</option><option value="left">Ausgeschieden</option></select></div><div class="table-wrap"><table><thead><tr><th>MITGLIED</th><th>FUNKTION</th><th>ALTER</th><th>STATUS</th><th>BEITRITT</th>' + (canEdit ? '<th>AKTION</th>' : '') + '</tr></thead><tbody id="memberTable">' +
     memberRows(members, canEdit) + '</tbody></table></div><div class="stat-note" style="margin:10px">Live-Daten aus public.members · Bearbeitung gemäß JF Digital-Rollenrechten</div></section>';
 }
+async function refreshCentralCalendarSources(force=false) {
+  if(!force && Date.now()-calendarLastRefreshAt<30000)return;
+  calendarLastRefreshAt=Date.now();
+  const [eventResult,competitionResult,taskResult,trainingResult]=await Promise.all([
+    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").order("starts_at",{ascending:false}).limit(1000),
+    supabase.from("jf_manager_events").select("id,title,category,starts_at,ends_at,location,description,registration_deadline,status").order("starts_at",{ascending:true}).limit(1000),
+    supabase.from("jf_tasks").select("id,title,description,status,due_date").order("due_date",{ascending:true}).limit(1000),
+    supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500)
+  ]);
+  if(eventResult.error)return;
+  allEvents=eventResult.data||[];
+  calendarCompetitions=competitionResult.error?[]:(competitionResult.data||[]);
+  calendarTasks=taskResult.error?[]:(taskResult.data||[]);
+  calendarTrainingPlans=trainingResult.error?[]:(trainingResult.data||[]);
+  if(currentModule==="planning")renderModule("planning");
+}
+function startCentralCalendarAutoRefresh() {
+  if(calendarAutoRefreshStarted)return;
+  calendarAutoRefreshStarted=true;
+  window.setInterval(()=>{if(currentModule==="planning" && document.visibilityState==="visible")void refreshCentralCalendarSources(true);},60000);
+  window.addEventListener("focus",()=>{if(currentModule==="planning")void refreshCentralCalendarSources(true);});
+}
 function planningView() {
   const d = calendarDate;
   const year = d.getFullYear(), month = d.getMonth();
-  const first = new Date(year, month, 1);
-  const start = new Date(year, month, 1 - ((first.getDay() + 6) % 7));
-  const days = Array.from({length:42}, (_,n) => new Date(start.getFullYear(), start.getMonth(), start.getDate()+n));
-  const monthEvents = allEvents.filter(e => {const x=new Date(e.starts_at);return x.getFullYear()===year&&x.getMonth()===month;});
-  const cells = days.map(day => {
-    const dayEvents=monthEvents.filter(e=>new Date(e.starts_at).toDateString()===day.toDateString());
-    return '<div class="calendar-day '+(day.getMonth()===month?'':'outside-month')+(day.toDateString()===new Date().toDateString()?' today':'')+'"><div class="calendar-day-number">'+day.getDate()+'</div>'+
-      dayEvents.map(e=>'<div class="calendar-event" title="'+escapeHtml(e.title)+' · '+formatTime(e.starts_at)+'"><strong>'+escapeHtml(e.title)+'</strong><small>'+formatTime(e.starts_at)+(e.location?' · '+escapeHtml(e.location):'')+'</small></div>').join('')+'</div>';
-  }).join('');
   const canCreate=hasManagerActionPermission(currentProfile?.role,"planning","verwalten",['admin','jf_wart','jf_stellvertreter','jugendsprecher','stv_jugendsprecher']);
-  const annualEvents=allEvents.filter(e=>new Date(e.starts_at).getFullYear()===year);
-  return heading("DIENSTVERWALTUNG","Jahresdienstplan","Jahresplanung und Monatsübersicht aller Termine aus der gemeinsamen JF Digital-Terminverwaltung.",
-    (canCreate?'<button class="primary-btn" id="toggleEventForm">＋ Dienst anlegen</button>':'')+
-    '<button class="secondary-btn" id="exportYearPdf">Jahresplan als PDF</button> <button class="secondary-btn" id="exportYearIcs">Kalenderdatei (ICS)</button>')+
-    '<section class="panel"><div class="panel-header"><h2>Jahresübersicht '+year+'</h2><span class="status gray">'+annualEvents.length+' Termine</span></div><div class="calendar-toolbar"><button class="secondary-btn" id="calendarPrev">‹</button><strong>'+new Intl.DateTimeFormat("de-DE",{month:"long",year:"numeric"}).format(d)+'</strong><button class="secondary-btn" id="calendarNext">›</button><button class="subtle-link" id="calendarToday">Heute</button></div>'+
-    '<div class="calendar-grid calendar-weekdays">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>'<div>'+x+'</div>').join('')+'</div><div class="calendar-grid">'+cells+'</div></section>'+
-    (canCreate?'<section class="panel event-create-panel" id="eventCreatePanel" hidden><div class="panel-header"><h2>Neuen Dienst erstellen</h2></div><form id="eventCreateForm" class="event-form">'+
+  const canViewBirthdays=hasManagerActionPermission(currentProfile?.role,"members","sehen",["admin","leader","jf_wart","jf_stellvertreter","betreuer"]);
+  calendarDisplayEvents=JF_CALENDAR.collect({events:allEvents,competitions:calendarCompetitions,tasks:calendarTasks,training:calendarTrainingPlans,members,year,canViewBirthdays});
+  const annualEvents=calendarDisplayEvents.filter(e=>e.startsAt.getFullYear()===year);
+  return heading("DIENSTVERWALTUNG","Zentraler Veranstaltungskalender","Alle wichtigen Termine aus Dienstplanung, Wettbewerben, Aufgaben, Ausbildungsplanung und Mitgliederverwaltung an einem zentralen Ort.",
+    (canCreate?'<button class="primary-btn" id="toggleEventForm">＋ Dienst / Termin anlegen</button>':'')+
+    '<button class="secondary-btn" id="exportYearPdf">Kalender drucken / PDF</button> <button class="secondary-btn" id="exportYearIcs">Kalenderdatei (ICS)</button>')+
+    '<div class="jf-calendar-summary"><span><strong>'+annualEvents.length+'</strong> Termine im Jahr '+year+'</span><span>Automatisch aus den angebundenen Modulen</span></div>'+
+    JF_CALENDAR.render({events:calendarDisplayEvents,date:d,view:calendarViewMode,filters:calendarTypeFilters})+
+    (canCreate?'<section class="panel event-create-panel" id="eventCreatePanel" hidden><div class="panel-header"><h2>Neuen Dienst / Termin erstellen</h2></div><form id="eventCreateForm" class="event-form">'+
       '<label>Bezeichnung<input name="title" required maxlength="160" placeholder="z. B. Übungsdienst"></label>'+
       '<label>Datum<input name="date" type="date" required value="'+year+'-'+String(month+1).padStart(2,'0')+'-01"></label>'+
       '<label>Beginn<input name="start" type="time" required value="18:00"></label><label>Ende<input name="end" type="time"></label>'+
       '<label>Ort<input name="location" maxlength="160" placeholder="Feuerwehrhaus"></label>'+
+      '<label>Terminart<select name="calendar_category"><option value="service">Jugendfeuerwehrdienst</option><option value="event">Veranstaltung / Sondertermin</option></select></label>'+
       '<label>Wiederholung<select name="repeat"><option value="none">Einmaliger Termin</option><option value="weekly">Wöchentlich bis Jahresende</option><option value="biweekly">Alle zwei Wochen bis Jahresende</option><option value="monthly">Monatlich bis Jahresende</option></select></label>'+
-      '<label class="event-form-wide">Beschreibung<textarea name="description" rows="3" maxlength="4000" placeholder="Weitere Informationen zum Dienst"></textarea></label>'+
-      '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveEventButton">Dienst speichern</button> <span id="eventFormMessage" class="stat-note" role="status"></span></div></form></section>':'')+
-    '<section class="panel"><div class="panel-header"><h2>Dienste im ausgewählten Monat</h2><span class="status gray">'+monthEvents.length+' Termine</span></div><div class="event-list">'+eventCards(monthEvents.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at)))+'</div></section>';
+      '<label class="event-form-wide">Beschreibung<textarea name="description" rows="3" maxlength="4000" placeholder="Weitere Informationen zum Termin"></textarea></label>'+
+      '<div class="event-form-wide"><button class="primary-btn" type="submit" id="saveEventButton">Termin speichern</button> <span id="eventFormMessage" class="stat-note" role="status"></span></div></form></section>':'');
 }
 function attendanceRowsMarkup(list = attendanceRows) {
   const labels = { present: "Anwesend", absent: "Abwesend", excused: "Entschuldigt", late: "Verspätet" };
@@ -1919,6 +1943,7 @@ function renderModule(view) {
   if (view === "chatHome") { window.JUVIS_MESSENGER_UI?.init({ getSupabase: () => supabase, getUser: () => ({ id: activeUserId }), getRole: () => currentProfile?.role }); window.JUVIS_MESSENGER_UI?.load(); }
   if (["serviceBookEntries","serviceBookAttendance","serviceBookAbsences","serviceBookMemberEntries"].includes(view)) wireServiceBook(view);
   wireCalendar();
+  if(view==="planning"){startCentralCalendarAutoRefresh();void refreshCentralCalendarSources();}
   const toggle = document.querySelector("#toggleMaintenance");
   if (toggle) toggle.addEventListener("click", async () => {
     toggle.disabled = true;
@@ -1973,10 +1998,34 @@ async function publishServicePlanNotice(title, body) {
 function wireCalendar() {
   const prev=document.querySelector("#calendarPrev"),next=document.querySelector("#calendarNext");
   const today=document.querySelector("#calendarToday"),open=document.querySelector("#toggleEventForm");
-  if(prev)prev.addEventListener("click",()=>{calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()-1,1);renderModule("planning");});
-  if(next)next.addEventListener("click",()=>{calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+1,1);renderModule("planning");});
-  if(today)today.addEventListener("click",()=>{calendarDate=new Date();renderModule("planning");});
+  const shift=direction=>{
+    if(calendarViewMode==="day")calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth(),calendarDate.getDate()+direction,12);
+    else if(calendarViewMode==="week")calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth(),calendarDate.getDate()+direction*7,12);
+    else calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+direction,1,12);
+    renderModule("planning");
+  };
+  if(prev)prev.addEventListener("click",()=>shift(-1));
+  if(next)next.addEventListener("click",()=>shift(1));
+  if(today)today.addEventListener("click",()=>{calendarDate=new Date();calendarViewMode="month";renderModule("planning");});
   if(open)open.addEventListener("click",()=>{const p=document.querySelector("#eventCreatePanel");if(p)p.hidden=!p.hidden;});
+  document.querySelectorAll("[data-calendar-view]").forEach(button=>button.addEventListener("click",()=>{calendarViewMode=button.dataset.calendarView;renderModule("planning");}));
+  document.querySelectorAll("[data-calendar-filter]").forEach(input=>input.addEventListener("change",()=>{
+    const checked=[...document.querySelectorAll("[data-calendar-filter]:checked")].map(x=>x.dataset.calendarFilter);
+    calendarTypeFilters=checked.length===7?[]:(checked.length?checked:["__none__"]);
+    renderModule("planning");
+  }));
+  document.querySelectorAll("[data-calendar-date]").forEach(button=>button.addEventListener("click",()=>{
+    const [y,m,d]=button.dataset.calendarDate.split("-").map(Number);
+    calendarDate=new Date(y,m-1,d,12);calendarViewMode="day";renderModule("planning");
+  }));
+  document.querySelectorAll("[data-calendar-event]").forEach(button=>button.addEventListener("click",()=>{
+    const event=calendarDisplayEvents.find(item=>item.id===button.dataset.calendarEvent);
+    if(!event)return;
+    const type=JF_CALENDAR.typeInfo(event.type);
+    const date=event.allDay?"Ganztägig":new Date(event.startsAt).toLocaleString("de-DE",{dateStyle:"full",timeStyle:"short"});
+    const end=event.endsAt?"\nEnde: "+new Date(event.endsAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"}):"";
+    showAppDialog(type.label+"\n"+event.title+"\n\nDatum: "+date+end+(event.location?"\nOrt: "+event.location:"")+(event.description?"\n\n"+event.description:""),{title:"Termindetails"});
+  }));
   document.querySelector("#exportYearIcs")?.addEventListener("click",exportAnnualCalendarIcs);
   document.querySelector("#exportYearPdf")?.addEventListener("click",exportAnnualCalendarPdf);
   const form=document.querySelector("#eventCreateForm");
@@ -1994,11 +2043,11 @@ function wireCalendar() {
       if(step){for(let d=new Date(baseStart);;){d.setDate(d.getDate()+step);if(d>last)break;dates.push(new Date(d));}}
       else {for(let n=1;n<12;n++){const targetMonth=baseStart.getMonth()+n,lastDay=new Date(year,targetMonth+1,0).getDate();const d=new Date(year,targetMonth,Math.min(baseStart.getDate(),lastDay));if(d.getFullYear()===year)dates.push(d);}}
     }
-    btn.disabled=true;msg.textContent=editId?"Dienst wird gespeichert …":dates.length>1?dates.length+" Termine werden angelegt …":"Dienst wird gespeichert …";
+    btn.disabled=true;msg.textContent=editId?"Termin wird gespeichert …":dates.length>1?dates.length+" Termine werden angelegt …":"Termin wird gespeichert …";
     const payloadFor=d=>{
       const starts_at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),baseStart.getHours(),baseStart.getMinutes()).toISOString();
       const ends_at=baseEnd?new Date(d.getFullYear(),d.getMonth(),d.getDate(),baseEnd.getHours(),baseEnd.getMinutes()).toISOString():null;
-      return {title:String(f.get("title")).trim(),starts_at,ends_at,location:String(f.get("location")||"").trim()||null,description:String(f.get("description")||"").trim()||null};
+      return {title:String(f.get("title")).trim(),calendar_category:String(f.get("calendar_category")||"service"),starts_at,ends_at,location:String(f.get("location")||"").trim()||null,description:String(f.get("description")||"").trim()||null};
     };
     let error=null;
     if(editId){const result=await supabase.from("events").update(payloadFor(baseStart)).eq("id",editId);error=result.error;}
@@ -2009,7 +2058,7 @@ function wireCalendar() {
     if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;btn.disabled=false;return;}
     const actionLabel=editId?"Terminänderung":"Neue Dienstplanung";
     const dateLabel=dates.length>1?formatDate(dates[0].toISOString())+" bis "+formatDate(dates[dates.length-1].toISOString()):formatDate(baseStart.toISOString());
-    const noticeError=await publishServicePlanNotice(actionLabel+": "+String(f.get("title")).trim(),(editId?"Ein Diensttermin wurde geändert.":"Es wurde ein neuer Dienstplantermin angelegt.")+"\\n\\nDienst: "+String(f.get("title")).trim()+"\\nZeitraum: "+dateLabel+"\\nBeginn: "+String(start)+(end?" bis "+String(end):"")+"\\nOrt: "+(String(f.get("location")||"").trim()||"—")+"\\n\\nBitte den aktuellen Dienstplan im JF Manager beachten.");
+    const noticeError=await publishServicePlanNotice(actionLabel+": "+String(f.get("title")).trim(),(editId?"Ein Diensttermin wurde geändert.":"Es wurde ein neuer Dienstplantermin angelegt.")+"\n\nDienst: "+String(f.get("title")).trim()+"\nZeitraum: "+dateLabel+"\nBeginn: "+String(start)+(end?" bis "+String(end):"")+"\nOrt: "+(String(f.get("location")||"").trim()||"—")+"\n\nBitte den aktuellen Dienstplan im JF Manager beachten.");
     delete form.dataset.editId;
     await loadData();renderModule("planning");
     if(noticeError)showAppDialog("Der Dienst wurde gespeichert, aber die automatische Bekanntgabe konnte nicht veröffentlicht werden: "+noticeError.message,{title:"Bekanntgabe fehlgeschlagen"});
@@ -2017,24 +2066,30 @@ function wireCalendar() {
 }
 function exportAnnualCalendarIcs(){
   const year=calendarDate.getFullYear();
-  const events=allEvents.filter(e=>new Date(e.starts_at).getFullYear()===year&&!e.cancelled_at).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+  const list=calendarDisplayEvents.filter(e=>e.startsAt.getFullYear()===year);
   const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
+  const dateOnly=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("");
   const esc=v=>String(v||"").replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/,/g,"\\,").replace(/;/g,"\\;");
-  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//JF Manager//Jahresdienstplan//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
-  events.forEach(e=>{lines.push("BEGIN:VEVENT","UID:"+esc(e.id)+"@jf-manager","DTSTAMP:"+stamp(new Date()),"DTSTART:"+stamp(e.starts_at));if(e.ends_at)lines.push("DTEND:"+stamp(e.ends_at));lines.push("SUMMARY:"+esc(e.title),"DESCRIPTION:"+esc(e.description),"LOCATION:"+esc(e.location),"END:VEVENT");});
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//JF Manager//Zentraler Veranstaltungskalender//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+  list.forEach(e=>{
+    lines.push("BEGIN:VEVENT","UID:"+esc(e.id)+"@jf-manager","DTSTAMP:"+stamp(new Date()));
+    if(e.allDay)lines.push("DTSTART;VALUE=DATE:"+dateOnly(e.startsAt));
+    else {lines.push("DTSTART:"+stamp(e.startsAt));if(e.endsAt)lines.push("DTEND:"+stamp(e.endsAt));}
+    lines.push("SUMMARY:"+esc(e.title),"DESCRIPTION:"+esc(e.description),"LOCATION:"+esc(e.location),"END:VEVENT");
+  });
   lines.push("END:VCALENDAR");
   const blob=new Blob([lines.join("\r\n")],{type:"text/calendar;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="JF-Dienstplan-"+year+".ics";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  a.href=url;a.download="JF-Kalender-"+year+".ics";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 function exportAnnualCalendarPdf(){
   const year=calendarDate.getFullYear();
-  const events=allEvents.filter(e=>new Date(e.starts_at).getFullYear()===year).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
-  const rows=events.map(e=>"<tr><td>"+escapeHtml(formatDate(e.starts_at))+"</td><td>"+escapeHtml(formatTime(e.starts_at)+(e.ends_at?"–"+formatTime(e.ends_at):""))+"</td><td>"+escapeHtml(e.title)+"</td><td>"+escapeHtml(e.location||"—")+"</td><td>"+escapeHtml(e.cancelled_at?"Abgesagt":e.description||"")+"</td></tr>").join("");
-  const w=window.open("","_blank");if(!w){showAppDialog("Der PDF-Export wurde vom Browser blockiert. Bitte Pop-ups für den JF Manager erlauben.");return;}
-  w.document.write("<!doctype html><html lang='de'><head><meta charset='utf-8'><title>Dienstplan "+year+"</title><style>body{font:12px Arial,sans-serif;color:#14243a;padding:24px}h1{font-size:22px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #d8e0e9}th{background:#edf2f8}@media print{body{padding:0}}</style></head><body><h1>Jahresdienstplan "+year+"</h1><p>JF Manager · "+events.length+" Termine</p><table><thead><tr><th>Datum</th><th>Uhrzeit</th><th>Dienst</th><th>Ort</th><th>Hinweise</th></tr></thead><tbody>"+(rows||"<tr><td colspan='5'>Keine Termine vorhanden.</td></tr>")+"</tbody></table><script>window.onload=()=>window.print()<\\/script></body></html>");
+  const list=calendarDisplayEvents.filter(e=>e.startsAt.getFullYear()===year).sort((a,b)=>a.startsAt-b.startsAt);
+  const rows=list.map(e=>"<tr><td>"+escapeHtml(formatDate(e.startsAt.toISOString()))+"</td><td>"+escapeHtml(e.allDay?"Ganztägig":formatTime(e.startsAt))+"</td><td>"+escapeHtml(JF_CALENDAR.typeInfo(e.type).label)+"</td><td>"+escapeHtml(e.title)+"</td><td>"+escapeHtml(e.location||"—")+"</td></tr>").join("");
+  const w=window.open("","_blank");if(!w){showAppDialog("Der Druckdialog wurde vom Browser blockiert. Bitte Pop-ups für den JF Manager erlauben.");return;}
+  w.document.write("<!doctype html><html lang='de'><head><meta charset='utf-8'><title>JF Kalender "+year+"</title><style>body{font:12px Arial,sans-serif;color:#14243a;padding:24px}h1{font-size:22px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #d8e0e9}th{background:#edf2f8}@media print{body{padding:0}}</style></head><body><h1>Zentraler Veranstaltungskalender "+year+"</h1><p>JF Manager · "+list.length+" Termine</p><table><thead><tr><th>Datum</th><th>Zeit</th><th>Kategorie</th><th>Termin</th><th>Ort</th></tr></thead><tbody>"+(rows||"<tr><td colspan='5'>Keine Termine vorhanden.</td></tr>")+"</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>");
   w.document.close();
 }
-async function wireMaintenancePeriods() {
+function wireMaintenancePeriods() {
   const table=document.querySelector("#maintenancePeriodsTable"),form=document.querySelector("#maintenancePeriodForm");
   const msg=document.querySelector("#maintenancePeriodMessage");
   const submit=document.querySelector("#maintenancePeriodSubmit");
@@ -2536,7 +2591,7 @@ async function loadData() {
   const now = new Date().toISOString();
   const results = await Promise.all([
     supabase.from("members").select("id,first_name,last_name,email,birth_date,join_date,leave_date,known_position,locker_number,phone,notes,auth_user_id").order("last_name", { ascending: true }),
-    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").gte("starts_at", now).is("cancelled_at", null).order("starts_at", { ascending: true }).limit(8),
+    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").gte("starts_at", now).is("cancelled_at", null).order("starts_at", { ascending: true }).limit(8),
     supabase.from("attendance").select("id", { count: "exact", head: true }),
     supabase.from("events").select("id", { count: "exact", head: true }).gte("starts_at", now).is("cancelled_at", null),
     supabase.from("attendance").select("id,event_id,member_id,status,notes,late_minutes,excuse_reason,excused_by,excused_at,created_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(1000),
@@ -2545,7 +2600,7 @@ async function loadData() {
     supabase.from("service_group_members").select("id,group_id,member_id,members(first_name,last_name)"),
     supabase.from("lockers").select("id,locker_number,qr_code,notes,is_active").order("locker_number"),
     supabase.from("exercises").select("id,title,notes,planned_date,service_year_id").order("planned_date", { ascending: false }),
-    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").order("starts_at", { ascending: false }).limit(500),
+    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").order("starts_at", { ascending: false }).limit(500),
     supabase.from("service_book_entries").select("id,event_id,topic,entry,learning_objectives,activities,responsible_user_ids,notes,created_at,updated_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(500),
     supabase.from("service_book_member_notes").select("id,event_id,member_id,note,sentiment,created_by,updated_by,created_at,updated_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(500),
     supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
@@ -2563,11 +2618,17 @@ async function loadData() {
     supabase.from("profiles").select("id,display_name,username,role,phone,is_active").order("display_name"),
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false }),
     supabase.from("jf_member_applications").select("id,first_name,last_name,birth_date,email,phone,street,postal_code,city,guardian_name,guardian_email,guardian_phone,notes,status,submitted_at,reviewed_at,member_id,decision_note").order("submitted_at",{ascending:false}),
-    supabase.from("jf_member_history").select("id,member_id,event_type,event_date,notes,created_at").order("event_date",{ascending:false})
+    supabase.from("jf_member_history").select("id,member_id,event_type,event_date,notes,created_at").order("event_date",{ascending:false}),
+    supabase.from("jf_manager_events").select("id,title,category,starts_at,ends_at,location,description,registration_deadline,status").order("starts_at",{ascending:true}).limit(1000),
+    supabase.from("jf_tasks").select("id,title,description,status,due_date").order("due_date",{ascending:true}).limit(1000),
+    supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500)
   ]);
-  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,crr,dr,lir,lfr,syr,jgr,jgmr,gplr,epr,sr,pr,chr,jar,jhr] = results;
+  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,crr,dr,lir,lfr,syr,jgr,jgmr,gplr,epr,sr,pr,chr,jar,jhr,ccr,ctr,tpr] = results;
   for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
   members = mr.data || []; events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
+  calendarCompetitions = ccr.error ? [] : (ccr.data || []);
+  calendarTasks = ctr.error ? [] : (ctr.data || []);
+  calendarTrainingPlans = tpr.error ? [] : (tpr.data || []);
   attendanceRows = ar.error ? [] : (ar.data || []);
   if (!ar.error && attendanceRows.length === 1000) {
     for (let offset = 1000; ; offset += 1000) {
@@ -2585,7 +2646,7 @@ async function loadData() {
   allEvents = aer.error ? [] : (aer.data || []);
   if (!aer.error && allEvents.length === 500) {
     for (let offset = 500; ; offset += 500) {
-      const page = await supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at").order("starts_at", { ascending: false }).range(offset, offset + 499);
+      const page = await supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").order("starts_at", { ascending: false }).range(offset, offset + 499);
       if (page.error || !page.data?.length) break;
       allEvents.push(...page.data);
       if (page.data.length < 500) break;
