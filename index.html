@@ -95,10 +95,17 @@
       <p id="pauseUnlockMessage" role="status" aria-live="polite"></p>
     </div>
   </section>
-  <footer class="statusbar"><span>Verbunden</span><span id="sessionLabel">Angemeldet</span><span class="status-spacer"></span><span>JF Digital</span><button class="subtle-link" id="signOutButton" type="button">Abmelden</button></footer>
+  <footer class="statusbar"><span id="connectionStatus" role="status">Online</span><span id="sessionLabel">Angemeldet</span><span class="status-spacer"></span><span>JF Digital</span><button class="subtle-link" id="signOutButton" type="button">Abmelden</button></footer>
 </div>
 <script>
   window.__jfManagerAppReady = false;
+  const connectionStatus = document.querySelector("#connectionStatus");
+  const updateConnectionStatus = () => {
+    if (connectionStatus) connectionStatus.textContent = navigator.onLine ? "Online" : "Offline";
+  };
+  window.addEventListener("online", updateConnectionStatus);
+  window.addEventListener("offline", updateConnectionStatus);
+  updateConnectionStatus();
   const showModuleError = detail => {
     const message = document.querySelector("#authMessage");
     if (message && !window.__jfManagerAppReady) {
