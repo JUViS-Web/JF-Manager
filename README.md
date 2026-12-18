@@ -82,8 +82,8 @@ Der Dienstplan wird als zentraler Veranstaltungskalender dargestellt. Die Kalend
 
 - `events`: Jugendfeuerwehrdienste und Veranstaltungen. Die Spalte `calendar_category` unterscheidet `service` und `event`; bestehende Termine erhalten den Standardwert `service`.
 - `members.birth_date`: jährliche Geburtstage werden zur Anzeige berechnet und nicht dauerhaft dupliziert. Sichtbarkeit folgt der Mitgliederberechtigung.
-- `jf_competitions.competition_date`: geplante Wettbewerbe.
-- `jf_tasks.due_date`: offene Aufgabenfristen.
+- `jf_manager_events.starts_at`: Veranstaltungen und Wettbewerbe (Wettbewerbe werden anhand ihrer Kategorie erkannt).
+- `jf_manager_events.registration_deadline`: Anmeldeschlüsse; `jf_tasks.due_date`: offene Aufgabenfristen.
 - `jf_training_plans.next_review_on`: nächste Ausbildungs-/Wiederholungstermine.
 
 Die Adapter- und Darstellungslogik liegt in `central-calendar.js`. Die Ansicht unterstützt Monat, Woche und Tag, Terminartenfilter, Termindetails sowie ICS-Export und Druck/PDF. Quelldaten werden beim Öffnen und während geöffneter Kalenderansicht regelmäßig aktualisiert. Die Erstellung und Bearbeitung der Fachdaten bleibt in den jeweiligen Modulen.
