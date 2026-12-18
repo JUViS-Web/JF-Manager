@@ -1,10 +1,11 @@
-const CACHE_NAME = "jf-manager-shell-v37";
+const CACHE_NAME = "jf-manager-shell-v38";
 const APP_FILES = [
   "./",
   "./index.html",
   "./umfrage.html",
   "./styles.css",
   "./app.js",
+  "./central-calendar.js",
   "./wettbewerbs-manager.js",
   "./wettbewerbs-manager.css",
   "./messenger-ui.js",
