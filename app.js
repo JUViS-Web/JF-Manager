@@ -2723,7 +2723,12 @@ async function initializeSession(session) {
     showApp();
     if (sessionLabel) sessionLabel.textContent = (profile.display_name || profile.username || session.user.email || "Angemeldet") + " · " + profile.role;
     render("dashboard");
-    void window.JF_QUICK_ACCESS.init({ db: supabase, user: currentUser, organizationId: currentOrganizationId, role: currentProfile?.role, navigate: (target,route) => route === "module" ? renderModule(target) : render(target), refresh: refreshAllData, canAccess: item => { const key = item.target; if (item.route === "module" && configurableModules.some(([id]) => id === key) && !isModuleEnabled(key)) return false; return hasManagerPermission(currentProfile?.role, managerModulePermission(key)); } });
+    const quickCatalog = [];
+    const quickSeen = new Set();
+    const addQuickItem = item => { if (!item || !item.id || quickSeen.has(item.id)) return; quickSeen.add(item.id); quickCatalog.push(item); };
+    navButtons.forEach(button => { const key=button.dataset.view; if(key && key!=="dashboard") addQuickItem({id:"section:"+key,label:titles[key]||key,icon:"⌂",route:"section",target:key,group:"Hauptbereiche"}); });
+    Object.entries(sectionMenus).forEach(([section,items]) => items.forEach(([key,label]) => addQuickItem({id:"module:"+key,label:moduleNames[key]||label,icon:"▦",route:"module",target:key,group:titles[section]||section,section})));
+    void window.JF_QUICK_ACCESS.init({ db:supabase, user:currentUser, organizationId:currentOrganizationId, role:currentProfile?.role, catalog:quickCatalog, navigate:(target,route)=>route==="module"?renderModule(target):render(target), refresh:refreshAllData, canAccess:item=>{ if(item.section==="system" || item.target==="system") return isSystemOwner(); if(item.route==="section") return canOpenManagerSection(item.target); if(item.section && !canOpenManagerSection(item.section)) return false; const key=item.target; if(configurableModules.some(([id])=>id===key) && !isModuleEnabled(key)) return false; return hasManagerPermission(currentProfile?.role,managerModulePermission(key)); } });
   } catch (error) {
     activeUserId = null;
     currentUser = null;
