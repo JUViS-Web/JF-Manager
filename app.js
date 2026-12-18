@@ -1972,10 +1972,34 @@ async function publishServicePlanNotice(title, body) {
 function wireCalendar() {
   const prev=document.querySelector("#calendarPrev"),next=document.querySelector("#calendarNext");
   const today=document.querySelector("#calendarToday"),open=document.querySelector("#toggleEventForm");
-  if(prev)prev.addEventListener("click",()=>{calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()-1,1);renderModule("planning");});
-  if(next)next.addEventListener("click",()=>{calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+1,1);renderModule("planning");});
-  if(today)today.addEventListener("click",()=>{calendarDate=new Date();renderModule("planning");});
+  const shift=direction=>{
+    if(calendarViewMode==="day")calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth(),calendarDate.getDate()+direction,12);
+    else if(calendarViewMode==="week")calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth(),calendarDate.getDate()+direction*7,12);
+    else calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+direction,1,12);
+    renderModule("planning");
+  };
+  if(prev)prev.addEventListener("click",()=>shift(-1));
+  if(next)next.addEventListener("click",()=>shift(1));
+  if(today)today.addEventListener("click",()=>{calendarDate=new Date();calendarViewMode="month";renderModule("planning");});
   if(open)open.addEventListener("click",()=>{const p=document.querySelector("#eventCreatePanel");if(p)p.hidden=!p.hidden;});
+  document.querySelectorAll("[data-calendar-view]").forEach(button=>button.addEventListener("click",()=>{calendarViewMode=button.dataset.calendarView;renderModule("planning");}));
+  document.querySelectorAll("[data-calendar-filter]").forEach(input=>input.addEventListener("change",()=>{
+    const checked=[...document.querySelectorAll("[data-calendar-filter]:checked")].map(x=>x.dataset.calendarFilter);
+    calendarTypeFilters=checked.length===Object.keys({service:1,event:1,competition:1,birthday:1,task:1,training:1,deadline:1}).length?[]:checked;
+    renderModule("planning");
+  }));
+  document.querySelectorAll("[data-calendar-date]").forEach(button=>button.addEventListener("click",()=>{
+    const [y,m,d]=button.dataset.calendarDate.split("-").map(Number);
+    calendarDate=new Date(y,m-1,d,12);calendarViewMode="day";renderModule("planning");
+  }));
+  document.querySelectorAll("[data-calendar-event]").forEach(button=>button.addEventListener("click",()=>{
+    const event=calendarDisplayEvents.find(item=>item.id===button.dataset.calendarEvent);
+    if(!event)return;
+    const type=JF_CALENDAR.typeInfo(event.type);
+    const date=event.allDay?"Ganztägig":new Date(event.startsAt).toLocaleString("de-DE",{dateStyle:"full",timeStyle:"short"});
+    const end=event.endsAt?"\nEnde: "+new Date(event.endsAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"}):"";
+    showAppDialog(type.label+"\n"+event.title+"\n\nDatum: "+date+end+(event.location?"\nOrt: "+event.location:"")+(event.description?"\n\n"+event.description:""),{title:"Termindetails"});
+  }));
   document.querySelector("#exportYearIcs")?.addEventListener("click",exportAnnualCalendarIcs);
   document.querySelector("#exportYearPdf")?.addEventListener("click",exportAnnualCalendarPdf);
   const form=document.querySelector("#eventCreateForm");
@@ -1993,7 +2017,7 @@ function wireCalendar() {
       if(step){for(let d=new Date(baseStart);;){d.setDate(d.getDate()+step);if(d>last)break;dates.push(new Date(d));}}
       else {for(let n=1;n<12;n++){const targetMonth=baseStart.getMonth()+n,lastDay=new Date(year,targetMonth+1,0).getDate();const d=new Date(year,targetMonth,Math.min(baseStart.getDate(),lastDay));if(d.getFullYear()===year)dates.push(d);}}
     }
-    btn.disabled=true;msg.textContent=editId?"Dienst wird gespeichert …":dates.length>1?dates.length+" Termine werden angelegt …":"Dienst wird gespeichert …";
+    btn.disabled=true;msg.textContent=editId?"Termin wird gespeichert …":dates.length>1?dates.length+" Termine werden angelegt …":"Termin wird gespeichert …";
     const payloadFor=d=>{
       const starts_at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),baseStart.getHours(),baseStart.getMinutes()).toISOString();
       const ends_at=baseEnd?new Date(d.getFullYear(),d.getMonth(),d.getDate(),baseEnd.getHours(),baseEnd.getMinutes()).toISOString():null;
@@ -2008,7 +2032,7 @@ function wireCalendar() {
     if(error){msg.textContent="Speichern fehlgeschlagen: "+error.message;btn.disabled=false;return;}
     const actionLabel=editId?"Terminänderung":"Neue Dienstplanung";
     const dateLabel=dates.length>1?formatDate(dates[0].toISOString())+" bis "+formatDate(dates[dates.length-1].toISOString()):formatDate(baseStart.toISOString());
-    const noticeError=await publishServicePlanNotice(actionLabel+": "+String(f.get("title")).trim(),(editId?"Ein Diensttermin wurde geändert.":"Es wurde ein neuer Dienstplantermin angelegt.")+"\\n\\nDienst: "+String(f.get("title")).trim()+"\\nZeitraum: "+dateLabel+"\\nBeginn: "+String(start)+(end?" bis "+String(end):"")+"\\nOrt: "+(String(f.get("location")||"").trim()||"—")+"\\n\\nBitte den aktuellen Dienstplan im JF Manager beachten.");
+    const noticeError=await publishServicePlanNotice(actionLabel+": "+String(f.get("title")).trim(),(editId?"Ein Diensttermin wurde geändert.":"Es wurde ein neuer Dienstplantermin angelegt.")+"\n\nDienst: "+String(f.get("title")).trim()+"\nZeitraum: "+dateLabel+"\nBeginn: "+String(start)+(end?" bis "+String(end):"")+"\nOrt: "+(String(f.get("location")||"").trim()||"—")+"\n\nBitte den aktuellen Dienstplan im JF Manager beachten.");
     delete form.dataset.editId;
     await loadData();renderModule("planning");
     if(noticeError)showAppDialog("Der Dienst wurde gespeichert, aber die automatische Bekanntgabe konnte nicht veröffentlicht werden: "+noticeError.message,{title:"Bekanntgabe fehlgeschlagen"});
@@ -2016,24 +2040,30 @@ function wireCalendar() {
 }
 function exportAnnualCalendarIcs(){
   const year=calendarDate.getFullYear();
-  const events=allEvents.filter(e=>new Date(e.starts_at).getFullYear()===year&&!e.cancelled_at).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+  const list=calendarDisplayEvents.filter(e=>e.startsAt.getFullYear()===year);
   const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
+  const dateOnly=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("");
   const esc=v=>String(v||"").replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/,/g,"\\,").replace(/;/g,"\\;");
-  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//JF Manager//Jahresdienstplan//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
-  events.forEach(e=>{lines.push("BEGIN:VEVENT","UID:"+esc(e.id)+"@jf-manager","DTSTAMP:"+stamp(new Date()),"DTSTART:"+stamp(e.starts_at));if(e.ends_at)lines.push("DTEND:"+stamp(e.ends_at));lines.push("SUMMARY:"+esc(e.title),"DESCRIPTION:"+esc(e.description),"LOCATION:"+esc(e.location),"END:VEVENT");});
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//JF Manager//Zentraler Veranstaltungskalender//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+  list.forEach(e=>{
+    lines.push("BEGIN:VEVENT","UID:"+esc(e.id)+"@jf-manager","DTSTAMP:"+stamp(new Date()));
+    if(e.allDay)lines.push("DTSTART;VALUE=DATE:"+dateOnly(e.startsAt));
+    else {lines.push("DTSTART:"+stamp(e.startsAt));if(e.endsAt)lines.push("DTEND:"+stamp(e.endsAt));}
+    lines.push("SUMMARY:"+esc(e.title),"DESCRIPTION:"+esc(e.description),"LOCATION:"+esc(e.location),"END:VEVENT");
+  });
   lines.push("END:VCALENDAR");
   const blob=new Blob([lines.join("\r\n")],{type:"text/calendar;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="JF-Dienstplan-"+year+".ics";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  a.href=url;a.download="JF-Kalender-"+year+".ics";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 function exportAnnualCalendarPdf(){
   const year=calendarDate.getFullYear();
-  const events=allEvents.filter(e=>new Date(e.starts_at).getFullYear()===year).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
-  const rows=events.map(e=>"<tr><td>"+escapeHtml(formatDate(e.starts_at))+"</td><td>"+escapeHtml(formatTime(e.starts_at)+(e.ends_at?"–"+formatTime(e.ends_at):""))+"</td><td>"+escapeHtml(e.title)+"</td><td>"+escapeHtml(e.location||"—")+"</td><td>"+escapeHtml(e.cancelled_at?"Abgesagt":e.description||"")+"</td></tr>").join("");
-  const w=window.open("","_blank");if(!w){showAppDialog("Der PDF-Export wurde vom Browser blockiert. Bitte Pop-ups für den JF Manager erlauben.");return;}
-  w.document.write("<!doctype html><html lang='de'><head><meta charset='utf-8'><title>Dienstplan "+year+"</title><style>body{font:12px Arial,sans-serif;color:#14243a;padding:24px}h1{font-size:22px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #d8e0e9}th{background:#edf2f8}@media print{body{padding:0}}</style></head><body><h1>Jahresdienstplan "+year+"</h1><p>JF Manager · "+events.length+" Termine</p><table><thead><tr><th>Datum</th><th>Uhrzeit</th><th>Dienst</th><th>Ort</th><th>Hinweise</th></tr></thead><tbody>"+(rows||"<tr><td colspan='5'>Keine Termine vorhanden.</td></tr>")+"</tbody></table><script>window.onload=()=>window.print()<\\/script></body></html>");
+  const list=calendarDisplayEvents.filter(e=>e.startsAt.getFullYear()===year).sort((a,b)=>a.startsAt-b.startsAt);
+  const rows=list.map(e=>"<tr><td>"+escapeHtml(formatDate(e.startsAt.toISOString()))+"</td><td>"+escapeHtml(e.allDay?"Ganztägig":formatTime(e.startsAt))+"</td><td>"+escapeHtml(JF_CALENDAR.typeInfo(e.type).label)+"</td><td>"+escapeHtml(e.title)+"</td><td>"+escapeHtml(e.location||"—")+"</td></tr>").join("");
+  const w=window.open("","_blank");if(!w){showAppDialog("Der Druckdialog wurde vom Browser blockiert. Bitte Pop-ups für den JF Manager erlauben.");return;}
+  w.document.write("<!doctype html><html lang='de'><head><meta charset='utf-8'><title>JF Kalender "+year+"</title><style>body{font:12px Arial,sans-serif;color:#14243a;padding:24px}h1{font-size:22px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #d8e0e9}th{background:#edf2f8}@media print{body{padding:0}}</style></head><body><h1>Zentraler Veranstaltungskalender "+year+"</h1><p>JF Manager · "+list.length+" Termine</p><table><thead><tr><th>Datum</th><th>Zeit</th><th>Kategorie</th><th>Termin</th><th>Ort</th></tr></thead><tbody>"+(rows||"<tr><td colspan='5'>Keine Termine vorhanden.</td></tr>")+"</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>");
   w.document.close();
 }
-async function wireMaintenancePeriods() {
+function wireMaintenancePeriods() {
   const table=document.querySelector("#maintenancePeriodsTable"),form=document.querySelector("#maintenancePeriodForm");
   const msg=document.querySelector("#maintenancePeriodMessage");
   const submit=document.querySelector("#maintenancePeriodSubmit");
