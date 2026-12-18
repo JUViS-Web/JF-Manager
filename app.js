@@ -2723,6 +2723,7 @@ async function initializeSession(session) {
     showApp();
     if (sessionLabel) sessionLabel.textContent = (profile.display_name || profile.username || session.user.email || "Angemeldet") + " · " + profile.role;
     render("dashboard");
+    void window.JF_QUICK_ACCESS.init({ db: supabase, user: currentUser, organizationId: currentOrganizationId, role: currentProfile?.role, navigate: (target,route) => route === "module" ? renderModule(target) : render(target), refresh: refreshAllData, canAccess: item => { const key = item.target; if (item.route === "module" && configurableModules.some(([id]) => id === key) && !isModuleEnabled(key)) return false; return hasManagerPermission(currentProfile?.role, managerModulePermission(key)); } });
   } catch (error) {
     activeUserId = null;
     currentUser = null;
@@ -2874,7 +2875,7 @@ signOutButton.addEventListener("click", async () => {
 });
 navButtons.forEach(button => button.addEventListener("click", () => render(button.dataset.view)));
 document.querySelectorAll(".ribbon-button[data-go], .quick-access button[data-go]").forEach(button => button.addEventListener("click", () => render(button.dataset.go)));
-void window.JF_QUICK_ACCESS.init({ db: supabase, user: currentUser, organizationId: currentOrganizationId, role: currentProfile?.role, navigate: (target,route) => route === "module" ? renderModule(target) : render(target), refresh: refreshAllData, canAccess: item => { const key = item.route === "module" ? item.target : item.target; if (item.route === "module" && configurableModules.some(([id]) => id === key) && !isModuleEnabled(key)) return false; return hasManagerPermission(currentProfile?.role, managerModulePermission(key)); } });
+
 
 supabase.auth.onAuthStateChange((_event, session) => {
   queueMicrotask(() => initializeSession(session));
