@@ -48,8 +48,7 @@ export function collect({ events=[], competitions=[], tasks=[], training=[], mem
     if (!m.birth_date || m.leave_date) continue;
     const birth=localDate(m.birth_date); if(!birth)continue;
     const date=new Date(year,birth.getMonth(),birth.getDate(),12);
-    let age=year-birth.getFullYear();
-    if (date.getMonth()===1 && date.getDate()===28 && birth.getMonth()===1 && birth.getDate()===29) age=year-birth.getFullYear();
+    const age=year-birth.getFullYear();
     result.push({id:"birthday:"+m.id+":"+year,sourceId:m.id,source:"birthday",type:"birthday",title:"Geburtstag: "+[m.first_name,m.last_name].filter(Boolean).join(" "),startsAt:date,endsAt:null,location:"",description:"Wird "+age+" Jahre alt.",allDay:true,editable:false,age});
   }
   return result.sort((a,b)=>a.startsAt-b.startsAt || a.title.localeCompare(b.title,"de"));
