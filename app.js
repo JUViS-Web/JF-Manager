@@ -441,7 +441,7 @@ async function refreshCentralCalendarSources(force=false) {
   calendarLastRefreshAt=Date.now();
   const [eventResult,competitionResult,taskResult,trainingResult]=await Promise.all([
     supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").order("starts_at",{ascending:false}).limit(1000),
-    supabase.from("jf_competitions").select("id,title,competition_date,location,notes,status").order("competition_date",{ascending:true}).limit(1000),
+    supabase.from("jf_manager_events").select("id,title,category,starts_at,ends_at,location,description,registration_deadline,status").order("starts_at",{ascending:true}).limit(1000),
     supabase.from("jf_tasks").select("id,title,description,status,due_date").order("due_date",{ascending:true}).limit(1000),
     supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500)
   ]);
@@ -2619,7 +2619,7 @@ async function loadData() {
     supabase.from("chat_conversations").select("id,user_one,user_two,created_at,chat_messages(body,created_at)").or("user_one.eq." + activeUserId + ",user_two.eq." + activeUserId).order("created_at", { ascending: false }),
     supabase.from("jf_member_applications").select("id,first_name,last_name,birth_date,email,phone,street,postal_code,city,guardian_name,guardian_email,guardian_phone,notes,status,submitted_at,reviewed_at,member_id,decision_note").order("submitted_at",{ascending:false}),
     supabase.from("jf_member_history").select("id,member_id,event_type,event_date,notes,created_at").order("event_date",{ascending:false}),
-    supabase.from("jf_competitions").select("id,title,competition_date,location,notes,status").order("competition_date",{ascending:true}).limit(1000),
+    supabase.from("jf_manager_events").select("id,title,category,starts_at,ends_at,location,description,registration_deadline,status").order("starts_at",{ascending:true}).limit(1000),
     supabase.from("jf_tasks").select("id,title,description,status,due_date").order("due_date",{ascending:true}).limit(1000),
     supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500)
   ]);
