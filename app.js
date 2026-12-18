@@ -2089,7 +2089,7 @@ function exportAnnualCalendarPdf(){
   w.document.write("<!doctype html><html lang='de'><head><meta charset='utf-8'><title>JF Kalender "+year+"</title><style>body{font:12px Arial,sans-serif;color:#14243a;padding:24px}h1{font-size:22px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #d8e0e9}th{background:#edf2f8}@media print{body{padding:0}}</style></head><body><h1>Zentraler Veranstaltungskalender "+year+"</h1><p>JF Manager · "+list.length+" Termine</p><table><thead><tr><th>Datum</th><th>Zeit</th><th>Kategorie</th><th>Termin</th><th>Ort</th></tr></thead><tbody>"+(rows||"<tr><td colspan='5'>Keine Termine vorhanden.</td></tr>")+"</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>");
   w.document.close();
 }
-function wireMaintenancePeriods() {
+async function wireMaintenancePeriods() {
   const table=document.querySelector("#maintenancePeriodsTable"),form=document.querySelector("#maintenancePeriodForm");
   const msg=document.querySelector("#maintenancePeriodMessage");
   const submit=document.querySelector("#maintenancePeriodSubmit");
