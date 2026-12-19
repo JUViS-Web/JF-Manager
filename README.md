@@ -1,44 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="JF Manager App-Icon">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#092b58"/>
-      <stop offset=".52" stop-color="#06172f"/>
-      <stop offset="1" stop-color="#020b1c"/>
-    </linearGradient>
-    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8bdcff"/>
-      <stop offset=".35" stop-color="#1266c5"/>
-      <stop offset=".72" stop-color="#06316c"/>
-      <stop offset="1" stop-color="#72d8ff"/>
-    </linearGradient>
-    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff"/>
-      <stop offset="1" stop-color="#c7d7ec"/>
-    </linearGradient>
-    <linearGradient id="flame" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ff594e"/>
-      <stop offset=".48" stop-color="#f20c13"/>
-      <stop offset="1" stop-color="#a9000a"/>
-    </linearGradient>
-  </defs>
-  <rect x="4" y="4" width="248" height="248" rx="43" fill="url(#bg)" stroke="url(#edge)" stroke-width="5"/>
-  <path d="M17 65C52 18 115 12 177 20" fill="none" stroke="#1b65b8" stroke-width="10" opacity=".22" stroke-linecap="round"/>
-  <path d="M47 111C27 86 41 61 67 42C78 33 83 21 82 12C106 37 102 59 83 77C70 90 61 98 61 112C61 124 69 132 80 136C60 138 47 128 47 111Z" fill="url(#flame)"/>
-  <text x="76" y="119" font-family="Arial,Helvetica,sans-serif" font-size="79" font-weight="800" font-style="italic" letter-spacing="-8" fill="url(#silver)">JF</text>
-  <path d="M160 53L147 126" stroke="#edf4ff" stroke-width="3.5"/>
-  <g fill="url(#silver)" stroke="#dceaff" stroke-width="1.5">
-    <circle cx="191" cy="73" r="11"/>
-    <circle cx="218" cy="82" r="9"/>
-    <circle cx="165" cy="82" r="9"/>
-    <path d="M174 116c0-15 8-24 17-24s17 9 17 24v4h-34z"/>
-    <path d="M151 119c0-12 6-20 14-20 4 0 7 2 10 5-4 5-6 12-6 19h-18z"/>
-    <path d="M207 104c3-3 6-5 11-5 8 0 14 8 14 20v4h-18c0-7-2-14-7-19z"/>
-  </g>
-  <text x="128" y="174" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="35" font-weight="800" font-style="italic" letter-spacing="-1.8" fill="url(#silver)">Manager</text>
-  <path d="M27 187H229" stroke="#ed1018" stroke-width="4" />
-  <text x="128" y="207" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10.5" font-style="italic" fill="#d5e0f0">Verwaltungssoftware</text>
-  <text x="128" y="220" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10.5" font-style="italic" fill="#d5e0f0">für die Jugendfeuerwehr</text>
-</svg>
+<p align="center">
+  <img
+    src="assets/jf-manager-logo.jpeg"
+    alt="JF Manager Logo"
+    width="600"
+  >
+</p>
+
+<h1 align="center">JF Manager</h1>
+
+<p align="center">
+  Verwaltungssoftware für die Jugendfeuerwehr
+</p>
 
 # JF Manager
 
