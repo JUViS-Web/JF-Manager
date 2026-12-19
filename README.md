@@ -1,6 +1,6 @@
 <p align="center">
   <img
-    src="assets/jf-manager-logo.jpeg"
+    src="assets/IMG_5573.jpeg"
     alt="JF Manager Logo"
     width="600"
   >
