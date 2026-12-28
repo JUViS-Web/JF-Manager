@@ -453,7 +453,6 @@ async function refreshCentralCalendarSources(force=false) {
     supabase.from("jf_manager_events").select("id,title,category,starts_at,ends_at,location,description,registration_deadline,status").order("starts_at",{ascending:true}).limit(1000),
     supabase.from("jf_tasks").select("id,title,description,status,due_date").order("due_date",{ascending:true}).limit(1000),
     supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500),
-    supabase.from("jf_locations").select("id,name,street,postal_code,city,description,is_active").order("name")
   ]);
   if(eventResult.error)return;
   allEvents=eventResult.data||[];
@@ -2639,7 +2638,8 @@ async function loadData() {
     supabase.from("jf_member_history").select("id,member_id,event_type,event_date,notes,created_at").order("event_date",{ascending:false}),
     supabase.from("jf_manager_events").select("id,title,category,starts_at,ends_at,location,description,registration_deadline,status").order("starts_at",{ascending:true}).limit(1000),
     supabase.from("jf_tasks").select("id,title,description,status,due_date").order("due_date",{ascending:true}).limit(1000),
-    supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500)
+    supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500),
+    supabase.from("jf_locations").select("id,name,street,postal_code,city,description,is_active").order("name")
   ]);
   const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,crr,dr,lir,lfr,syr,jgr,jgmr,gplr,epr,sr,pr,chr,jar,jhr,ccr,ctr,tpr,loc] = results;
   for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
