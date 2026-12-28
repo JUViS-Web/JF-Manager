@@ -95,7 +95,7 @@ const sectionMenus = {
   dashboard: [],
   betreuer: [["staffManagement", "Betreuerverwaltung"], ["betreuer", "Betreuerplanung"], ["staffTraining", "Ausbildungsplanung"]],
   memberManagement: [["memberManagement", "Übersicht"], ["memberIntake", "Aufnahme"], ["members", "Mitgliederliste"], ["guardians", "Erziehungsberechtigte"], ["awards", "Auszeichnungen"], ["groups", "Dienstgruppen"]],
-  members: [["members", "Grunddaten"]],
+  members: [["members", "Grunddaten"], ["locations", "Standorte"]],
   dienstverwaltung: [["planning", "Dienstplan"], ["serviceList", "Dienste"], ["serviceYears", "Dienstjahre"], ["serviceGroups", "Dienstgruppen"]],
   serviceBook: [["serviceBookEntries", "Einträge"], ["serviceBookAttendance", "Anwesenheit"], ["serviceBookAbsences", "Fehlzeiten"], ["serviceBookMemberEntries", "Mitglieder-Einträge"]],
   organisation: [["equipment", "Material & Ausrüstung"], ["documents", "Dokumente"], ["reports", "Auswertungen"]],
@@ -109,7 +109,7 @@ const sectionMenus = {
   system: [["systemOverview", "Systemübersicht"], ["systemOrganizations", "Jugendfeuerwehren"], ["systemRequests", "Anfragen"], ["systemReleases", "Release Notes verwalten"], ["systemStatus", "Systemstatus"]]
 };
 const moduleNames = {
-  betreuer: "Betreuerplanung", staffManagement: "Betreuerverwaltung", staffTraining: "Ausbildungsplanung", memberManagement: "Mitgliederverwaltung", memberProfile: "Mitgliederakte", memberIntake: "Aufnahme", guardians: "Erziehungsberechtigte", members: "Grunddaten", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
+  betreuer: "Betreuerplanung", staffManagement: "Betreuerverwaltung", staffTraining: "Ausbildungsplanung", memberManagement: "Mitgliederverwaltung", memberProfile: "Mitgliederakte", memberIntake: "Aufnahme", guardians: "Erziehungsberechtigte", members: "Grunddaten", locations: "Standorte", awards: "Auszeichnungen", masterServices: "Dienste", groups: "Dienstgruppen",
   lockers: "Spind", planning: "Dienstplan", serviceList: "Dienste", serviceYears: "Dienstjahre", serviceGroups: "Dienstgruppen",
   equipment: "Material & Ausrüstung", documents: "Dokumente", reports: "Auswertungen", tickets: "Support-Tickets",
   supportHome: "Support", roles: "Rechte & Rollen", maintenance: "Wartungsmodus",
@@ -124,6 +124,7 @@ let currentOrganizationId = null;
     window.JF_ORGANIZATION_ID = null;
 let currentProfile = null;
 let members = [];
+let jfLocations = [];
 let memberApplications = [];
 let memberHistory = [];
 let selectedMemberId = null;
@@ -418,6 +419,14 @@ function exportMemberProfilePdf() {
 }
 
 
+function locationsView() {
+  const canEdit=hasManagerActionPermission(currentProfile?.role,"members","verwalten",["admin","jf_wart","jf_stellvertreter"]);
+  const rows=jfLocations.map(x=>'<tr><td><strong>'+escapeHtml(x.name)+'</strong><small>'+escapeHtml(x.description||"")+'</small></td><td>'+escapeHtml([x.street,x.postal_code,x.city].filter(Boolean).join(", ")||"—")+'</td><td>'+badge(x.is_active?"Aktiv":"Inaktiv",x.is_active?"green":"gray")+'</td><td>'+(canEdit?'<button class="secondary-btn" data-edit-location="'+escapeHtml(x.id)+'">Bearbeiten</button> <button class="secondary-btn" data-toggle-location="'+escapeHtml(x.id)+'">'+(x.is_active?"Deaktivieren":"Aktivieren")+'</button>':"—")+'</td></tr>').join("");
+  return heading("STAMMDATEN","Standorte","Zentrale Orte der Jugendfeuerwehr verwalten und bei der Dienstplanung auswählen.",canEdit?'<button class="primary-btn" id="addLocation">＋ Standort hinzufügen</button>':"")+
+    (canEdit?'<section class="panel event-create-panel" id="locationEditor" hidden><div class="panel-header"><h2 id="locationEditorTitle">Standort anlegen</h2><button class="secondary-btn" type="button" id="cancelLocationEdit">Schließen</button></div><form id="locationForm" class="event-form"><input type="hidden" name="id"><label>Bezeichnung<input name="name" required maxlength="160" placeholder="z. B. Feuerwehrhaus"></label><label>Straße und Hausnummer<input name="street" maxlength="180"></label><label>PLZ<input name="postal_code" maxlength="20"></label><label>Ort<input name="city" maxlength="120"></label><label class="event-form-wide">Beschreibung / Hinweise<textarea name="description" rows="3" maxlength="1000"></textarea></label><div class="event-form-wide"><button class="primary-btn" type="submit" id="saveLocationButton">Standort speichern</button> <span id="locationFormMessage" class="stat-note" role="status"></span></div></form></section>':"")+
+    '<section class="panel"><div class="table-wrap"><table><thead><tr><th>STANDORT</th><th>ANSCHRIFT</th><th>STATUS</th><th>AKTION</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="4">Noch keine Standorte hinterlegt.</td></tr>')+'</tbody></table></div></section>'+
+    '<p class="stat-note">Inaktive Standorte bleiben bei bestehenden Diensten nachvollziehbar, stehen für neue Dienste aber nicht mehr zur Auswahl.</p>';
+}
 function membersView() {
   const role = currentProfile?.role;
   const canCreate = hasManagerActionPermission(role, "members", "verwalten", ['admin','jf_wart','jf_stellvertreter']);
@@ -440,10 +449,11 @@ async function refreshCentralCalendarSources(force=false) {
   if(!force && Date.now()-calendarLastRefreshAt<30000)return;
   calendarLastRefreshAt=Date.now();
   const [eventResult,competitionResult,taskResult,trainingResult]=await Promise.all([
-    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").order("starts_at",{ascending:false}).limit(1000),
+    supabase.from("events").select("id,title,starts_at,ends_at,location,location_id,description,cancelled_at,calendar_category").order("starts_at",{ascending:false}).limit(1000),
     supabase.from("jf_manager_events").select("id,title,category,starts_at,ends_at,location,description,registration_deadline,status").order("starts_at",{ascending:true}).limit(1000),
     supabase.from("jf_tasks").select("id,title,description,status,due_date").order("due_date",{ascending:true}).limit(1000),
-    supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500)
+    supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500),
+    supabase.from("jf_locations").select("id,name,street,postal_code,city,description,is_active").order("name")
   ]);
   if(eventResult.error)return;
   allEvents=eventResult.data||[];
@@ -474,7 +484,7 @@ function planningView() {
       '<label>Bezeichnung<input name="title" required maxlength="160" placeholder="z. B. Übungsdienst"></label>'+
       '<label>Datum<input name="date" type="date" required value="'+year+'-'+String(month+1).padStart(2,'0')+'-01"></label>'+
       '<label>Beginn<input name="start" type="time" required value="18:00"></label><label>Ende<input name="end" type="time"></label>'+
-      '<label>Ort<input name="location" maxlength="160" placeholder="Feuerwehrhaus"></label>'+
+      '<label>Standort<select name="location_id"><option value="">Kein gespeicherter Standort</option>'+jfLocations.filter(x=>x.is_active).map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+'</option>').join("")+'</select></label><label>Abweichender Ort (optional)<input name="location" maxlength="160" placeholder="Nur bei einem einmaligen Sonderstandort"></label>'+
       '<label>Terminart<select name="calendar_category"><option value="service">Jugendfeuerwehrdienst</option><option value="event">Veranstaltung / Sondertermin</option></select></label>'+
       '<label>Wiederholung<select name="repeat"><option value="none">Einmaliger Termin</option><option value="weekly">Wöchentlich bis Jahresende</option><option value="biweekly">Alle zwei Wochen bis Jahresende</option><option value="monthly">Monatlich bis Jahresende</option></select></label>'+
       '<label class="event-form-wide">Beschreibung<textarea name="description" rows="3" maxlength="4000" placeholder="Weitere Informationen zum Termin"></textarea></label>'+
@@ -1548,7 +1558,7 @@ function hasManagerActionPermission(role, moduleKey, action, fallbackRoles = [])
 }
 function managerModulePermission(view) {
   return ({
-    memberManagement:"members",memberIntake:"members",memberProfile:"members",guardians:"members",members:"members",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
+    memberManagement:"members",memberIntake:"members",memberProfile:"members",guardians:"members",members:"members",locations:"members",awards:"awards",masterServices:"planning",groups:"groups",lockers:"lockers",
     planning:"planning",betreuer:"planning",staffManagement:"planning",staffTraining:"planning",serviceList:"planning",serviceYears:"planning",serviceGroups:"planning",
     serviceBookEntries:"serviceBook",serviceBookAttendance:"serviceBook",serviceBookAbsences:"serviceBook",serviceBookMemberEntries:"serviceBook",
     equipment:"equipment",documents:"equipment",cashbooks:"cashbooks",contributions:"contributions",financeDocuments:"financeDocuments",reports:"reports",tickets:"support",supportHome:"support",
@@ -1914,7 +1924,7 @@ function renderModule(view) {
   renderSectionNav(currentSection, view);
   breadcrumb.textContent = (titles[currentSection] || "") + (moduleNames[view] ? " › " + moduleNames[view] : "");
   const views = { cashbooks: () => window.JF_FINANCE.view("cashbooks"), contributions: () => window.JF_FINANCE.view("contributions"), financeDocuments: () => window.JF_FINANCE.view("financeDocuments"), betreuer: () => window.JF_STAFF_PLANNER.view(), staffTraining: () => window.JF_TRAINING_PLAN.view(), staffManagement: () => window.JF_STAFF_MANAGEMENT.view(), memberManagement: memberManagementView, memberIntake: memberIntakeView, memberProfile: memberProfileView, guardians: memberGuardiansView, moduleSettings: moduleSettingsView, eventManagement: eventManagementView, campParticipants: () => renderZeltlagerSubmoduleHost("campParticipants"), campAccommodation: () => renderZeltlagerSubmoduleHost("campAccommodation"), campStaff: () => renderZeltlagerSubmoduleHost("campStaff"), campPacking: () => renderZeltlagerSubmoduleHost("campPacking"), campMeals: () => renderZeltlagerSubmoduleHost("campMeals"), campConsents: () => renderZeltlagerSubmoduleHost("campConsents"), campContacts: () => renderZeltlagerSubmoduleHost("campContacts"), campCosts: () => renderZeltlagerSubmoduleHost("campCosts"), tasks: () => window.JF_NEW_MODULES.view("tasks", { canCreate: hasManagerActionPermission(currentProfile?.role,"tasks","verwalten",["admin","jf_wart","jf_stellvertreter"]) }), inventory: () => window.JF_NEW_MODULES.view("inventory"), training: () => window.JF_NEW_MODULES.view("training"), maintenanceChecks: () => window.JF_NEW_MODULES.view("maintenanceChecks"), achievements: () => window.JF_NEW_MODULES.view("achievements"), competition: () => window.JF_COMPETITION_MANAGER.view(), pager: () => window.JF_PAGER_MANAGER.view(), annualReport: () => window.JF_ANNUAL_REPORT.view({ members, attendanceRows, allEvents, serviceBookEntries, exercises, exerciseParticipants, awards, appSettings }), documentGenerator: () => window.JF_DOCUMENT_GENERATOR.view(), lockerInspection: () => window.JF_LOCKER_INSPECTION.view(), clothing: clothingView, clothingReports: clothingReportsView, awards: awardsView, masterServices: masterServicesView, groups: groupsView, serviceGroups: groupsView, lockers: lockersView, serviceList: serviceListView, serviceYears: serviceYearsView, serviceBookEntries: serviceBookEntriesView, serviceBookAttendance: serviceBookAttendanceView, serviceBookAbsences: serviceBookAbsencesView, serviceBookMemberEntries: serviceBookMemberEntriesView, equipment: equipmentView, documents: documentsView, reports: reportsView, tickets: supportView, supportHome: supportHomeView, roles: rolesView, maintenance: maintenanceView, accounts: accountsView, adminHome: adminHomeView, moduleSettings: moduleSettingsView, jfInfo: () => adminConfigPlaceholderView("jfInfo"), requiredFields: () => adminConfigPlaceholderView("requiredFields"), settings: settingsView, chatHome: chatView, polls: () => JF_COMMUNICATION.view("polls", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }), messages: () => JF_COMMUNICATION.view("messages", { supabase, user: currentUser, role: currentProfile?.role, displayName: currentProfile?.display_name || currentProfile?.username || "JF Manager" }) };
-  content.innerHTML = (view === "members" || view === "memberIntake") ? (view === "memberIntake" ? memberIntakeView() : membersView()) : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
+  content.innerHTML = (view === "members" || view === "memberIntake") ? (view === "memberIntake" ? memberIntakeView() : membersView()) : view === "locations" ? locationsView() : view === "planning" ? planningView() : views[view] ? views[view]() : moduleView(view);
   content.querySelectorAll("[data-camp-module]").forEach(button => button.addEventListener("click", () => renderModule(button.dataset.campModule)));
   if (view === "eventManagement" || Object.prototype.hasOwnProperty.call(zeltlagerSections, view)) window.JF_ZELTLAGER?.init(view === "eventManagement" ? null : view, { supabase, user: currentUser, role: currentProfile?.role, organizationId: currentOrganizationId, members, profiles, navigate: renderModule });
   wireView();
@@ -2047,7 +2057,9 @@ function wireCalendar() {
     const payloadFor=d=>{
       const starts_at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),baseStart.getHours(),baseStart.getMinutes()).toISOString();
       const ends_at=baseEnd?new Date(d.getFullYear(),d.getMonth(),d.getDate(),baseEnd.getHours(),baseEnd.getMinutes()).toISOString():null;
-      return {title:String(f.get("title")).trim(),calendar_category:String(f.get("calendar_category")||"service"),starts_at,ends_at,location:String(f.get("location")||"").trim()||null,description:String(f.get("description")||"").trim()||null};
+      const selectedLocation=jfLocations.find(x=>String(x.id)===String(f.get("location_id")||""));
+      const customLocation=String(f.get("location")||"").trim();
+      return {title:String(f.get("title")).trim(),calendar_category:String(f.get("calendar_category")||"service"),starts_at,ends_at,location_id:selectedLocation?.id||null,location:customLocation||selectedLocation?.name||null,description:String(f.get("description")||"").trim()||null};
     };
     let error=null;
     if(editId){const result=await supabase.from("events").update(payloadFor(baseStart)).eq("id",editId);error=result.error;}
@@ -2335,7 +2347,7 @@ function wireCrudForms() {
         const form=document.getElementById("eventCreateForm"),p=document.getElementById("eventCreatePanel");
         if(!form||!p)return;
         form.dataset.editId=r.id;form.elements.title.value=r.title||"";form.elements.date.value=dateValue;
-        form.elements.start.value=timeValue;form.elements.end.value=endValue;form.elements.location.value=r.location||"";
+        form.elements.start.value=timeValue;form.elements.end.value=endValue;form.elements.location_id.value=r.location_id||"";form.elements.location.value=r.location_id?"":(r.location||"");
         form.elements.description.value=r.description||"";document.querySelector("#eventCreatePanel h2").textContent="Dienst bearbeiten";
         p.hidden=false;p.scrollIntoView({behavior:"smooth",block:"start"});
       },0);
@@ -2508,6 +2520,12 @@ function wireSettings() {
   apply();
 }
 function wireView() {
+  const locationForm=document.getElementById("locationForm"),locationPanel=document.getElementById("locationEditor");
+  document.getElementById("addLocation")?.addEventListener("click",()=>{locationForm?.reset();if(locationForm)locationForm.elements.id.value="";document.getElementById("locationEditorTitle").textContent="Standort anlegen";locationPanel.hidden=false;locationPanel.scrollIntoView({behavior:"smooth",block:"start"});});
+  document.getElementById("cancelLocationEdit")?.addEventListener("click",()=>{locationPanel.hidden=true;});
+  content.querySelectorAll("[data-edit-location]").forEach(button=>button.addEventListener("click",()=>{const item=jfLocations.find(x=>String(x.id)===button.dataset.editLocation);if(!item||!locationForm)return;locationForm.reset();for(const key of ["id","name","street","postal_code","city","description"])locationForm.elements[key].value=item[key]||"";document.getElementById("locationEditorTitle").textContent="Standort bearbeiten";locationPanel.hidden=false;locationPanel.scrollIntoView({behavior:"smooth",block:"start"});}));
+  content.querySelectorAll("[data-toggle-location]").forEach(button=>button.addEventListener("click",async()=>{const item=jfLocations.find(x=>String(x.id)===button.dataset.toggleLocation);if(!item)return;button.disabled=true;const {error}=await supabase.from("jf_locations").update({is_active:!item.is_active,updated_at:new Date().toISOString()}).eq("id",item.id);if(error){window.alert("Standortstatus konnte nicht geändert werden: "+error.message);button.disabled=false;return;}await loadData();renderModule("locations");}));
+  if(locationForm)locationForm.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(locationForm),id=String(f.get("id")||""),msg=document.getElementById("locationFormMessage"),button=document.getElementById("saveLocationButton");const payload={name:String(f.get("name")||"").trim(),street:String(f.get("street")||"").trim()||null,postal_code:String(f.get("postal_code")||"").trim()||null,city:String(f.get("city")||"").trim()||null,description:String(f.get("description")||"").trim()||null};if(!payload.name){msg.textContent="Bitte eine Bezeichnung eingeben.";return;}button.disabled=true;const result=id?await supabase.from("jf_locations").update({...payload,updated_at:new Date().toISOString()}).eq("id",id):await supabase.from("jf_locations").insert(payload);if(result.error){msg.textContent="Speichern fehlgeschlagen: "+result.error.message;button.disabled=false;return;}await loadData();renderModule("locations");});
   content.querySelectorAll("[data-open-member-profile]").forEach(button=>button.addEventListener("click",()=>{selectedMemberId=button.dataset.openMemberProfile;renderModule("memberProfile");}));
   document.getElementById("copyIntakeLink")?.addEventListener("click",async()=>{const input=document.getElementById("publicIntakeLink");try{await navigator.clipboard.writeText(input.value);window.alert("Anmeldelink wurde kopiert.");}catch{input.select();document.execCommand("copy");window.alert("Anmeldelink wurde kopiert.");}});
   document.getElementById("downloadIntakeGuide")?.addEventListener("click",openIntakeGuidePdf);
@@ -2591,7 +2609,7 @@ async function loadData() {
   const now = new Date().toISOString();
   const results = await Promise.all([
     supabase.from("members").select("id,first_name,last_name,email,birth_date,join_date,leave_date,known_position,locker_number,phone,notes,auth_user_id").order("last_name", { ascending: true }),
-    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").gte("starts_at", now).is("cancelled_at", null).order("starts_at", { ascending: true }).limit(8),
+    supabase.from("events").select("id,title,starts_at,ends_at,location,location_id,description,cancelled_at,calendar_category").gte("starts_at", now).is("cancelled_at", null).order("starts_at", { ascending: true }).limit(8),
     supabase.from("attendance").select("id", { count: "exact", head: true }),
     supabase.from("events").select("id", { count: "exact", head: true }).gte("starts_at", now).is("cancelled_at", null),
     supabase.from("attendance").select("id,event_id,member_id,status,notes,late_minutes,excuse_reason,excused_by,excused_at,created_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(1000),
@@ -2600,7 +2618,7 @@ async function loadData() {
     supabase.from("service_group_members").select("id,group_id,member_id,members(first_name,last_name)"),
     supabase.from("lockers").select("id,locker_number,qr_code,notes,is_active").order("locker_number"),
     supabase.from("exercises").select("id,title,notes,planned_date,service_year_id").order("planned_date", { ascending: false }),
-    supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").order("starts_at", { ascending: false }).limit(500),
+    supabase.from("events").select("id,title,starts_at,ends_at,location,location_id,description,cancelled_at,calendar_category").order("starts_at", { ascending: false }).limit(500),
     supabase.from("service_book_entries").select("id,event_id,topic,entry,learning_objectives,activities,responsible_user_ids,notes,created_at,updated_at,events(title,starts_at)").order("created_at", { ascending: false }).limit(500),
     supabase.from("service_book_member_notes").select("id,event_id,member_id,note,sentiment,created_by,updated_by,created_at,updated_at,events(title,starts_at),members(first_name,last_name)").order("created_at", { ascending: false }).limit(500),
     supabase.from("clothing").select("id,item,size,locker_number,qr_code,status,member_id,members(first_name,last_name)").order("item"),
@@ -2623,9 +2641,10 @@ async function loadData() {
     supabase.from("jf_tasks").select("id,title,description,status,due_date").order("due_date",{ascending:true}).limit(1000),
     supabase.from("jf_training_plans").select("id,title,learning_goals,repetition_plan,next_review_on,status").order("next_review_on",{ascending:true}).limit(500)
   ]);
-  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,crr,dr,lir,lfr,syr,jgr,jgmr,gplr,epr,sr,pr,chr,jar,jhr,ccr,ctr,tpr] = results;
+  const [mr,er,ac,uc,ar,awr,sgr,sgmr,lr,xr,aer,sber,sbenr,cr,cmr,crr,dr,lir,lfr,syr,jgr,jgmr,gplr,epr,sr,pr,chr,jar,jhr,ccr,ctr,tpr,loc] = results;
   for (const result of [mr,er,ac,uc]) if (result.error) throw result.error;
   members = mr.data || []; events = er.data || []; attendanceCount = ac.count || 0; upcomingCount = uc.count || 0;
+  jfLocations = loc.error ? [] : (loc.data || []);
   calendarCompetitions = ccr.error ? [] : (ccr.data || []);
   calendarTasks = ctr.error ? [] : (ctr.data || []);
   calendarTrainingPlans = tpr.error ? [] : (tpr.data || []);
@@ -2646,7 +2665,7 @@ async function loadData() {
   allEvents = aer.error ? [] : (aer.data || []);
   if (!aer.error && allEvents.length === 500) {
     for (let offset = 500; ; offset += 500) {
-      const page = await supabase.from("events").select("id,title,starts_at,ends_at,location,description,cancelled_at,calendar_category").order("starts_at", { ascending: false }).range(offset, offset + 499);
+      const page = await supabase.from("events").select("id,title,starts_at,ends_at,location,location_id,description,cancelled_at,calendar_category").order("starts_at", { ascending: false }).range(offset, offset + 499);
       if (page.error || !page.data?.length) break;
       allEvents.push(...page.data);
       if (page.data.length < 500) break;
