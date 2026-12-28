@@ -483,7 +483,7 @@ function planningView() {
       '<label>Bezeichnung<input name="title" required maxlength="160" placeholder="z. B. Übungsdienst"></label>'+
       '<label>Datum<input name="date" type="date" required value="'+year+'-'+String(month+1).padStart(2,'0')+'-01"></label>'+
       '<label>Beginn<input name="start" type="time" required value="18:00"></label><label>Ende<input name="end" type="time"></label>'+
-      '<label>Standort<select name="location_id"><option value="">Kein gespeicherter Standort</option>'+jfLocations.filter(x=>x.is_active).map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+'</option>').join("")+'</select></label><label>Abweichender Ort (optional)<input name="location" maxlength="160" placeholder="Nur bei einem einmaligen Sonderstandort"></label>'+
+      '<label>Standort<select name="location_id"><option value="">Kein gespeicherter Standort</option>'+jfLocations.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name+(x.is_active?"":" (inaktiv)"))+'</option>').join("")+'</select></label><label>Abweichender Ort (optional)<input name="location" maxlength="160" placeholder="Nur bei einem einmaligen Sonderstandort"></label>'+
       '<label>Terminart<select name="calendar_category"><option value="service">Jugendfeuerwehrdienst</option><option value="event">Veranstaltung / Sondertermin</option></select></label>'+
       '<label>Wiederholung<select name="repeat"><option value="none">Einmaliger Termin</option><option value="weekly">Wöchentlich bis Jahresende</option><option value="biweekly">Alle zwei Wochen bis Jahresende</option><option value="monthly">Monatlich bis Jahresende</option></select></label>'+
       '<label class="event-form-wide">Beschreibung<textarea name="description" rows="3" maxlength="4000" placeholder="Weitere Informationen zum Termin"></textarea></label>'+
@@ -2045,6 +2045,10 @@ function wireCalendar() {
     if(Number.isNaN(baseStart.getTime())){msg.textContent="Bitte ein gültiges Datum und eine Beginnzeit angeben.";return;}
     if(baseEnd && baseEnd<=baseStart){msg.textContent="Das Ende muss nach dem Beginn liegen.";return;}
     const editId=form.dataset.editId;
+    const selectedLocationId=String(f.get("location_id")||"");
+    const selectedLocation=jfLocations.find(x=>String(x.id)===selectedLocationId);
+    const existingEvent=editId?allEvents.find(x=>String(x.id)===String(editId)):null;
+    if(selectedLocation&&!selectedLocation.is_active&&String(existingEvent?.location_id||"")!==String(selectedLocation.id)){msg.textContent="Inaktive Standorte können nicht für neue Dienste ausgewählt werden.";return;}
     const dates=[new Date(baseStart)];
     if(!editId && repeat!=="none"){
       const year=baseStart.getFullYear(),last=new Date(year,11,31);
