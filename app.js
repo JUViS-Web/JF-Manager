@@ -2357,7 +2357,7 @@ function wireCrudForms() {
       return;
     }
     const form=document.getElementById("eventCreateForm");form.dataset.editId=r.id;
-    form.elements.title.value=r.title||"";form.elements.date.value=dateValue;form.elements.start.value=timeValue;form.elements.end.value=endValue;form.elements.location.value=r.location||"";form.elements.description.value=r.description||"";
+    form.elements.title.value=r.title||"";form.elements.date.value=dateValue;form.elements.start.value=timeValue;form.elements.end.value=endValue;form.elements.location_id.value=r.location_id||"";form.elements.location.value=r.location_id?"":(r.location||"");form.elements.description.value=r.description||"";
     document.querySelector("#eventCreatePanel h2").textContent="Dienst bearbeiten";panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"start"});
   }));
 }
