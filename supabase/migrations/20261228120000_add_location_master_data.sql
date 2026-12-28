@@ -21,6 +21,10 @@ CREATE INDEX IF NOT EXISTS jf_locations_org_active_name_idx
 
 ALTER TABLE public.jf_locations ENABLE ROW LEVEL SECURITY;
 
+-- Explizite Data-API-Rechte: keine anonymen Zugriffe, angemeldete Nutzer nur gemäß RLS.
+REVOKE ALL ON TABLE public.jf_locations FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.jf_locations TO authenticated;
+
 DROP POLICY IF EXISTS jf_locations_tenant_boundary ON public.jf_locations;
 CREATE POLICY jf_locations_tenant_boundary ON public.jf_locations
   AS RESTRICTIVE FOR ALL TO authenticated
