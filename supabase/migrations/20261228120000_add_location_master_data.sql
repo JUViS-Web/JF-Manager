@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS public.jf_locations (
   is_active boolean NOT NULL DEFAULT true,
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (id, organization_id)
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS jf_locations_org_name_unique
@@ -50,8 +51,15 @@ CREATE POLICY jf_locations_staff_update ON public.jf_locations
 -- Ein Dienst speichert zusätzlich den ausgewählten Stammdaten-Standort.
 -- Das bisherige Freitextfeld location bleibt als lesbarer Snapshot erhalten.
 ALTER TABLE public.events
-  ADD COLUMN IF NOT EXISTS location_id uuid
-  REFERENCES public.jf_locations(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS location_id uuid;
+
+-- Die zusammengesetzte Referenz verhindert organisationsübergreifende Verknüpfungen.
+-- Beim Löschen eines Standorts wird nur location_id geleert; organization_id bleibt erhalten.
+ALTER TABLE public.events
+  ADD CONSTRAINT events_location_tenant_fkey
+  FOREIGN KEY (location_id, organization_id)
+  REFERENCES public.jf_locations (id, organization_id)
+  ON DELETE SET NULL (location_id);
 
 CREATE INDEX IF NOT EXISTS events_location_id_idx
   ON public.events (location_id)
