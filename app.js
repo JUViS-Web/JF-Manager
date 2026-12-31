@@ -260,12 +260,14 @@ function badge(label, tone = "gray") {
   return '<span class="status ' + tone + '">' + escapeHtml(label) + '</span>';
 }
 function memberRows(list, withActions = false) {
+  const canDelete = hasManagerActionPermission(currentProfile?.role, "members", "verwalten", ["admin","jf_wart","jf_stellvertreter"]);
   if (!list.length) return '<tr><td colspan="' + (withActions ? 6 : 5) + '">Keine Mitglieder für diese Auswahl gefunden.</td></tr>';
   return list.map(m => {
     const name = [m.first_name, m.last_name].filter(Boolean).join(" ");
     const initials = [m.first_name, m.last_name].filter(Boolean).map(part => part[0]).join("").toUpperCase();
     const active = !m.leave_date;
-    return '<tr><td><div class="person"><span class="person-avatar">' + escapeHtml(initials || "JF") + '</span><span><strong>' + escapeHtml(name) + '</strong><small>Mitglied</small></span></div></td><td>' + escapeHtml(m.known_position || "—") + '</td><td>' + calculateAge(m.birth_date) + '</td><td>' + badge(active ? "Aktiv" : "Ausgeschieden", active ? "green" : "gray") + '</td><td>' + formatDate(m.join_date, { year: "numeric" }) + '</td>' + (withActions ? '<td><button class="secondary-btn" data-edit-member="' + m.id + '">Bearbeiten</button></td>' : '') + '</tr>';
+    const actions = withActions ? '<td><button class="secondary-btn" data-edit-member="' + escapeHtml(m.id) + '">Bearbeiten</button>' + (canDelete ? ' <button class="secondary-btn danger-btn" data-delete-member="' + escapeHtml(m.id) + '">Löschen</button>' : '') + '</td>' : '';
+    return '<tr><td><div class="person"><span class="person-avatar">' + escapeHtml(initials || "JF") + '</span><span><strong>' + escapeHtml(name) + '</strong><small>Mitglied</small></span></div></td><td>' + escapeHtml(m.known_position || "—") + '</td><td>' + calculateAge(m.birth_date) + '</td><td>' + badge(active ? "Aktiv" : "Ausgeschieden", active ? "green" : "gray") + '</td><td>' + formatDate(m.join_date, { year: "numeric" }) + '</td>' + actions + '</tr>';
   }).join("");
 }
 function eventMeta(event) {
@@ -329,16 +331,17 @@ function memberManagementView() {
     '<div class="stats-grid">' + stat("Mitglieder gesamt", members.length, "Alle gespeicherten Mitgliedschaften", "♙") + stat("Aktive Mitglieder", active, "Derzeit ohne Austrittsdatum", "✓") + stat("Ausgeschieden", former, "Mitglieder mit Austrittsdatum", "↗") + stat("Geburtstage diesen Monat", birthdays, "Aktive Mitglieder", "◷") + '</div>' +
     '<section class="panel"><div class="panel-header"><div><h2>Mitgliederbestand</h2><p class="stat-note">Mitglied auswählen, um die vollständige digitale Mitgliederakte zu öffnen.</p></div><span class="status gray">'+members.length+' Datensätze</span></div>' +
     '<div class="toolbar"><input class="search-input" id="memberManagementSearch" placeholder="Name, E-Mail, Funktion oder Telefonnummer suchen …" aria-label="Mitglieder durchsuchen"><select class="filter-select" id="memberManagementStatus"><option value="">Alle Status</option><option value="active">Aktiv</option><option value="former">Ausgeschieden</option></select><select class="filter-select" id="memberManagementPosition"><option value="">Alle Funktionen</option>'+[...new Set(members.map(m=>m.known_position).filter(Boolean))].sort().map(p=>'<option value="'+escapeHtml(p)+'">'+escapeHtml(p)+'</option>').join("")+'</select></div>' +
-    '<div class="jf-module-table-wrap"><div class="jf-module-table-host"><table class="jf-data-table"><thead><tr><th>Mitglied</th><th>Funktion</th><th>Alter</th><th>Status</th><th>Mitglied seit</th><th>Akte</th></tr></thead><tbody id="memberManagementTable">'+memberManagementRows(members)+'</tbody></table></div></div><div class="stat-note" id="memberManagementCount">'+members.length+' Mitglieder</div></section>' +
+    '<div class="jf-module-table-wrap"><div class="jf-module-table-host"><table class="jf-data-table"><thead><tr><th>Mitglied</th><th>Funktion</th><th>Alter</th><th>Status</th><th>Mitglied seit</th><th>Akte</th>'+ (hasManagerActionPermission(currentProfile?.role,"members","verwalten",["admin","jf_wart","jf_stellvertreter"])?'<th>Aktion</th>':'') +'</tr></thead><tbody id="memberManagementTable">'+memberManagementRows(members)+'</tbody></table></div></div><div class="stat-note" id="memberManagementCount">'+members.length+' Mitglieder · Ausgeschiedene Mitglieder werden 90 Tage nach dem Austrittsdatum automatisch gelöscht; Anwesenheitsstatistiken bleiben anonymisiert erhalten.</div></section>' +
     '<section class="panel"><div class="panel-header"><h2>Verwaltungsbereiche</h2></div><div class="quick-grid"><button class="quick-action" data-module="awards"><b>Auszeichnungen & Ehrungen</b><small>Vergebene Auszeichnungen verwalten</small></button><button class="quick-action" data-module="groups"><b>Dienstgruppen</b><small>Organisatorische Zuordnungen</small></button><button class="quick-action" data-go="reports"><b>Mitgliederauswertung</b><small>Statistiken im Auswertungsbereich</small></button></div></section>';
 }
 function memberManagementRows(list) {
-  if (!list.length) return '<tr><td colspan="6">Keine passenden Mitglieder gefunden.</td></tr>';
+  const canDelete = hasManagerActionPermission(currentProfile?.role, "members", "verwalten", ["admin","jf_wart","jf_stellvertreter"]);
+  if (!list.length) return '<tr><td colspan="'+(canDelete?7:6)+'">Keine passenden Mitglieder gefunden.</td></tr>';
   return list.map(m => {
     const name=[m.first_name,m.last_name].filter(Boolean).join(" ");
     const initials=[m.first_name,m.last_name].filter(Boolean).map(x=>x[0]).join("").toUpperCase();
     const active=!m.leave_date;
-    return '<tr><td><div class="person"><span class="person-avatar">'+escapeHtml(initials||"JF")+'</span><span><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(m.email||m.phone||"Keine Kontaktdaten hinterlegt")+'</small></span></div></td><td>'+escapeHtml(m.known_position||"—")+'</td><td>'+calculateAge(m.birth_date)+'</td><td>'+badge(active?"Aktiv":"Ausgeschieden",active?"green":"gray")+'</td><td>'+formatDate(m.join_date,{year:"numeric"})+'</td><td><button class="secondary-btn" data-open-member-profile="'+escapeHtml(m.id)+'">Akte öffnen</button></td></tr>';
+    return '<tr><td><div class="person"><span class="person-avatar">'+escapeHtml(initials||"JF")+'</span><span><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(m.email||m.phone||"Keine Kontaktdaten hinterlegt")+'</small></span></div></td><td>'+escapeHtml(m.known_position||"—")+'</td><td>'+calculateAge(m.birth_date)+'</td><td>'+badge(active?"Aktiv":"Ausgeschieden",active?"green":"gray")+'</td><td>'+formatDate(m.join_date,{year:"numeric"})+'</td><td><button class="secondary-btn" data-open-member-profile="'+escapeHtml(m.id)+'">Akte öffnen</button></td>'+(canDelete?'<td><button class="secondary-btn danger-btn" data-delete-member="'+escapeHtml(m.id)+'">Löschen</button></td>':'')+'</tr>';
   }).join("");
 }
 function guardianDisplayName(g) { return [g.first_name,g.last_name].filter(Boolean).join(" "); }
@@ -358,7 +361,8 @@ function memberProfileView() {
   const portalGuardians=guardianAccountLinks.filter(x=>String(x.member_id)===String(m.id)).map(x=>({link:x,profile:profiles.find(p=>String(p.id)===String(x.guardian_user_id))})).filter(x=>x.profile);
   const training=exerciseParticipants.filter(x=>String(x.member_id)===String(m.id)).map(x=>({record:x,exercise:exercises.find(e=>String(e.id)===String(x.exercise_id))})).filter(x=>x.exercise);
   const canEdit=hasManagerActionPermission(currentProfile?.role,"members","bearbeiten",['admin','leader','jf_wart','jf_stellvertreter','betreuer']);
-  const action=(canEdit?'<button class="primary-btn" data-edit-member="'+escapeHtml(m.id)+'">Mitglied bearbeiten</button>':'')+' <button class="secondary-btn" data-export-member-pdf>↓ Akte als PDF</button>';
+  const canDelete=hasManagerActionPermission(currentProfile?.role,"members","verwalten",['admin','jf_wart','jf_stellvertreter']);
+  const action=(canEdit?'<button class="primary-btn" data-edit-member="'+escapeHtml(m.id)+'">Mitglied bearbeiten</button>':'')+(canDelete?' <button class="secondary-btn danger-btn" data-delete-member="'+escapeHtml(m.id)+'">Mitglied löschen</button>':'')+' <button class="secondary-btn" data-export-member-pdf>↓ Akte als PDF</button>';
   const statusLabels={present:"Anwesend",absent:"Abwesend",excused:"Entschuldigt",late:"Verspätet"};
   const trainingLabels={present:"Teilgenommen",registered:"Angemeldet",absent:"Nicht teilgenommen",excused:"Entschuldigt"};
   const attendanceRowsHtml=attendance.map(x=>'<tr><td>'+formatDate(x.events?.starts_at||x.created_at)+'</td><td>'+escapeHtml(x.events?.title||"Dienst")+'</td><td>'+badge(statusLabels[x.status]||x.status||"Unbekannt",x.status==="present"?"green":"gray")+'</td><td>'+escapeHtml(x.notes||x.excuse_reason||"—")+'</td></tr>').join("")||'<tr><td colspan="4">Noch keine Anwesenheitseinträge vorhanden.</td></tr>';
