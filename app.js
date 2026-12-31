@@ -2554,15 +2554,33 @@ function wireView() {
   const guardianSearch=document.getElementById("guardianSearch");if(guardianSearch)guardianSearch.addEventListener("input",()=>{const q=guardianSearch.value.toLocaleLowerCase("de");content.querySelectorAll("#guardianTable tr").forEach(row=>row.hidden=!row.textContent.toLocaleLowerCase("de").includes(q));});
 
   content.querySelectorAll("[data-edit-member]").forEach(button=>button.addEventListener("click",()=>{if(!document.getElementById("memberForm")){const id=button.dataset.editMember;renderModule("members");const target=[...content.querySelectorAll("[data-edit-member]")].find(x=>x.dataset.editMember===id);target?.click();}}));
+  // Delegated deletion handler works in every member view and after table filtering.
+  if (!content.dataset.memberDeleteHandlerBound) {
+    content.dataset.memberDeleteHandlerBound = "true";
+    content.addEventListener("click", async event => {
+      const button = event.target.closest("[data-delete-member]");
+      if (!button || !content.contains(button)) return;
+      const member = members.find(item => String(item.id) === String(button.dataset.deleteMember));
+      if (!member) return;
+      const fullName = [member.first_name, member.last_name].filter(Boolean).join(" ");
+      if (!await window.jfConfirm("Mitglied " + fullName + " wirklich endgültig löschen? Persönliche Daten und personenbezogene Verknüpfungen werden entfernt. Anwesenheitseinträge bleiben ohne Mitgliedszuordnung für Statistiken erhalten. Diese Aktion kann nicht rückgängig gemacht werden.", {title:"Mitglied endgültig löschen", confirmLabel:"Endgültig löschen", danger:true})) return;
+      button.disabled = true;
+      button.textContent = "Wird gelöscht …";
+      try {
+        const {error} = await supabase.rpc("jf_delete_member", {p_member_id:member.id});
+        if (error) throw error;
+        await loadData();
+        selectedMemberId = null;
+        renderModule("memberManagement");
+      } catch (error) {
+        window.alert("Mitglied konnte nicht gelöscht werden: " + (error?.message || "Unbekannter Fehler"));
+        button.disabled = false;
+        button.textContent = "Löschen";
+      }
+    });
+  }
   const memberSearchBox=document.getElementById("memberManagementSearch"),memberStatus=document.getElementById("memberManagementStatus"),memberPosition=document.getElementById("memberManagementPosition");
-  const refreshMemberManagement=()=>{const q=(memberSearchBox?.value||"").trim().toLocaleLowerCase("de"),status=memberStatus?.value||"",position=memberPosition?.value||"";const filtered=members.filter(m=>{const hay=[m.first_name,m.last_name,m.email,m.phone,m.known_position].join(" ").toLocaleLowerCase("de");return (!q||hay.includes(q))&&(!status||(status==="active"?!m.leave_date:!!m.leave_date))&&(!position||m.known_position===position);});const body=document.getElementById("memberManagementTable");if(body){body.innerHTML=memberManagementRows(filtered);body.querySelectorAll("[data-delete-member]").forEach(button=>button.addEventListener("click",async()=>{
-      const member=members.find(item=>String(item.id)===String(button.dataset.deleteMember));if(!member)return;
-      const fullName=[member.first_name,member.last_name].filter(Boolean).join(" ");
-      if(!await window.jfConfirm("Mitglied "+fullName+" wirklich endgültig löschen? Persönliche Daten und personenbezogene Verknüpfungen werden entfernt. Anwesenheitseinträge bleiben ohne Mitgliedszuordnung für Statistiken erhalten. Diese Aktion kann nicht rückgängig gemacht werden.",{title:"Mitglied endgültig löschen",confirmLabel:"Endgültig löschen",danger:true}))return;
-      button.disabled=true;const {error}=await supabase.rpc("jf_delete_member",{p_member_id:member.id});
-      if(error){window.alert("Mitglied konnte nicht gelöscht werden: "+error.message);button.disabled=false;return;}
-      await loadData();renderModule("memberManagement");
-    }));}const count=document.getElementById("memberManagementCount");if(count)count.textContent=filtered.length+" von "+members.length+" Mitgliedern";content.querySelectorAll("[data-open-member-profile]").forEach(button=>button.addEventListener("click",()=>{selectedMemberId=button.dataset.openMemberProfile;renderModule("memberProfile");}));};
+  const refreshMemberManagement=()=>{const q=(memberSearchBox?.value||"").trim().toLocaleLowerCase("de"),status=memberStatus?.value||"",position=memberPosition?.value||"";const filtered=members.filter(m=>{const hay=[m.first_name,m.last_name,m.email,m.phone,m.known_position].join(" ").toLocaleLowerCase("de");return (!q||hay.includes(q))&&(!status||(status==="active"?!m.leave_date:!!m.leave_date))&&(!position||m.known_position===position);});const body=document.getElementById("memberManagementTable");if(body)body.innerHTML=memberManagementRows(filtered);const count=document.getElementById("memberManagementCount");if(count)count.textContent=filtered.length+" von "+members.length+" Mitgliedern";content.querySelectorAll("[data-open-member-profile]").forEach(button=>button.addEventListener("click",()=>{selectedMemberId=button.dataset.openMemberProfile;renderModule("memberProfile");}));};
   [memberSearchBox,memberStatus,memberPosition].forEach(el=>el?.addEventListener(el===memberSearchBox?"input":"change",refreshMemberManagement));
   const createMember=document.getElementById("openMemberCreate");if(createMember)createMember.addEventListener("click",()=>{renderModule("members");document.getElementById("addMember")?.click();});
   content.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => render(button.dataset.go)));
